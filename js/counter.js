@@ -48,14 +48,14 @@ function tapProduct(pid){
  openModal(`<div class="varhead"><span class="varthumb">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" onerror="this.remove()">`:IC.shirt}</span>
  <span class="varheadmain"><b>${esc(p.name)}</b><small>${esc(p.category||"")} · ${money(p.price)}</small></span></div>
  <div class="vargrid">${p.variants.map((v,i)=>`<button class="varchip ${v.stock<=0?"out":v.stock<=2?"low":""}" ${v.stock<=0?"disabled":""} onclick="addVariant('${pid}',${i})" aria-label="${esc(v.size)} ${esc(v.color)}">
- <b>${esc(v.size)}</b><small>${esc(v.color)}</small><span>${v.stock>0?"ကျန် "+v.stock:"ကုန်ပြီ"}</span></button>`).join("")}</div>`);
+ <b>${esc(v.size)}</b><small>${esc(v.color)}</small><span>${v.stock>0?"ကျန် "+v.stock:"ကုန်ပြီ"} · ${money(varPrice(p,v))}</span></button>`).join("")}</div>`);
  const wrap=document.querySelector(".modalwrap"),modal=document.querySelector(".modal");
  if(wrap)wrap.classList.add("sheetwrap");if(modal)modal.classList.add("sheet")}
 function addVariant(pid,vi){
  const p=db.products.find(x=>x.id===pid),v=p.variants[vi];if(!v||v.stock<=0)return;
  const ex=cart.find(i=>i.pid===pid&&i.size===v.size&&i.color===v.color);
  if(ex){if(ex.qty>=v.stock)return toast("လက်ကျန် မလုံလောက်ပါ");ex.qty++}
- else cart.push({pid,name:p.name,size:v.size,color:v.color,price:p.price,qty:1});
+ else cart.push({pid,name:p.name,size:v.size,color:v.color,price:varPrice(p,v),qty:1});
  lastAddedPid=pid;lastAddedAt=Date.now();closeModal();vPOS();toast(p.name+" ("+v.size+"/"+v.color+") ထည့်ပြီး");setTimeout(()=>{const t=document.querySelector(".tile.justadded");if(t)t.classList.remove("justadded")},1600)}
 const _cartQty10=cartQty;
 cartQty=function(idx,d){

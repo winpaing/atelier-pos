@@ -118,7 +118,7 @@ function rtwManager(){
 function variantOptions(onlyAvail){
  return db.products.flatMap(p=>p.variants.map((v,i)=>{
   const a=availQty(p,v);if(onlyAvail&&a<=0)return "";
-  return `<option value="${p.id}|${i}">${esc(p.name)} ${esc(v.size)}/${esc(v.color)} — ရောင်းနိုင် ${a}/${v.stock} · ${money(p.price)}</option>`})).join("")}
+  return `<option value="${p.id}|${i}">${esc(p.name)} ${esc(v.size)}/${esc(v.color)} — ရောင်းနိုင် ${a}/${v.stock} · ${money(varPrice(p,v))}</option>`})).join("")}
 function pickVariant(val){const [pid,i]=String(val).split("|");
  const p=db.products.find(x=>x.id===pid);return p?{p,v:p.variants[+i]}:null}
 function custOptions(sel){return `<option value="">ဧည့်သည် (walk-in)</option>`+
@@ -152,7 +152,7 @@ function holdSave(e){e.preventDefault();const f=new FormData(e.target);
  const qty=+f.get("qty")||1;
  if(qty>availQty(pv.p,pv.v)){toast("ရောင်းနိုင်တာ "+availQty(pv.p,pv.v)+" ပဲ ရှိတယ်");return false}
  db.reservations.push({id:uid(),customerId:f.get("customerId")||"",pid:pv.p.id,name:pv.p.name,
-  size:pv.v.size,color:pv.v.color,qty,price:pv.p.price,status:"active",
+  size:pv.v.size,color:pv.v.color,qty,price:varPrice(pv.p,pv.v),status:"active",
   createdAt:today(),expiresAt:offsetDate(+f.get("days")||3)});
  audit("HOLD",pv.p.name+" x"+qty);save();toast("Hold ထားပြီး");rtwManager();return false}
 function holdRelease(id){const r=db.reservations.find(x=>x.id===id);if(!r)return;

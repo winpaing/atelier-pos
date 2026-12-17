@@ -1334,3 +1334,6 @@ button.dcell{cursor:pointer}button.dcell:active{background:var(--primary-soft)}
 .varchip:disabled{opacity:.42;cursor:not-allowed}
 .varchip:disabled span{color:var(--red)}
 @media(max-width:380px){.vargrid{grid-template-columns:repeat(3,1fr);gap:6px}.varchip{min-height:60px}}
+/* v34 per-size price */
+.sizecell .sizeprice{height:38px;min-height:38px;font-size:13px;font-weight:600}
+.sizecell .sizeprice::placeholder{font-size:10.5px;color:var(--muted)}

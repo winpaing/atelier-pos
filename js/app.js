@@ -382,32 +382,40 @@ function setErr(id,msg){const el=document.getElementById(id);if(!el)return false
 /* ---- Product: name, price, category, photo + variants ---- */
 let pf=null;
 const PF_SIZES=["S","M","L","XL","2XL","3XL","Free"];
-productForm=function(){pf={cat:lastVals.category||"Ready-made",photo:"",color:lastVals.color||"အနက်",sizes:{S:0,M:5,L:0,XL:0,"2XL":0,"3XL":0,Free:0},extra:[]};
- openModal(`<h2>Product အသစ်</h2><div id="pfbody"></div>`);renderPF()};
+productForm=function(id){const ex=id?db.products.find(x=>x.id===id):null;
+ pf={id:ex?ex.id:null,cat:ex?ex.category:(lastVals.category||"Ready-made"),photo:ex?ex.photo||"":"",name:ex?ex.name:"",price:ex?ex.price:"",sku:ex?ex.sku||"":"",cost:ex?ex.cost||"":"",
+ color:ex&&ex.variants[0]?ex.variants[0].color:(lastVals.color||"အနက်"),
+ sizes:{S:0,M:ex?0:5,L:0,XL:0,"2XL":0,"3XL":0,Free:0},prices:{},extra:[]};
+ if(ex){for(const v of ex.variants){if(v.color===pf.color&&PF_SIZES.includes(v.size)){pf.sizes[v.size]=v.stock;if(+v.price>0)pf.prices[v.size]=v.price}
+  else pf.extra.push({size:v.size,color:v.color,stock:v.stock,price:+v.price||0})}}
+ openModal(`<h2>${ex?"Product ပြင်ရန်":"Product အသစ်"}</h2><div id="pfbody"></div>`);renderPF()};
 function renderPF(){const el=document.getElementById("pfbody");if(!el)return;
  const name=(document.getElementById("pf_name")||{}).value||pf.name||"",price=(document.getElementById("pf_price")||{}).value||pf.price||"";
- pf.name=name;pf.price=price;
+ pf.name=name;pf.price=price;pf.sku=(document.getElementById("pf_sku")||{}).value??pf.sku;pf.cost=(document.getElementById("pf_cost")||{}).value??pf.cost;
  el.innerHTML=`<form onsubmit="return saveProduct2(event)">
  <label class="photopick">${pf.photo?`<img src="${esc(pf.photo)}">`:`<span style="font-size:26px">＋</span>`}<span>${pf.photo?"ဓာတ်ပုံ ပြောင်းရန်":"ဓာတ်ပုံ"}</span>
  <input type="file" accept="image/*" hidden onchange="pfPhoto(event)"></label>
  ${fld("နာမည် *",`<input id="pf_name" type="text" value="${esc(name)}" placeholder="" autocomplete="off">`)}
- ${fld("ဈေး ("+curSym()+") *",`<input id="pf_price" type="number" inputmode="numeric" min="0" value="${esc(price)}" placeholder="0">`)}
+ ${fld("အခြေခံဈေး ("+curSym()+") *",`<input id="pf_price" type="number" inputmode="numeric" min="0" value="${esc(price)}" placeholder="0">`)}
  <div class="field"><label>အမျိုးအစား</label>${chipRow(["Ready-made","ဂါဝန်","အင်္ကျီ","ထဘီ","ပိတ်စ","အခြား"],pf.cat,"pfCat")}</div>
  <div class="field"><label>အရောင်</label>
   <input type="text" placeholder="ဥပမာ အနက်" value="${esc(pf.color||"")}" oninput="pf.color=this.value"></div>
  <div class="field"><label>Size အလိုက် လက်ကျန်</label>
-  <div class="sizematrix">${PF_SIZES.map(s=>`<label class="sizecell ${pf.sizes[s]>0?"has":""}"><span>${s}</span>
-   <input type="number" inputmode="numeric" min="0" value="${pf.sizes[s]||""}" placeholder="0"
-    oninput="pf.sizes['${s}']=+this.value||0;this.closest('.sizecell').classList.toggle('has',+this.value>0);pfTotal()" aria-label="${s} လက်ကျန်"></label>`).join("")}</div>
+  <div class="sizematrix">${PF_SIZES.map(s=>`<div class="sizecell ${pf.sizes[s]>0?"has":""}"><span>${s}</span>
+   <input type="number" inputmode="numeric" min="0" value="${pf.sizes[s]||""}" placeholder="လက်ကျန် 0"
+    oninput="pf.sizes['${s}']=+this.value||0;this.closest('.sizecell').classList.toggle('has',+this.value>0);pfTotal()" aria-label="${s} လက်ကျန်">
+   <input class="sizeprice" type="number" inputmode="numeric" min="0" value="${pf.prices[s]||""}" placeholder="ဈေး = အခြေခံ"
+    oninput="pf.prices['${s}']=+this.value||0" aria-label="${s} ဈေး"></div>`).join("")}</div>
   <div class="sizetotal" id="pf_total"></div>
-  <p class="hint">ဥပမာ Men Shirts — S 5, XL 1 ဆိုရင် S ကွက်မှာ 5၊ XL ကွက်မှာ 1 ထည့်ပါ။ မရှိတဲ့ size က 0 ထားပါ။</p></div>
+  <p class="hint">ဥပမာ S 5, XL 1။ Size ဈေး မတူရင် အောက်ကွက်မှာ ထည့်ပါ (ဥပမာ 2XL ပိုဈေးကြီး) — မထည့်ရင် အခြေခံဈေးပဲ သုံးမယ်။</p></div>
  <div class="field"><label>အရောင် အခြား (ရှိရင်)</label>
  ${pf.extra.map((v,i)=>`<div class="vrow"><div class="vgrid">
   <input type="text" placeholder="အရောင်" value="${esc(v.color)}" oninput="pf.extra[${i}].color=this.value">
   <input type="text" placeholder="Size" value="${esc(v.size)}" oninput="pf.extra[${i}].size=this.value">
-  <input type="number" inputmode="numeric" min="0" placeholder="လက်ကျန်" value="${v.stock}" oninput="pf.extra[${i}].stock=+this.value||0"></div>
+  <input type="number" inputmode="numeric" min="0" placeholder="လက်ကျန်" value="${v.stock}" oninput="pf.extra[${i}].stock=+this.value||0">
+  <input type="number" inputmode="numeric" min="0" placeholder="ဈေး (အခြေခံ)" value="${v.price||""}" oninput="pf.extra[${i}].price=+this.value||0"></div>
   <button type="button" class="btn small danger" style="margin-top:8px" onclick="pf.extra.splice(${i},1);renderPF()">ဖျက်</button></div>`).join("")}
- <button type="button" class="btn ghost" style="width:100%" onclick="pf.extra.push({size:'M',color:'',stock:0});renderPF()">+ အရောင် အခြား ထပ်ထည့်</button></div>
+ <button type="button" class="btn ghost" style="width:100%" onclick="pf.extra.push({size:'M',color:'',stock:0,price:0});renderPF()">+ အရောင် အခြား ထပ်ထည့်</button></div>
  ${moreBox(fld("SKU",`<input id="pf_sku" type="text" value="${esc(pf.sku||"")}" placeholder="auto">`)+
  fld("ကုန်ကျစရိတ် ("+curSym()+")",`<input id="pf_cost" type="number" inputmode="numeric" min="0" value="${esc(pf.cost||"")}">`))}
  <div class="formactions"><button class="btn gold">သိမ်းမယ်</button></div></form>`;pfTotal()}
@@ -427,11 +435,12 @@ function saveProduct2(e){e.preventDefault();
  if(!(price>0))return setErr("pf_price","ဈေး ထည့်ပါ");
  const sku=(document.getElementById("pf_sku")||{}).value?.trim()||("SKU-"+(1000+db.products.length+1));
  remember("category",pf.cat);if(pf.color)remember("color",pf.color);
- const variants=[...PF_SIZES.filter(s=>+pf.sizes[s]>0).map(s=>({size:s,color:pf.color||"—",stock:+pf.sizes[s]})),
-  ...pf.extra.filter(v=>+v.stock>0).map(v=>({size:v.size||"Free",color:v.color||"—",stock:+v.stock}))];
+ const variants=[...PF_SIZES.filter(s=>+pf.sizes[s]>0).map(s=>({size:s,color:pf.color||"—",stock:+pf.sizes[s],price:+pf.prices[s]||0})),
+  ...pf.extra.filter(v=>+v.stock>0).map(v=>({size:v.size||"Free",color:v.color||"—",stock:+v.stock,price:+v.price||0}))];
  if(!variants.length)return toast("Size လက်ကျန် အနည်းဆုံး တစ်ခု ထည့်ပါ"),false;
- db.products.unshift({id:uid(),name,sku,category:pf.cat,price,cost:+(document.getElementById("pf_cost")||{}).value||0,
-  color:"#9d4e5a",photo:pf.photo||"",variants});
+ const rec={id:pf.id||uid(),name,sku,category:pf.cat,price,cost:+(document.getElementById("pf_cost")||{}).value||0,
+  color:"#9d4e5a",photo:pf.photo||"",variants};
+ const ix=db.products.findIndex(x=>x.id===rec.id);if(ix>=0)db.products[ix]=rec;else db.products.unshift(rec);
  save();closeModal();render();toast("Product သိမ်းပြီး");return false}
 
 /* ---- Customer: name + phone only ---- */

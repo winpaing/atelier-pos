@@ -71,13 +71,13 @@ vProducts=function(){
    <span class="gmeta">${avail<3?"လက်ကျန်နည်း":"လက်ကျန်"}</span></span><span class="chev">${IC.chevR}</span></button>`}).join("");
  const productRows=products.map(p=>{
   const total=p.variants.reduce((a,v)=>a+v.stock,0);
-  return `<div class="grow" style="border-bottom:0">
+  return `<div class="grow" style="border-bottom:0" onclick="productForm('${p.id}')" role="button" aria-label="ပြင်ရန်">
    <span class="prodthumb">${p.photo?`<img src="${esc(p.photo)}" alt="">`:IC.shirt}</span>
    <span class="gmain"><span class="gtitle">${esc(p.name)}</span>
    <span class="gsub"><span>${esc(p.category||"")} · ${esc(p.sku||"")}</span></span></span>
    <span class="gright"><span class="gamt">${money(p.price)}</span><span class="gmeta">စုစုပေါင်း ${total} ထည်</span></span></div>`
   +p.variants.map((v,i)=>`<button class="varsubrow" onclick="stockAdjustSheet('ready','${p.id}',${i})">
-   <span class="gmain"><span class="gtitle" style="font-size:14px;font-weight:500">${esc(v.size)} / ${esc(v.color)}</span></span>
+   <span class="gmain"><span class="gtitle" style="font-size:14px;font-weight:500">${esc(v.size)} / ${esc(v.color)} · ${money(varPrice(p,v))}</span></span>
    <span class="gright"><span class="gamt" ${v.stock<=0?'style="color:var(--red)"':v.stock<=2?'style="color:var(--amber)"':""}>${v.stock<=0?"ကုန်ပြီ":"ကျန် "+v.stock}</span></span>
    <span class="chev">${IC.chevR}</span></button>`).join("")}).join("");
  const addBtns=stockTab==="fabric"?`<button class="btn gold addbtn" onclick="fabricForm()">+ အထည်စ</button>`

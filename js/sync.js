@@ -295,7 +295,7 @@ async function sbPush(){
     base_price:num(p.price),cost_price:num(p.cost),photo_path:(p.photo&&p.photo.length<900000)?p.photo:null})));
   if(isOwner)await sbUpsert("pos_product_variants",db.products.flatMap(p=>p.variants.map(v=>({
     id:varId(p,v),shop_id:shop,product_id:prodId(p.id),size:v.size||"Free",color:v.color||"",
-    stock_qty:Math.max(0,Math.round(num(v.stock)))}))));
+    stock_qty:Math.max(0,Math.round(num(v.stock))),price_override:+v.price>0?num(v.price):null}))));
   if(isOwner)await sbUpsert("pos_fabrics",db.fabrics.map(f=>({id:fabId(f.id),shop_id:shop,name:f.name,
     fabric_type:f.type||null,color:f.color||null,stock_meters:Math.max(0,num(f.meters)),
     cost_per_meter:num(f.costPerMeter)})));
@@ -449,7 +449,7 @@ async function sbPull(){
     fittings:(window._sbFit&&window._sbFit.fittings)||db.fittings||[],tryons:(window._sbFit&&window._sbFit.tryons)||db.tryons||[],reservations:(window._sbFit&&window._sbFit.reservations)||db.reservations||[],
     products:products.map(p=>({id:p.id,name:p.name,sku:p.sku||"",category:p.category==="accessories"?"Accessories":"Ready-made",
       price:num(p.base_price),cost:num(p.cost_price),color:"#9d4e5a",photo:(p.photo_path&&/^(data:image\/|https:\/\/)/.test(p.photo_path))?p.photo_path:(oldProdPhotos[p.id]||""),
-      variants:variants.filter(v=>v.product_id===p.id).map(v=>({size:v.size,color:v.color,stock:v.stock_qty}))})),
+      variants:variants.filter(v=>v.product_id===p.id).map(v=>({size:v.size,color:v.color,stock:v.stock_qty,price:v.price_override!=null?num(v.price_override):0}))})),
     fabrics:fabrics.map(f=>({id:f.id,name:f.name,type:f.fabric_type||"",color:f.color||"",
       meters:num(f.stock_meters),costPerMeter:num(f.cost_per_meter),reserved:0})),
     customers:customers.map(c=>({id:c.id,name:c.name,phone:c.phone||"",line:c.line_id||"",note:c.note||"",
