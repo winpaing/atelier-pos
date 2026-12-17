@@ -54,5 +54,6 @@ Object.assign(IC,{
 });
 IC.archive=_ic('<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>');
 IC.restore=_ic('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>');
+IC.warn=_ic('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>');
 IC.settings=ICONS.settings;IC.gear=ICONS.settings;
 const icon=(n,fb)=>IC[n]||ICONS[n]||fb||IC.check;

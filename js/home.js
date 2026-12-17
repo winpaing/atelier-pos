@@ -25,7 +25,7 @@ function statusChip(o){
 const custOf=id=>db.customers.find(c=>c.id===id)||{};
 function markReady(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
  const old=o.status;o.status="Ready";audit("ORDER_STATUS",o.no+" "+old+" → Ready");save();render();toast(o.no+" အသင့်ဖြစ်ပြီ")}
-function orderRow13(o,acts){
+function orderRow13(o,acts,warn){
  const c=custOf(o.customerId),bal=balOf(o);
  const phone=c.phone?`<a class="iconact" href="tel:${esc(String(c.phone).replace(/[^+\d]/g,""))}" aria-label="ဖုန်းဆက်ရန်" onclick="event.stopPropagation()">${IC.phone}</a>`:"";
  const ready=acts&&!["Ready","Delivered","Cancelled"].includes(o.status)
@@ -34,7 +34,7 @@ function orderRow13(o,acts){
   <button class="gmain" onclick="orderDetail('${o.id}')">
    <span class="gtitle">${esc(custName(o.customerId))} · ${o.garments.map(g=>esc(g.type)).join(", ")}</span>
    <span class="gsub">${statusChip(o)}<span>${esc(o.no)}</span></span></button>
-  <span class="gright">${bal>0?`<span class="gamt">${money(bal)}</span><span class="gmeta">ကျန်ငွေ</span>`:`<span class="gmeta">ရှင်းပြီး</span>`}${dueLabel(o)}</span>
+  <span class="gright">${bal>0?`<span class="gamt ${warn?"red":""}">${money(bal)}</span><span class="gmeta ${warn?"red":""}">ကျန်ငွေ</span>`:`<span class="gmeta">ရှင်းပြီး</span>`}${dueLabel(o)}</span>
   ${acts?`<span class="rowacts">${phone}${ready}</span>`:`<span class="chev">${IC.chevR}</span>`}</div>`;
 }
 const glist=rows=>rows?`<div class="glist">${rows}</div>`:"";
@@ -55,8 +55,8 @@ vDashboard=function(){
  const dueTmr=active.filter(o=>o.deliveryDate===tm&&!isOverdue(o)).sort(byDue);
  const balDue=active.filter(o=>balOf(o)>0).sort(byDue);
  const balTotal=balDue.reduce((a,o)=>a+balOf(o),0);
- const lowP=activeProducts().flatMap(p=>p.variants.map((v,i)=>({p,v,i}))).filter(x=>x.v.stock<=2);
- const lowF=activeFabrics().filter(f=>f.meters-(f.reserved||0)<3);
+ const lowP=role==="tailor"?[]:activeProducts().flatMap(p=>p.variants.map((v,i)=>({p,v,i}))).filter(x=>x.v.stock<=2);
+ const lowF=role==="tailor"?[]:activeFabrics().filter(f=>f.meters-(f.reserved||0)<3);
  const salesNet=db.sales.filter(s=>s.date===t).reduce((a,s)=>a+s.total-(s.refunded||0),0);
  const newOrders=db.orders.filter(o=>o.createdAt===t&&o.status!=="Cancelled");
  const orderValue=newOrders.reduce((a,o)=>a+o.total,0);
@@ -92,21 +92,21 @@ vDashboard=function(){
     <button class="btn ghost" onclick="customerForm()">+ ဖောက်သည်</button>
     <button class="btn ghost" onclick="orderForm()">+ အော်ဒါ</button>
    </div></div>`:""}
- ${sect13(`ရက်ကျော် <span class="cnt">${overdue.length}</span>`,cap(overdue).map(o=>orderRow13(o,true)).join(""),"red",overdue.length>5?sectLink("go('orders')"):"")}
+ ${sect13(`ရက်ကျော် <span class="cnt">${overdue.length}</span>`,cap(overdue).map(o=>orderRow13(o,true,true)).join(""),"red",overdue.length>5?sectLink("go('orders')"):"")}
  ${sect13(`ဒီနေ့ Fitting <span class="cnt">${fittings.length}</span>`,cap(fittings).map(o=>orderRow13(o,true)).join(""))}
  ${sect13(`မနက်ဖြန် Fitting <span class="cnt">${fitTmr.length}</span>`,cap(fitTmr).map(o=>orderRow13(o,false)).join(""))}
  ${sect13(`ဒီနေ့ ယူ <span class="cnt">${dueToday.length}</span>`,cap(dueToday).map(o=>orderRow13(o,true)).join(""))}
  ${sect13(`မနက်ဖြန် ယူ <span class="cnt">${dueTmr.length}</span>`,cap(dueTmr).map(o=>orderRow13(o,false)).join(""))}
- ${role!=="tailor"?sect13(`ကျန်ငွေ <span class="cnt">${balDue.length}</span> <span class="sectamt">${money(balTotal)}</span>`,
-   cap(balDue).map(o=>orderRow13(o,false)).join(""),"",balDue.length>5?sectLink("go('orders')"):""):""}
- ${sect13(`လက်ကျန်နည်း <span class="cnt">${lowP.length+lowF.length}</span>`,
+ ${role!=="tailor"?sect13(`${IC.warn} ကျန်ငွေ <span class="cnt">${balDue.length}</span> <span class="sectamt red">${money(balTotal)}</span>`,
+   cap(balDue).map(o=>orderRow13(o,false,true)).join(""),"red",balDue.length>5?sectLink("go('orders')"):""):""}
+ ${sect13(`${IC.warn} လက်ကျန်နည်း <span class="cnt">${lowP.length+lowF.length}</span>`,
    cap(lowP).map(x=>`<button class="grow" onclick="stockTab='ready';go('products')"><span class="gmain"><span class="gtitle">${esc(x.p.name)}</span>
     <span class="gsub"><span>${esc(x.v.size)} / ${esc(x.v.color)}</span></span></span>
-    <span class="gright"><span class="gamt" ${x.v.stock<=0?'style="color:var(--red)"':""}>ကျန် ${x.v.stock}</span></span><span class="chev">${IC.chevR}</span></button>`).join("")
+    <span class="gright"><span class="gamt red">ကျန် ${x.v.stock}</span></span><span class="chev">${IC.chevR}</span></button>`).join("")
   +cap(lowF).map(f=>`<button class="grow" onclick="stockTab='fabric';go('products')"><span class="gmain"><span class="gtitle">အထည်စ ${esc(f.name)}</span>
     <span class="gsub"><span>${esc(f.color||"")}</span></span></span>
-    <span class="gright"><span class="gamt">ကျန် ${fmtFabric(f.meters-(f.reserved||0))}</span></span><span class="chev">${IC.chevR}</span></button>`).join(""),
-   "",(lowP.length+lowF.length)>5?sectLink("go('products')"):"")}
+    <span class="gright"><span class="gamt red">ကျန် ${fmtFabric(f.meters-(f.reserved||0))}</span></span><span class="chev">${IC.chevR}</span></button>`).join(""),
+   "red",(lowP.length+lowF.length)>5?sectLink("go('products')"):"")}
  ${!isEmpty&&nothing?`<div class="calmbar">ဒီနေ့ လုပ်စရာ မရှိပါ</div>`:""}
  ${recent.length?sect13(`နောက်ဆုံး အော်ဒါ`,recent.map(o=>orderRow13(o,false)).join(""),"",sectLink("go('orders')")):""}`;
 };

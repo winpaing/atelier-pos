@@ -1783,3 +1783,13 @@ input::placeholder,textarea::placeholder{font-family:var(--font);line-height:1.6
 /* v66 discount optional toggle */
 .discswitch{gap:8px;min-height:42px;padding:4px 0;font-weight:600}
 .discswitch svg{width:18px;height:18px;color:var(--primary);flex-shrink:0}
+
+/* v67 warning notifications red */
+.notiwarn .gtitle,.notiwarn .gsub,.notiwarn .gsub span{color:var(--red)}
+.notiwarn .gtitle{font-weight:700}
+.notiic{display:inline-flex;flex-shrink:0;color:var(--primary)}
+.notiic svg{width:20px;height:20px}
+.notiwarn .notiic{color:var(--red)}
+.gamt.red{color:var(--red)}
+.sectamt.red{color:var(--red)}
+.sect>h2.red svg{width:18px;height:18px;color:var(--red);flex-shrink:0}

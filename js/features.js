@@ -81,32 +81,50 @@ renderMF=function(){registerCustomTemplates();_renderMF24();
 function notifSeen(){try{return JSON.parse(localStorage.getItem("posNotifSeen")||"[]")}catch(e){return[]}}
 function notifList(){
  const t=today(),tm=offsetDate(1),active=activeOrders(),out=[],seen=notifSeen();
- const roleNow=(window.sbProfile&&sbProfile.role)||"owner";
- /* new orders today (unseen) — previously only due-soon orders notified */
- active.filter(o=>o.createdAt===t&&!seen.includes(o.id)).forEach(o=>out.push({kind:"new",icon:"🆕",title:"အော်ဒါအသစ် — "+custName(o.customerId),
+ const roleNow=(typeof myRole==="function")?myRole():((typeof sbProfile!=="undefined"&&sbProfile&&sbProfile.role)||"owner");
+ const tailor=roleNow==="tailor";
+ const push=n=>{const k=n.kind+"|"+(n.orderId||n.view||"")+"|"+n.title;
+  if(!out.some(x=>x._k===k))out.push({...n,_k:k})};
+ /* sync warning (no money) */
+ try{if(typeof sbMeta!=="undefined"&&sbMeta&&(sbMeta.lastError||sbMeta.pending))
+  push({kind:"sync",warn:1,icon:IC.warn,title:sbMeta.lastError?"Sync မရပါ":"Sync စောင့်နေတယ်",
+   sub:sbMeta.lastError?"Internet စစ်ပါ":"မကြာခင် တက်မယ်",view:"settings",pri:0})}catch(e){}
+ active.filter(o=>o.createdAt===t&&!seen.includes(o.id)).forEach(o=>push({kind:"new",icon:IC.plus,title:"အော်ဒါအသစ် — "+custName(o.customerId),
   sub:o.no+" · ယူရက် "+fmtDate(o.deliveryDate),orderId:o.id,pri:1}));
- active.filter(isOverdue).forEach(o=>out.push({kind:"overdue",icon:"🔴",title:"ရက်ကျော် — "+custName(o.customerId),
+ active.filter(isOverdue).forEach(o=>push({kind:"overdue",warn:1,icon:IC.warn,title:"ရက်ကျော် — "+custName(o.customerId),
   sub:o.no+" · ယူရက် "+fmtDate(o.deliveryDate),orderId:o.id,pri:0}));
- active.filter(o=>o.deliveryDate===t&&!isOverdue(o)).forEach(o=>out.push({kind:"due",icon:"📦",title:"ဒီနေ့ ယူရန် — "+custName(o.customerId),
+ active.filter(o=>o.status==="Ready").forEach(o=>push({kind:"ready",warn:1,icon:IC.warn,title:"လာယူရန် အသင့် — "+custName(o.customerId),
+  sub:o.no+" · ယူရက် "+fmtDate(o.deliveryDate),orderId:o.id,pri:1}));
+ active.filter(o=>o.deliveryDate===t&&!isOverdue(o)&&o.status!=="Ready").forEach(o=>push({kind:"due",warn:1,icon:IC.warn,title:"ဒီနေ့ ယူရန် — "+custName(o.customerId),
   sub:o.no+" · "+o.garments.map(g=>g.type).join(", "),orderId:o.id,pri:1}));
- active.filter(o=>o.deliveryDate===tm).forEach(o=>out.push({kind:"due",icon:"📦",title:"မနက်ဖြန် ယူရန် — "+custName(o.customerId),
+ active.filter(o=>o.deliveryDate===tm).forEach(o=>push({kind:"due",icon:IC.calendar,title:"မနက်ဖြန် ယူရန် — "+custName(o.customerId),
   sub:o.no+" · "+fmtDate(o.deliveryDate),orderId:o.id,pri:2}));
- active.filter(o=>o.fittingDate===t).forEach(o=>out.push({kind:"fitting",icon:"✂️",title:"ဒီနေ့ Fitting — "+custName(o.customerId),
+ active.filter(o=>o.fittingDate===t).forEach(o=>push({kind:"fitting",warn:1,icon:IC.warn,title:"ဒီနေ့ Fitting — "+custName(o.customerId),
   sub:o.no,orderId:o.id,pri:1}));
- active.filter(o=>o.fittingDate===tm).forEach(o=>out.push({kind:"fitting",icon:"✂️",title:"မနက်ဖြန် Fitting — "+custName(o.customerId),
+ active.filter(o=>o.fittingDate===tm).forEach(o=>push({kind:"fitting",icon:IC.calendar,title:"မနက်ဖြန် Fitting — "+custName(o.customerId),
   sub:o.no,orderId:o.id,pri:2}));
  (db.fittings||[]).filter(f=>f.status==="booked"&&(f.date===t||f.date===tm)).forEach(f=>{
   if(out.some(n=>n.kind==="fitting"&&n.orderId===f.orderId))return;
   const o=active.find(x=>x.id===f.orderId);
-  out.push({kind:"fitting",icon:"✂️",title:(f.date===t?"ဒီနေ့":"မနက်ဖြန်")+" Fitting — "+custName(f.customerId),
+  push({kind:"fitting",warn:f.date===t?1:0,icon:f.date===t?IC.warn:IC.calendar,title:(f.date===t?"ဒီနေ့":"မနက်ဖြန်")+" Fitting — "+custName(f.customerId),
    sub:(o?o.no+" · ":"")+(f.time||""),orderId:f.orderId,pri:f.date===t?1:2})});
- if(roleNow!=="tailor")active.filter(o=>balOf(o)>0).forEach(o=>
-  out.push({kind:"unpaid",icon:"💰",title:"ကျန်ငွေ — "+custName(o.customerId),
-   sub:o.no+" · "+money(balOf(o))+" · ယူရက် "+fmtDate(o.deliveryDate),orderId:o.id,pri:o.deliveryDate<=tm?2:3}));
- activeProducts().forEach(p=>p.variants.forEach(v=>{if(v.stock<=2)out.push({kind:"stock",icon:"⚠️",
-  title:"လက်ကျန်နည်း — "+p.name,sub:v.size+" / "+v.color+" · ကျန် "+v.stock,view:"products",pri:3})}));
- activeFabrics().filter(f=>f.meters-(f.reserved||0)<3).forEach(f=>out.push({kind:"stock",icon:"⚠️",
-  title:"ပိတ်စ နည်း — "+f.name,sub:"ကျန် "+fmtFabric(f.meters-(f.reserved||0)),view:"products",pri:3}));
+ /* customer fabric shortage (work warning, all roles, no money) */
+ active.forEach(o=>(o.garments||[]).forEach(g=>{
+  if(g.fabricSource==="customer"&&g.custody&&(+g.custody.receivedM||0)<(+g.custody.requiredM||0))
+   push({kind:"shortage",warn:1,icon:IC.warn,title:"ပိတ်စ မလောက် — "+custName(o.customerId),
+    sub:o.no+" · လို "+fmtFabric((+g.custody.requiredM||0)-(+g.custody.receivedM||0)),orderId:o.id,pri:1})}));
+ if(!tailor)active.filter(o=>balOf(o)>0).forEach(o=>
+  push({kind:"unpaid",warn:1,icon:IC.warn,title:"ကျန်ငွေ — "+custName(o.customerId),
+   sub:o.no+" · "+money(balOf(o))+" · ယူရက် "+fmtDate(o.deliveryDate),orderId:o.id,pri:o.deliveryDate<=tm?1:2}));
+ if(roleNow==="owner")(db.refundRequests||[]).filter(r=>r.status==="pending").forEach(r=>
+  push({kind:"refund",warn:1,icon:IC.warn,title:"ငွေပြန်အမ်း တောင်းထား",
+   sub:(r.refNo||"")+" · "+money(r.amount||0),view:"reports",pri:1}));
+ if(!tailor){
+  activeProducts().forEach(p=>p.variants.forEach(v=>{if(v.stock<=2)push({kind:"stock",warn:1,icon:IC.warn,
+   title:(v.stock<=0?"ကုန်ပြီ — ":"လက်ကျန်နည်း — ")+p.name,sub:v.size+" / "+v.color+" · ကျန် "+v.stock,view:"products",pri:v.stock<=0?1:2})}));
+  activeFabrics().filter(f=>f.meters-(f.reserved||0)<3).forEach(f=>push({kind:"stock",warn:1,icon:IC.warn,
+   title:"ပိတ်စ နည်း — "+f.name,sub:"ကျန် "+fmtFabric(f.meters-(f.reserved||0)),view:"products",pri:2}));
+ }
  return out.sort((a,b)=>a.pri-b.pri)}
 function notifEnabled(){return db.settings&&db.settings.reminders!==false}
 function updateBell(){
@@ -125,8 +143,9 @@ function openNotifications(){
  try{const ids=[...new Set([...notifSeen(),...list.filter(n=>n.kind==="new").map(n=>n.orderId)])].slice(-200);localStorage.setItem("posNotifSeen",JSON.stringify(ids))}catch(e){}
  setTimeout(updateBell,50);
  openModal(`<h2>အသိပေးချက် ${list.length?`(${list.length})`:""}</h2>
- ${list.map(n=>`<button class="grow" style="width:100%;text-align:left" onclick="${n.orderId?`orderDetail('${n.orderId}')`:`closeModal();go('${n.view}')`}">
-  <span class="gmain"><span class="gtitle">${n.icon} ${esc(n.title)}</span>
+ ${list.map(n=>`<button class="grow ${n.warn?"notiwarn":""}" style="width:100%;text-align:left" onclick="${n.orderId?`orderDetail('${n.orderId}')`:`closeModal();go('${n.view}')`}">
+  <span class="notiic">${n.icon||IC.check}</span>
+  <span class="gmain"><span class="gtitle">${esc(n.title)}</span>
   <span class="gsub"><span>${esc(n.sub)}</span></span></span><span class="chev">${IC.chevR}</span></button>`).join("")
   ||`<div class="empty">မရှိပါ ✓</div>`}
  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
