@@ -88,7 +88,7 @@ function notifList(){
  /* sync warning (no money) */
  try{if(typeof sbMeta!=="undefined"&&sbMeta&&(sbMeta.lastError||sbMeta.pending))
   push({kind:"sync",warn:1,icon:IC.warn,title:sbMeta.lastError?"Sync မရပါ":"Sync စောင့်နေတယ်",
-   sub:sbMeta.lastError?"Internet စစ်ပါ":"မကြာခင် တက်မယ်",view:"settings",pri:0})}catch(e){}
+   sub:sbMeta.lastError?String(sbMeta.lastError).slice(0,80):"မကြာခင် တက်မယ်",view:"settings",pri:0})}catch(e){}
  active.filter(o=>o.createdAt===t&&!seen.includes(o.id)).forEach(o=>push({kind:"new",icon:IC.plus,title:"အော်ဒါအသစ် — "+custName(o.customerId),
   sub:o.no+" · ယူရက် "+fmtDate(o.deliveryDate),orderId:o.id,pri:1}));
  active.filter(isOverdue).forEach(o=>push({kind:"overdue",warn:1,icon:IC.warn,title:"ရက်ကျော် — "+custName(o.customerId),

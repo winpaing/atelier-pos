@@ -1793,3 +1793,9 @@ input::placeholder,textarea::placeholder{font-family:var(--font);line-height:1.6
 .gamt.red{color:var(--red)}
 .sectamt.red{color:var(--red)}
 .sect>h2.red svg{width:18px;height:18px;color:var(--red);flex-shrink:0}
+
+/* v68 warning icon inline small (secthead, not sect>h2) */
+.secthead h2{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.secthead h2 svg,.secthead h2 svg.duo{width:17px!important;height:17px!important;color:var(--red);flex:0 0 auto;vertical-align:-3px}
+.notiic svg,.notiic svg.duo{width:18px!important;height:18px!important}
+.empty svg,.empty svg.duo{width:28px;height:28px}

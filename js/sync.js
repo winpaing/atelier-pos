@@ -21,6 +21,20 @@ const SB_METHOD_REV={cash:"Cash",promptpay:"PromptPay",bank_transfer:"Bank Trans
 const SB_MEAS=[["shoulder","shoulder"],["bust","bust"],["waist","waist"],["hip","hip"],["armhole","armhole"],["sleeve","sleeve_length"],["wrist","wrist"],["bodyLength","body_length"],["dressLength","dress_length"],["neck","neck"],["backWidth","back_width"]];
 const num=v=>{const n=Number(v);return isFinite(n)?n:0};
 const dateOrNull=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?d:null;
+const nn=v=>Math.min(9999999999,Math.max(0,num(v)));
+const tsOrNow=v=>{const d=v?new Date(v):null;return d&&isFinite(d)?d.toISOString():new Date().toISOString()};
+let sbPushErrors=[];
+function sbErrShort(table,error){
+ const m=String((error&&error.message)||error||"sync error");
+ if(/fabric_source|pos_order_garments_check/i.test(m))return table+": ပိတ်စ record မရှိ";
+ if(/duplicate key|unique/i.test(m))return table+": နံပါတ် ထပ်နေတယ်";
+ if(/foreign key/i.test(m))return table+": ဆက်စပ် data မရှိ";
+ if(/row-level security|permission|policy/i.test(m))return table+": ခွင့်မပြုပါ";
+ if(/check constraint/i.test(m))return table+": data မမှန်ပါ";
+ if(/Failed to fetch|NetworkError|network/i.test(m))return "Internet မရ";
+ return table+": "+m.slice(0,90);
+}
+function sbCollect(table,error){if(error)sbPushErrors.push(sbErrShort(table,error))}
 /* ---- custody / revisions / refund-request cloud mapping (no migration) ----
    Custody: customer_fabric_received/returned_meters columns (tailor view
    includes them, no money) + required/used/note in design_spec._custody.
@@ -28,11 +42,16 @@ const dateOrNull=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?d:null;
    (member insert, owner-only read — totals never leak to tailor view).
    Refund requests: pos_refunds pending rows (cashier insert own pending,
    owner updates to completed/rejected); condition/by/at in note JSON. */
-function sbCustodySpec(g){
-  const spec={...(g.spec||{})}; delete spec._custody;
+function sbCustodySpec(g,fabricValid){
+  const spec={...(g.spec||{})}; delete spec._custody; delete spec._shopFabric;
+  /* Shop fabric priced by qty but no stock fabric record selected:
+     DB check requires fabric_id when fabric_meters>0, so keep qty/price
+     in design_spec and push fabric_meters=0 (see garment mapping). */
+  if(g.fabricSource==="shop"&&!fabricValid)spec._shopFabric={
+    meters:nn(g.fabricMeters),price:nn(g.fabricPrice),charge:nn(g.fabricCharge)};
   if(g.fabricSource==="customer"&&g.custody)spec._custody={
-    receivedM:num(g.custody.receivedM),requiredM:num(g.custody.requiredM),
-    usedM:num(g.custody.usedM),returnedM:num(g.custody.returnedM),
+    receivedM:nn(g.custody.receivedM),requiredM:num(g.custody.requiredM),
+    usedM:num(g.custody.usedM),returnedM:nn(g.custody.returnedM),
     note:g.custody.note||""};
   return spec;
 }
@@ -63,7 +82,7 @@ function sbRevisionAuditRows(orders,shop,staff,authUid){
     new_values:{at:r.at||null,by:r.by||"",note:r.note||"",
       oldTotal:r.oldTotal!=null?num(r.oldTotal):null,
       newTotal:r.newTotal!=null?num(r.newTotal):null,orderNo:o.no||""},
-    reason:r.note||null,created_at:r.at||new Date().toISOString()})));
+    reason:r.note||null,created_at:tsOrNow(r.at)})));
   return rows;
 }
 function sbRefundNote(r){return JSON.stringify({_req:1,condition:r.condition||"good",
@@ -74,13 +93,13 @@ function sbParseRefundNote(note){
 function sbRefundRequestRow(r,shop,staff,sales,orders){
   const sale=(sales||[]).find(s=>s.id===r.saleId||s.no===r.refNo);
   const ord=!sale&&(orders||[]).find(o=>o.id===r.saleId||o.no===r.refNo);
-  if(!sale&&!ord)return null;
+  if((!sale&&!ord)||!(num(r.amount)>0))return null;
   return{id:sbId("refund",r.id),shop_id:shop,client_txn_id:"req-"+r.id,
     order_id:ord?sbId("order",ord.id):null,sale_id:sale?sbId("sale",sale.id):null,
     amount:num(r.amount),method:SB_METHOD[r.method]||"cash",
     reason:r.reason||"refund",status:"pending",
     restock:r.condition==="good",requested_by:staff,note:sbRefundNote(r),
-    created_at:r.at||new Date().toISOString()};
+    created_at:tsOrNow(r.at)};
 }
 function sbRefundRequestFromRow(row,sales,orders){
   const meta=sbParseRefundNote(row.note)||{};
@@ -103,7 +122,7 @@ function sbInit(){ if(sbInited)return; sbInited=true;
   sb.auth.getSession().then(({data})=>{sbUser=data.session?data.session.user:null;sbAfterAuth()});
   window.addEventListener("online",()=>{if(sbMeta.pending)sbSync(false)});
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&sbMeta.pending)sbSync(false)});
-  setInterval(()=>{if(sbMeta.pending&&!sbBusy&&navigator.onLine)sbSync(false)},30000);
+  setInterval(()=>{if(sbMeta.pending&&!sbBusy&&navigator.onLine&&Date.now()>=(sbMeta.nextRetry||0))sbSync(false)},30000);
   /* hook save(): queue a debounced push after any local change */
   const prevSave=save;
   save=function(){prevSave(); if(sbUser&&sbProfile&&sbMeta.initializedShopId===sbProfile.shop_id){
@@ -345,8 +364,15 @@ async function sbBootstrap(e){e.preventDefault();if(sbAuthBusy)return false;
 async function sbUpsert(table,rows,opts={}){
   if(!rows.length)return;
   for(let i=0;i<rows.length;i+=200){
-    const {error}=await sb.from(table).upsert(rows.slice(i,i+200),{onConflict:"id",...opts});
-    if(error)throw new Error(table+": "+error.message);
+    const chunk=rows.slice(i,i+200);
+    const {error}=await sb.from(table).upsert(chunk,{onConflict:"id",...opts});
+    if(!error)continue;
+    /* one poison row must not block the rest: retry row by row */
+    if(chunk.length===1){sbCollect(table,error);continue}
+    for(const row of chunk){
+      const r=await sb.from(table).upsert([row],{onConflict:"id",...opts});
+      if(r.error)sbCollect(table,r.error);
+    }
   }
 }
 /* Variants are unique in DB by (shop, product, size, color), but the
@@ -370,6 +396,10 @@ function sbMergeVariants(variants){
   return [...m.values()];
 }
 async function sbPush(){
+  sbPushErrors=[];
+  /* orders referencing a deleted customer would FK-poison every sync */
+  (db.orders||[]).forEach(o=>{if(o.customerId&&!db.customers.some(c=>c.id===o.customerId))
+    db.customers.push({id:o.customerId,name:"Customer",phone:"",measurements:[]})});
   const shop=sbProfile.shop_id, staff=sbProfile.id, isTailor=sbProfile.role==="tailor", isOwner=sbProfile.role==="owner", isCashier=sbProfile.role==="cashier";
   /* RLS-scoped push: each role only writes what DB allows (see staff-invites.sql §7) */
   const custId=c=>sbId("customer",c), prodId=p=>sbId("product",p), fabId=f=>sbId("fabric",f);
@@ -380,11 +410,11 @@ async function sbPush(){
   const noteVariantIds=rows=>(rows||[]).forEach(r=>{
     variantIds[sbVariantKey(r.product_id,r.size,r.color)]=r.id});
   /* shop settings */
-  if(sbProfile.role==="owner")await sb.from("pos_shops").update({
+  if(sbProfile.role==="owner"){const _su=await sb.from("pos_shops").update({
     name:db.settings.shopName||"Atelier Fashion Studio",address:db.settings.address||null,
     tax_id:null,vat_rate:0,
     promptpay_id:db.settings.promptpayId||null,
-    settings:{...((sbShop&&sbShop.settings)||{}),fabricUnit:fabricUnit(),currency:currency(),measureTemplates:(db.settings&&db.settings.measureTemplates)||[],reminders:!(db.settings&&db.settings.reminders===false),fittings:(db.fittings||[]).slice(-300),tryons:(db.tryons||[]).slice(-200),reservations:(db.reservations||[]).slice(-200)}}).eq("id",shop);
+    settings:{...((sbShop&&sbShop.settings)||{}),fabricUnit:fabricUnit(),currency:currency(),measureTemplates:(db.settings&&db.settings.measureTemplates)||[],reminders:!(db.settings&&db.settings.reminders===false),fittings:(db.fittings||[]).slice(-300),tryons:(db.tryons||[]).slice(-200),reservations:(db.reservations||[]).slice(-200)}}).eq("id",shop);sbCollect("pos_shops",_su.error)}
   if(isOwner||isCashier)await sbUpsert("pos_customers",db.customers.map(c=>({id:custId(c.id),shop_id:shop,name:c.name,
     phone:c.phone||null,line_id:c.line||null,note:c.note||null,
     vip_level:c.vip==="VVIP"?"vvip":c.vip==="VIP"?"vip":"normal",
@@ -392,7 +422,7 @@ async function sbPush(){
   if(isOwner||isTailor)await sbUpsert("pos_measurements",db.customers.flatMap(c=>(c.measurements||[]).map(m=>{
     const r={id:sbId("measurement",m.id),shop_id:shop,customer_id:custId(c.id),
       measured_at:dateOrNull(m.date)||today(),unit:m.unit==="cm"?"cm":"inch",note:m.note||null};
-    SB_MEAS.forEach(([k,col])=>r[col]=m[k]!=null?num(m[k]):null);return r})));
+    SB_MEAS.forEach(([k,col])=>r[col]=m[k]!=null?nn(m[k]):null);return r})));
   if(isOwner&&(db.deletedItems||[]).length){
     for(const d of db.deletedItems){
       const table=d.kind==="ready"?"pos_products":"pos_fabrics";
@@ -400,19 +430,21 @@ async function sbPush(){
       const {error}=await sb.from(table).delete().eq("id",rid).eq("shop_id",shop);
       if(error){ /* FK history appeared: hide instead of stuck sync */
         const u=await sb.from(table).update({is_active:false}).eq("id",rid).eq("shop_id",shop);
-        if(u.error)throw new Error(table+": "+u.error.message);
+        sbCollect(table,u.error);
       }
     }
     db.deletedItems=[];localStorage.setItem("posFashionV1",JSON.stringify(db));
   }
-  if(isOwner)await sbUpsert("pos_products",db.products.map(p=>({id:prodId(p.id),shop_id:shop,sku:p.sku||null,is_active:!p.archived,
+  const _seenSku=new Set();
+  if(isOwner)await sbUpsert("pos_products",db.products.map(p=>({id:prodId(p.id),shop_id:shop,
+    sku:(p.sku&&!_seenSku.has(String(p.sku).toLowerCase())&&_seenSku.add(String(p.sku).toLowerCase()))?p.sku:null,is_active:!p.archived,
     name:p.name,category:p.category==="Accessories"?"accessories":p.category==="Service"?"service":"ready_made",
     description:(((typeof prodAudience==="function"?prodAudience(p):p.audience)||"Unisex")+"|"+(p.category||"Ready-made")),
-    base_price:num(p.price),cost_price:num(p.cost),photo_path:(p.photo&&p.photo.length<900000)?p.photo:null})));
+    base_price:nn(p.price),cost_price:nn(p.cost),photo_path:(p.photo&&p.photo.length<900000)?p.photo:null})));
   if(isOwner||isCashier){ /* learn the DB's real variant ids first */
     const {data,error}=await sb.from("pos_product_variants")
       .select("id,product_id,size,color").eq("shop_id",shop).limit(2000);
-    if(error)throw new Error("pos_product_variants: "+error.message);
+    sbCollect("pos_product_variants",error);
     noteVariantIds(data);
   }
   if(isOwner){ /* no id: composite conflict updates in place, PK/FKs intact */
@@ -420,45 +452,51 @@ async function sbPush(){
       shop_id:shop,product_id:prodId(p.id),size:v.size||"Free",color:v.color||"",
       stock_qty:Math.max(0,Math.round(num(v.stock))),is_active:!p.archived,price_override:+v.price>0?num(v.price):null})));
     for(let i=0;i<rows.length;i+=200){
+      const chunk=rows.slice(i,i+200);
       const {data,error}=await sb.from("pos_product_variants")
-        .upsert(rows.slice(i,i+200),{onConflict:"shop_id,product_id,size,color"})
+        .upsert(chunk,{onConflict:"shop_id,product_id,size,color"})
         .select("id,product_id,size,color");
-      if(error)throw new Error("pos_product_variants: "+error.message);
-      noteVariantIds(data);
+      if(!error){noteVariantIds(data);continue}
+      for(const row of chunk){
+        const r=await sb.from("pos_product_variants")
+          .upsert([row],{onConflict:"shop_id,product_id,size,color"})
+          .select("id,product_id,size,color");
+        if(r.error)sbCollect("pos_product_variants",r.error);else noteVariantIds(r.data);
+      }
     }
   }
   if(isOwner)await sbUpsert("pos_fabrics",db.fabrics.map(f=>({id:fabId(f.id),shop_id:shop,name:f.name,is_active:!f.archived,
-    fabric_type:f.type||null,color:f.color||null,stock_meters:Math.max(0,num(f.meters)),
-    cost_per_meter:num(f.costPerMeter)})));
+    fabric_type:f.type||null,color:f.color||null,stock_meters:nn(f.meters),
+    cost_per_meter:nn(f.costPerMeter)})));
   if(isOwner||isCashier)await sbUpsert("pos_orders",db.orders.map(o=>({id:sbId("order",o.id),shop_id:shop,
     order_no:o.no,client_txn_id:o.clientTxnId||("local-"+o.id),customer_id:custId(o.customerId),
     measurement_snapshot:o.snapshot||{},production_status:SB_STATUS[o.status]||"new",
     payment_status:o.paymentStatus==="deposit"?"deposit_paid":o.paymentStatus==="paid"?"paid":
       o.paymentStatus==="refunded"?"refunded":"unpaid",
-    quotation_total:num(o.total),quotation_approved_at:o.approved?new Date().toISOString():null,
-    subtotal:num(o.subtotal||o.total+(+o.discount||0)),discount_amount:num(o.discount),total_amount:num(o.total),
-    deposit_due:o.payments&&o.payments[0]?num(o.payments[0].amount):0,
-    amount_paid:num(o.paid),fitting_date:dateOrNull(o.fittingDate),
+    quotation_total:nn(o.total),quotation_approved_at:o.approved?new Date().toISOString():null,
+    subtotal:nn(o.subtotal||o.total+(+o.discount||0)),discount_amount:nn(o.discount),total_amount:nn(o.total),
+    deposit_due:o.payments&&o.payments[0]?nn(o.payments[0].amount):0,
+    amount_paid:nn(o.paid),fitting_date:dateOrNull(o.fittingDate),
     delivery_date:dateOrNull(o.deliveryDate),note:o.tailor?"Tailor: "+o.tailor:null,
     created_by:staff})));
-  if(isOwner||isCashier)await sbUpsert("pos_order_garments",db.orders.flatMap(o=>o.garments.map((g,i)=>({
+  if(isOwner||isCashier)await sbUpsert("pos_order_garments",db.orders.flatMap(o=>o.garments.map((g,i)=>{const fabValid=g.fabricSource!=="customer"&&g.fabricId&&db.fabrics.some(f=>f.id===g.fabricId);return{
     id:sbId("garment",g.id),shop_id:shop,order_id:sbId("order",o.id),sort_order:i,
-    garment_type:g.type,design_spec:sbCustodySpec(g),status:SB_STATUS[o.status]||"new",
+    garment_type:g.type||"Garment",design_spec:sbCustodySpec(g,fabValid),status:SB_STATUS[o.status]||"new",
     fabric_source:g.fabricSource==="customer"?"customer":"shop",
-    fabric_id:g.fabricSource==="customer"?null:(g.fabricId?fabId(g.fabricId):null),
-    fabric_meters:num(g.fabricMeters),
-    customer_fabric_received_meters:g.fabricSource==="customer"&&g.custody?num(g.custody.receivedM):null,
-    customer_fabric_returned_meters:g.fabricSource==="customer"&&g.custody?num(g.custody.returnedM):null,
-    tailoring_fee:num(g.fee),fabric_charge:fabricCharge(g),
-    material_cost:num(g.materialCost),labour_cost:num(g.labourCost),
-    alteration_history:o.alterations||[],qc_checklist:o.qc||{}}))));
+    fabric_id:fabValid?fabId(g.fabricId):null,
+    fabric_meters:fabValid?nn(g.fabricMeters):0,
+    customer_fabric_received_meters:g.fabricSource==="customer"&&g.custody?nn(g.custody.receivedM):null,
+    customer_fabric_returned_meters:g.fabricSource==="customer"&&g.custody?nn(g.custody.returnedM):null,
+    tailoring_fee:nn(g.fee),fabric_charge:nn(fabricCharge(g)),
+    material_cost:nn(g.materialCost),labour_cost:nn(g.labourCost),
+    alteration_history:o.alterations||[],qc_checklist:o.qc||{}}})));
   if(isCashier){ /* stock deduction only (trigger-enforced) */
     for(const p of db.products)for(const v of p.variants){
       const vid=resolveVarId(p,v); if(!isUuid(p.id))continue;
       const {error}=await sb.from("pos_product_variants")
         .update({stock_qty:Math.max(0,Math.round(num(v.stock)))})
         .eq("id",vid).eq("shop_id",shop);
-      if(error)throw new Error("pos_product_variants: "+error.message);
+      sbCollect("pos_product_variants",error);
     }
   }
   if(isTailor){ /* production status / QC / alterations only */
@@ -468,51 +506,57 @@ async function sbPush(){
         fitting_date:dateOrNull(o.fittingDate),
         delivery_date:dateOrNull(o.deliveryDate)})
         .eq("id",o.id).eq("shop_id",shop);
-      if(error)throw new Error("pos_orders: "+error.message);
+      sbCollect("pos_orders",error);
       for(const g of o.garments){ if(!isUuid(g.id))continue;
         const ge=await sb.from("pos_order_garments").update({
           status:SB_STATUS[o.status]||"new",
-          customer_fabric_received_meters:g.fabricSource==="customer"&&g.custody?num(g.custody.receivedM):null,
-          customer_fabric_returned_meters:g.fabricSource==="customer"&&g.custody?num(g.custody.returnedM):null,
+          customer_fabric_received_meters:g.fabricSource==="customer"&&g.custody?nn(g.custody.receivedM):null,
+          customer_fabric_returned_meters:g.fabricSource==="customer"&&g.custody?nn(g.custody.returnedM):null,
           alteration_history:o.alterations||[],qc_checklist:o.qc||{}})
           .eq("id",g.id).eq("shop_id",shop);
-        if(ge.error)throw new Error("pos_order_garments: "+ge.error.message);
+        sbCollect("pos_order_garments",ge.error);
       }
     }
   }
   if(!isTailor){
-    await sbUpsert("pos_cash_sessions",db.cashSessions.map(s=>({id:sbId("cash",s.id),shop_id:shop,
-      status:s.closedAt?"closed":"open",opened_by:staff,opened_at:s.openedAt||new Date().toISOString(),
-      opening_cash:num(s.openingFloat),closed_by:s.closedAt?staff:null,closed_at:s.closedAt||null,
-      expected_cash:s.expected!=null?num(s.expected):null,
-      counted_cash:s.counted!=null?num(s.counted):null,note:s.note||null})));
+    const _open=[...db.cashSessions].filter(x=>!x.closedAt)
+      .sort((a,b)=>String(b.openedAt||"").localeCompare(String(a.openedAt||"")));
+    const _keepOpen=_open.length?_open[0].id:null; /* DB: one open drawer */
+    await sbUpsert("pos_cash_sessions",db.cashSessions.map(s=>{const closed=s.closedAt||(s.id!==_keepOpen?tsOrNow(s.openedAt):null);
+      return{id:sbId("cash",s.id),shop_id:shop,
+      status:closed?"closed":"open",opened_by:staff,opened_at:tsOrNow(s.openedAt),
+      opening_cash:nn(s.openingFloat),closed_by:closed?staff:null,closed_at:closed,
+      expected_cash:s.expected!=null?nn(s.expected):null,
+      counted_cash:s.counted!=null?nn(s.counted):null,note:s.note||null}}));
     await sbUpsert("pos_sales",db.sales.map(s=>({id:sbId("sale",s.id),shop_id:shop,sale_no:s.no,
       client_txn_id:s.clientTxnId||("local-"+s.id),cashier_id:staff,
-      status:s.status||"completed",subtotal:num(s.subtotal||s.total+(+s.discount||0)),discount_amount:num(s.discount),total_amount:num(s.total),
+      status:["completed","voided","refunded","partially_refunded"].includes(s.status)?s.status:"completed",
+      subtotal:nn(s.subtotal||s.total+(+s.discount||0)),discount_amount:nn(s.discount),total_amount:nn(s.total),
       vat_amount:0,
-      payment_method:SB_METHOD[s.method]||"cash",sold_at:s.at||((s.date||today())+"T12:00:00+07:00"),
+      payment_method:SB_METHOD[s.method]||"cash",sold_at:tsOrNow(s.at||((s.date||today())+"T12:00:00+07:00")),
       note:[s.buyerName?"Buyer: "+s.buyerName:"",s.buyerTaxId?"TaxID: "+s.buyerTaxId:""].filter(Boolean).join(" ")||null})));
     await sbUpsert("pos_sale_items",db.sales.flatMap(s=>s.items.map((i,idx)=>{
       const p=db.products.find(x=>x.id===i.pid);
       const v=p?p.variants.find(x=>x.size===i.size&&x.color===i.color):null;
+      const pOk=p&&(isOwner||isUuid(p.id));
       return{id:sbId("saleitem",s.id+"|"+idx),shop_id:shop,sale_id:sbId("sale",s.id),
-        product_id:p?prodId(p.id):null,variant_id:v?resolveVarId(p,v):null,
-        name_snapshot:i.name,size_snapshot:i.size||null,color_snapshot:i.color||null,
-        qty:Math.max(1,Math.round(num(i.qty))),unit_price:num(i.price),
-        unit_cost:p?num(p.cost):0}})));
+        product_id:pOk?prodId(p.id):null,variant_id:(pOk&&v)?resolveVarId(p,v):null,
+        name_snapshot:i.name||"Item",size_snapshot:i.size||null,color_snapshot:i.color||null,
+        qty:Math.max(1,Math.round(num(i.qty))),unit_price:nn(i.price),
+        unit_cost:p?nn(p.cost):0}})));
     const payments=[];
     db.orders.forEach(o=>(o.payments||[]).forEach(p=>payments.push({
       id:sbId("payment",p.id),shop_id:shop,client_txn_id:p.clientTxnId||("local-"+p.id),
-      order_id:sbId("order",o.id),sale_id:null,amount:num(p.amount),
+      order_id:sbId("order",o.id),sale_id:null,amount:nn(p.amount),
       method:SB_METHOD[p.method]||"cash",status:"verified",bank_ref:p.payRef||null,
       note:p.note||null,received_by:staff,verified_by:staff,
-      verified_at:new Date().toISOString(),paid_at:(p.date||today())+"T12:00:00+07:00"})));
+      verified_at:new Date().toISOString(),paid_at:tsOrNow((p.date||today())+"T12:00:00+07:00")})));
     db.sales.forEach(s=>payments.push({
       id:sbId("payment","sale-"+s.id),shop_id:shop,client_txn_id:"sale-pay-"+(s.clientTxnId||s.id),
-      order_id:null,sale_id:sbId("sale",s.id),amount:num(s.total),
+      order_id:null,sale_id:sbId("sale",s.id),amount:nn(s.total),
       method:SB_METHOD[s.method]||"cash",status:"verified",bank_ref:s.payRef||null,
       note:"POS sale",received_by:staff,verified_by:staff,
-      verified_at:new Date().toISOString(),paid_at:s.at||((s.date||today())+"T12:00:00+07:00")}));
+      verified_at:new Date().toISOString(),paid_at:tsOrNow(s.at||((s.date||today())+"T12:00:00+07:00"))}));
     await sbUpsert("pos_payments",payments.filter(p=>p.amount>0));
     /* refunds: insert as pending (RLS), owner then approves/completes */
     const refunds=db.refunds.map(r=>{
@@ -521,8 +565,8 @@ async function sbPush(){
       if(!ord&&!sale)return null;
       return{id:sbId("refund",r.id),shop_id:shop,client_txn_id:r.clientTxnId||("local-"+r.id),
         order_id:ord?sbId("order",ord.id):null,sale_id:sale?sbId("sale",sale.id):null,
-        amount:num(r.amount),method:SB_METHOD[r.method]||"cash",reason:r.reason||"refund",
-        status:"pending",restock:!!r.restock,requested_by:staff}}).filter(Boolean);
+        amount:nn(r.amount),method:SB_METHOD[r.method]||"cash",reason:r.reason||"refund",
+        status:"pending",restock:!!r.restock,requested_by:staff}}).filter(r=>r&&r.amount>0);
     await sbUpsert("pos_refunds",refunds,{ignoreDuplicates:true});
     if(sbProfile.role==="owner"&&refunds.length)
       await sb.from("pos_refunds").update({status:"completed",approved_by:staff,
@@ -541,7 +585,7 @@ async function sbPush(){
         approved_by:staff,approved_at:r.decidedAt||new Date().toISOString(),
         processed_by:staff,processed_at:r.decidedAt||new Date().toISOString(),
         note:sbRefundNote(r)}).eq("id",sbId("refund",r.id)).eq("shop_id",shop);
-      if(error)throw new Error("pos_refunds: "+error.message);
+      sbCollect("pos_refunds",error);
     }
   }
   /* stock moves + audit: append-only, ignore duplicates */
@@ -553,6 +597,7 @@ async function sbPush(){
     const fab=db.fabrics.find(f=>m.item==="ပိတ်စ "+f.name||m.item===f.name);
     if(fab)fabric_id=fabId(fab.id);
     if(!variant_id&&!fabric_id)return;
+    if(variant_id&&fabric_id)fabric_id=null; /* DB: exactly one */
     const reason=/ရောင်း|sale/i.test(m.reason)?"sale":/refund/i.test(m.reason)?"refund_restock":
       /reserve|cut/i.test(m.reason)?"order_cutting":/cancel/i.test(m.reason)?"cancel_restock":"adjustment";
     moves.push({id:sbId("move",m.id),shop_id:shop,variant_id,fabric_id,
@@ -561,10 +606,14 @@ async function sbPush(){
   await sbUpsert("pos_stock_moves",moves.filter(m=>m.qty_change!==0),{ignoreDuplicates:true});
   await sbUpsert("pos_audit_log",db.audit.map(a=>({id:sbId("audit",a.id),shop_id:shop,
     actor_staff_id:staff,actor_auth_user_id:sbUser.id,action:a.action,table_name:"app",
-    reason:a.detail||null,created_at:a.at||new Date().toISOString()})),{ignoreDuplicates:true});
+    reason:a.detail||null,created_at:tsOrNow(a.at)})),{ignoreDuplicates:true});
   /* order revisions: append-only audit rows, deterministic id = idempotent */
   await sbUpsert("pos_audit_log",
     sbRevisionAuditRows(db.orders,shop,staff,sbUser.id),{ignoreDuplicates:true});
+  if(sbPushErrors.length){
+    const uniq=[...new Set(sbPushErrors)];
+    throw new Error(uniq[0]+(uniq.length>1?" · နောက် "+(uniq.length-1)+" ခု":""));
+  }
 }
 /* ---------- pull ---------- */
 async function sbFetch(table){const {data,error}=await sb.from(table).select("*")
@@ -640,12 +689,15 @@ async function sbPull(){
           .some(c=>sbRevKey(c)===sbRevKey(r))&&(firstPull&&(preservedLocal=true),true))),
       garments:garments.filter(g=>g.order_id===o.id).sort((a,b)=>a.sort_order-b.sort_order).map(g=>{
         const spec={...(g.design_spec||{})};delete spec._custody;
+        const _sf=spec._shopFabric;delete spec._shopFabric;
         const custody=sbCustodyFromRow(g,oldCustody[g.id]);
         if(custody&&oldCustody[g.id]&&!(g.design_spec&&g.design_spec._custody)
           &&g.customer_fabric_received_meters==null&&firstPull)preservedLocal=true;
         return{id:g.id,type:g.garment_type,fee:num(g.tailoring_fee),spec,
         fabricSource:g.fabric_source==="customer"?"customer":"shop",fabricId:g.fabric_id,
-        fabricMeters:num(g.fabric_meters),fabricCharge:num(g.fabric_charge),materialCost:num(g.material_cost),
+        fabricMeters:num(g.fabric_meters)||(_sf?num(_sf.meters):0),
+        fabricPrice:_sf?num(_sf.price):0,
+        fabricCharge:num(g.fabric_charge)||(_sf?num(_sf.charge):0),materialCost:num(g.material_cost),
         labourCost:num(g.labour_cost),custody,photos:oldPhotos[g.id]||[]}}),
       alterations:(garments.find(g=>g.order_id===o.id)||{}).alteration_history||[],
       qc:(garments.find(g=>g.order_id===o.id)||{}).qc_checklist||{stitch:false,size:false,closure:false,clean:false,iron:false},
@@ -696,6 +748,7 @@ async function sbPull(){
 /* ---------- sync orchestration ---------- */
 async function sbSync(manual){
   if(sbBusy||!sbUser||!sbProfile)return;
+  if(!manual&&Date.now()<(sbMeta.nextRetry||0))return;
   sbBusy=true;sbRenderBox();
   try{
     if(sbMeta.initializedShopId!==sbProfile.shop_id){
@@ -709,12 +762,16 @@ async function sbSync(manual){
       else if(manual)toast("Cloud အလွတ်ဖြစ်နေတယ် — Settings မှာ local data တင်ရန် button နှိပ်ပါ");
     }else{
       await sbPush(); await sbPull();
-      sbMeta.pending=false;sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbSaveMeta();
+      sbMeta.pending=false;sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbMeta.failCount=0;sbMeta.nextRetry=0;sbSaveMeta();
       if(manual)toast("Sync ပြီးပါပြီ ✓"); render();
     }
   }catch(err){
-    sbMeta.pending=true;sbMeta.lastError=err.message;sbSaveMeta();
-    if(manual)toast("Sync မရပါ: "+err.message);
+    sbMeta.pending=true;sbMeta.lastError=String(err.message||err).slice(0,120);
+    sbMeta.failCount=(sbMeta.failCount||0)+1;
+    const delay=Math.min(300000,15000*Math.pow(2,Math.min(5,sbMeta.failCount-1)));
+    sbMeta.nextRetry=Date.now()+delay;sbSaveMeta();
+    clearTimeout(sbTimer);sbTimer=setTimeout(()=>sbSync(false),delay);
+    if(manual)toast("Sync မရပါ: "+sbMeta.lastError);
     console.error(err);
   }finally{sbBusy=false;sbRenderBox();if(view==="settings")render()}
 }
@@ -725,7 +782,7 @@ async function sbUploadLocal(){
   try{await sbPush();sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=false;
     sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbSaveMeta();
     toast("Local data cloud တင်ပြီးပါပြီ ✓");render()}
-  catch(err){sbMeta.lastError=err.message;sbSaveMeta();toast("တင်မရပါ: "+err.message)}
+  catch(err){sbMeta.pending=true;sbMeta.lastError=String(err.message||err).slice(0,120);sbSaveMeta();toast("တင်မရပါ: "+sbMeta.lastError)}
   finally{sbBusy=false;sbRenderBox()}
 }
 /* settings card */
