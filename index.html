@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Atelier POS — Fashion Studio Management</title>
+<meta name="theme-color" content="#171310">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c1917'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23d4a373' font-family='Georgia'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#f6f3ee; --bg2:#efe9e0; --surface:#fffdfa; --surface2:#faf6ef;
+ --ink:#1a1714; --ink2:#3d362f; --muted:#857a6d; --faint:#a89a89;
+ --line:#e6ddd0; --line2:#efe7da;
+ --gold:#a87c4f; --gold-d:#8a6238; --gold-soft:#f3e8d8; --champagne:#c9a876;
+ --green:#2e7d5b; --green-bg:#e3f1e9; --amber:#a16207; --amber-bg:#faf0da;
+ --red:#b3372f; --red-bg:#fae7e5; --blue:#3a5a7c; --blue-bg:#e6edf4; --rose:#96505e; --rose-bg:#f6e6e9;
+ --r:18px; --r-sm:12px;
+ --shadow:0 1px 2px rgba(26,23,20,.04),0 10px 30px -12px rgba(26,23,20,.14);
+ --shadow-lg:0 2px 6px rgba(26,23,20,.06),0 24px 50px -18px rgba(26,23,20,.28);
+ --font:"Noto Sans Myanmar","Inter",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:radial-gradient(1200px 500px at 85% -10%,#f3e8d8 0%,transparent 55%),var(--bg);color:var(--ink);line-height:1.8;font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--gold-soft)}
+.app{display:flex;min-height:100dvh}
+
+/* ---------- Sidebar ---------- */
+.sidebar{width:264px;background:linear-gradient(180deg,#211c17 0%,#171310 100%);color:#ede4d6;padding:28px 18px 20px;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;flex-shrink:0;border-right:1px solid #000}
+.brand{display:flex;align-items:center;gap:13px;padding:2px 8px 22px;border-bottom:1px solid rgba(237,228,214,.12);margin-bottom:20px}
+.brandmark{width:44px;height:44px;border-radius:13px;background:linear-gradient(140deg,#c9a876,#8a6238);display:flex;align-items:center;justify-content:center;font-family:"Playfair Display",serif;font-size:25px;color:#1a1714;font-weight:700;box-shadow:0 8px 18px -6px rgba(201,168,118,.65);flex-shrink:0}
+.logo{font-family:"Playfair Display",serif;font-size:27px;letter-spacing:.4px;line-height:1.15;color:#f7f0e3}
+.logo span{color:var(--champagne)}
+.tagline{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:#a3937d;line-height:1.7}
+#nav{display:flex;flex-direction:column;gap:4px}
+.navbtn{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:none;border:0;color:#cbbfab;padding:12px 14px;border-radius:13px;font-size:15px;min-height:48px;transition:background .18s,color .18s,transform .18s;position:relative}
+.navbtn svg{width:20px;height:20px;flex-shrink:0;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg{stroke-linecap:round;stroke-linejoin:round}
+.navbtn:hover{background:rgba(237,228,214,.07);color:#f7f0e3}
+.navbtn:active{transform:scale(.985)}
+.navbtn.active{background:linear-gradient(120deg,rgba(201,168,118,.22),rgba(201,168,118,.08));color:#fff}
+.navbtn.active::before{content:"";position:absolute;left:-18px;top:22%;height:56%;width:3px;border-radius:3px;background:var(--champagne)}
+.navbtn.active svg{color:var(--champagne)}
+.rolebox{margin-top:auto;background:rgba(237,228,214,.06);border:1px solid rgba(237,228,214,.13);border-radius:16px;padding:15px 16px;font-size:13px;color:#cbbfab;line-height:1.7}
+.rolebox b{color:#f7f0e3;font-size:14.5px}
+.rolebox button{margin-top:10px;width:100%;background:rgba(237,228,214,.1);color:#f7f0e3;border:1px solid rgba(237,228,214,.18);border-radius:11px;padding:10px;min-height:44px;font-weight:600;transition:background .18s}
+.rolebox button:hover{background:rgba(237,228,214,.18)}
+
+/* ---------- Main / topbar ---------- */
+.main{flex:1;padding:34px 36px 48px;max-width:1320px;margin:0 auto;width:100%;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:26px;flex-wrap:wrap}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+h1{font-size:31px;line-height:1.45;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px;margin-top:2px}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:#f7f0e3;border:1px solid var(--ink);border-radius:13px;padding:11px 20px;font-weight:600;min-height:48px;transition:transform .15s,box-shadow .18s,background .18s;box-shadow:0 6px 16px -8px rgba(26,23,20,.5)}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 22px -8px rgba(26,23,20,.5)}
+.btn:active{transform:translateY(0) scale(.985)}
+.btn:focus-visible{outline:3px solid var(--champagne);outline-offset:2px}
+.btn.gold{background:linear-gradient(135deg,#b98d5a,#96703f);border-color:#96703f;color:#fff8ec;box-shadow:0 8px 20px -8px rgba(150,112,63,.75)}
+.btn.gold:hover{background:linear-gradient(135deg,#c69c68,#a37c46)}
+.btn.ghost{background:var(--surface);color:var(--ink2);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover{border-color:var(--champagne);background:var(--surface2)}
+.btn.small{padding:8px 15px;font-size:13.5px;border-radius:11px;min-height:40px}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* ---------- Cards / stats ---------- */
+.grid{display:grid;gap:16px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(225px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow)}
+.stat{position:relative;overflow:hidden}
+.stat::after{content:"";position:absolute;inset:auto -30px -46px auto;width:110px;height:110px;border-radius:50%;background:var(--gold-soft);opacity:.55}
+.stat .ic{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--gold-soft);color:var(--gold-d);margin-bottom:13px;position:relative;z-index:1}
+.stat .ic svg{width:21px;height:21px;stroke-width:1.8}
+.stat.red .ic{background:var(--red-bg);color:var(--red)}
+.stat.green .ic{background:var(--green-bg);color:var(--green)}
+.stat.rose .ic{background:var(--rose-bg);color:var(--rose)}
+.card .label{font-size:13px;color:var(--muted);font-weight:600;position:relative;z-index:1}
+.card .value{font-size:33px;font-weight:700;line-height:1.35;letter-spacing:-.015em;position:relative;z-index:1;font-variant-numeric:tabular-nums}
+.card .hint{font-size:13px;color:var(--muted);position:relative;z-index:1}
+.section{margin-top:30px}
+.section h2{font-size:19px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:11px}
+.section h2::before{content:"";width:22px;height:2px;background:var(--champagne);border-radius:2px;flex-shrink:0}
+
+/* ---------- Tables ---------- */
+.tablewrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.tablewrap table{border:0;box-shadow:none;border-radius:0}
+th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line2);font-size:14px;vertical-align:middle;line-height:1.7}
+th{background:var(--surface2);font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+tbody tr,table tr{transition:background .15s}
+tr:last-child td{border-bottom:0}
+tr[onclick]{cursor:pointer}
+tr[onclick]:hover td{background:var(--surface2)}
+
+/* ---------- Badges ---------- */
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:99px;font-size:12px;font-weight:600;background:#f1eadd;color:var(--ink2);white-space:nowrap;line-height:1.7}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.badge.green{background:var(--green-bg);color:var(--green)} .badge.amber{background:var(--amber-bg);color:var(--amber)}
+.badge.red{background:var(--red-bg);color:var(--red)} .badge.blue{background:var(--blue-bg);color:var(--blue)}
+.badge.rose{background:var(--rose-bg);color:var(--rose)}
+
+/* ---------- Forms / toolbar ---------- */
+.toolbar{display:flex;gap:11px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+.search{flex:1;min-width:210px;padding:13px 17px;border:1px solid var(--line);border-radius:14px;background:var(--surface);min-height:50px;box-shadow:var(--shadow)}
+select,input[type=text],input[type=number],input[type=date],input[type=tel],input[type=password],textarea{padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);width:100%;min-height:48px;transition:border-color .15s,box-shadow .15s}
+textarea{min-height:auto}
+select:focus,input:focus,textarea:focus,.search:focus{outline:none;border-color:var(--champagne);box-shadow:0 0 0 3.5px rgba(201,168,118,.28)}
+label{font-size:13px;font-weight:600;color:var(--ink2);display:block;margin-bottom:5px}
+.field{margin-bottom:14px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+
+/* ---------- POS ---------- */
+.poslayout{display:grid;grid-template-columns:1fr 378px;gap:20px;align-items:start}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(198px,1fr));gap:16px}
+.product{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s}
+.product:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.product .ph{height:118px;display:flex;align-items:center;justify-content:center;font-family:"Playfair Display","Noto Sans Myanmar",serif;font-size:46px;color:rgba(255,251,243,.95);position:relative;overflow:hidden}
+.product .ph::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 82% 12%,rgba(255,255,255,.34),transparent 46%),repeating-linear-gradient(115deg,transparent 0 13px,rgba(255,255,255,.07) 13px 14px)}
+.product .body{padding:16px}
+.product .name{font-weight:700;line-height:1.6}
+.product .meta{font-size:12px;color:var(--muted);letter-spacing:.04em}
+.product .price{font-weight:700;color:var(--gold-d);font-size:19px;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0 13px}
+.chip{border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:6px 13px;font-size:12.5px;min-height:34px;transition:all .15s;font-weight:500}
+.chip:hover{border-color:var(--champagne)}
+.chip.sel{background:var(--ink);color:#f7f0e3;border-color:var(--ink)}
+.cart{position:sticky;top:24px}
+.cart h2{font-size:19px;display:flex;align-items:center;gap:10px}
+.cartitem{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.qtybtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);font-size:17px;line-height:1;transition:all .15s;vertical-align:middle}
+.qtybtn:hover{border-color:var(--champagne);background:var(--gold-soft)}
+.totalrow{display:flex;justify-content:space-between;padding:7px 0;font-size:15px}
+.totalrow.grand{font-size:21px;font-weight:700;border-top:2px solid var(--ink);margin-top:10px;padding-top:13px}
+.paymethods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.paymethod{border:1.5px solid var(--line);border-radius:14px;padding:13px;background:var(--surface);text-align:center;font-weight:600;min-height:52px;transition:all .15s}
+.paymethod:hover{border-color:var(--champagne)}
+.paymethod.sel{border-color:var(--gold);background:#fdf7ec;box-shadow:0 0 0 3px rgba(201,168,118,.25);color:var(--gold-d)}
+.qrbox{text-align:center;background:#fdf7ec;border:1.5px dashed var(--champagne);border-radius:16px;padding:18px;margin:12px 0;font-size:13px;line-height:1.8}
+
+/* ---------- Modal ---------- */
+.modalwrap{position:fixed;inset:0;background:rgba(23,19,16,.58);backdrop-filter:blur(5px);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.modal{background:var(--surface);width:min(780px,100%);max-height:93dvh;overflow:auto;border-radius:26px 26px 0 0;padding:28px;box-shadow:var(--shadow-lg);animation:rise .24s cubic-bezier(.2,.9,.3,1)}
+@keyframes rise{from{transform:translateY(26px);opacity:.4}to{transform:none;opacity:1}}
+@media(min-width:700px){.modalwrap{align-items:center;padding:22px}.modal{border-radius:26px}}
+.modal h2{margin-bottom:18px;font-size:22px;font-weight:700;padding-right:44px;line-height:1.55}
+.closebtn{float:right;background:var(--surface2);border:1px solid var(--line);width:42px;height:42px;border-radius:50%;font-size:16px;color:var(--ink2);transition:all .15s}
+.closebtn:hover{background:var(--red-bg);color:var(--red);border-color:transparent}
+
+/* ---------- Kanban ---------- */
+.kanban{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:15px;align-items:start}
+.kcol{background:linear-gradient(180deg,#f2ebdf,#efe7d9);border:1px solid var(--line);border-radius:var(--r);padding:15px}
+.kcol h3{font-size:13px;font-weight:700;letter-spacing:.05em;margin-bottom:12px;color:var(--ink2);display:flex;justify-content:space-between;align-items:center}
+.kcol h3 .count{background:var(--ink);color:#f7f0e3;border-radius:99px;min-width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;padding:0 7px}
+.ocard{background:var(--surface);border-radius:15px;padding:15px;margin-bottom:11px;box-shadow:var(--shadow);cursor:pointer;border:1px solid var(--line2);border-left:3.5px solid var(--champagne);transition:transform .16s,box-shadow .16s}
+.ocard:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.ocard.overdue{border-left-color:var(--red)}
+.empty{color:var(--muted);text-align:center;padding:40px 24px;background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r)}
+.alertrow{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line2)}
+.alertrow:last-child{border-bottom:0;padding-bottom:2px}
+.alertrow:first-child{padding-top:2px}
+.adot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:11px}
+.adot.red{background:var(--red);box-shadow:0 0 0 4px var(--red-bg)}
+.adot.amber{background:#d97706;box-shadow:0 0 0 4px var(--amber-bg)}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:var(--ink);color:#f7f0e3;padding:14px 26px;border-radius:99px;z-index:99;box-shadow:var(--shadow-lg);font-size:14.5px;max-width:92vw;text-align:center;border:1px solid rgba(201,168,118,.4)}
+.receipt{font-family:ui-monospace,"Noto Sans Myanmar",monospace;font-size:14px;background:#fff;border:1px solid var(--line);padding:24px;border-radius:14px;white-space:pre-wrap;line-height:2}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;max-width:290px;margin:16px auto}
+.pinpad button{padding:16px;font-size:21px;border-radius:15px;border:1px solid var(--line);background:var(--surface2);min-height:62px;font-weight:600;transition:all .14s}
+.pinpad button:hover{border-color:var(--champagne);background:var(--gold-soft)}
+.pinpad button:active{transform:scale(.95)}
+.pindots{text-align:center;font-size:27px;letter-spacing:14px;min-height:44px;color:var(--gold-d)}
+.garmentbox{border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:15px;background:var(--surface2)}
+.checkrow{display:flex;gap:11px;align-items:center;padding:8px 0;font-size:14.5px;cursor:pointer}
+.checkrow input{width:21px;height:21px;accent-color:var(--gold);flex-shrink:0}
+.mobilebrand{display:none}
+.navshort{display:none}
+
+/* ---------- Responsive ---------- */
+@media(max-width:1080px){.poslayout{grid-template-columns:1fr}.cart{position:static}}
+@media(max-width:820px){
+ .sidebar{position:fixed;bottom:0;left:0;right:0;top:auto;width:100%;height:auto;flex-direction:row;padding:9px 10px calc(9px + env(safe-area-inset-bottom));z-index:60;box-shadow:0 -12px 34px rgba(23,19,16,.28)}
+ .brand,.rolebox{display:none}
+ #nav{flex-direction:row;width:100%;overflow-x:auto;gap:3px;scrollbar-width:none}
+ #nav::-webkit-scrollbar{display:none}
+ .navbtn{flex-direction:column;gap:3px;font-size:10.5px;padding:8px 10px;white-space:nowrap;line-height:1.45;min-height:56px;min-width:64px;flex:1;justify-content:center;border-radius:14px}
+ .navbtn svg{width:21px;height:21px}
+ .navbtn.active::before{display:none}
+ .navfull{display:none}
+ .navshort{display:block}
+ .main{padding:20px 16px 112px}
+ .mobilebrand{display:flex;align-items:center;gap:11px;margin-bottom:20px}
+ .mobilebrand .brandmark{width:40px;height:40px;font-size:22px;border-radius:12px}
+ .mobilebrand .logo{color:var(--ink);font-size:24px}
+ .mobilebrand .tagline{color:var(--muted)}
+ h1{font-size:25px}
+ .topbar{align-items:flex-start}
+ .topbar .btn{width:100%}
+ .formgrid{grid-template-columns:1fr}
+ .cards{grid-template-columns:1fr 1fr;gap:12px}
+ .card{padding:17px}
+ .card .value{font-size:25px}
+ .products{grid-template-columns:1fr 1fr;gap:12px}
+ .product .ph{height:92px;font-size:36px}
+ table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ th,td{white-space:nowrap}
+ .modal{padding:22px 18px}
+ .toast{bottom:96px}
+}
+@media(max-width:430px){.cards{grid-template-columns:1fr}.products{grid-template-columns:1fr 1fr}}
+
+.click{cursor:pointer}.click:hover{border-color:var(--champagne)}
+.kbdhint{font-size:12px;color:var(--muted);margin-top:10px}
+.photogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:10px}
+.photogrid figure{margin:0}.photogrid img{width:100%;height:110px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.main{padding:24px 28px 40px}.card{padding:18px}.topbar{margin-bottom:18px}
+@media(max-width:820px){.main{padding:16px 12px 112px}}
+@media print{body *{visibility:hidden}.receipt,.receipt *{visibility:visible}.receipt{position:absolute;inset:0;border:0}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><div class="brandmark">A</div><div><div class="logo">Atelier<span>.</span></div><div class="tagline">Fashion Studio POS</div></div></div>
+<nav id="nav"></nav>
+<div class="rolebox" id="rolebox"></div>
+</aside>
+<main class="main"><div class="mobilebrand"><div class="brandmark">A</div><div><div class="logo">Atelier<span>.</span></div><div class="tagline">Fashion Studio POS</div></div></div><div id="main"></div></main>
+</div>
+<div id="modalroot"></div>
+<div id="toastroot"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let money=n=>"฿"+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>new Date().toISOString().slice(0,10);
+const offsetDate=d=>{const x=new Date();x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)};
+const fmtDate=d=>d?new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"-";
+const STATUSES=["New","Cutting","Sewing","Fitting","Alteration","QC","Ready","Delivered","On Hold","Rework","Cancelled"];
+const STATUS_MM={New:"အပ်ထား",Cutting:"ပိတ်စဖြတ်",Sewing:"ချုပ်နေ",Fitting:"Fitting",Alteration:"ပြင်ဆင်",QC:"QC စစ်",Ready:"ပြီးပြီ",Delivered:"ယူပြီး","On Hold":"ရပ်ထား",Rework:"ပြန်လုပ်",Cancelled:"ဖျက်သိမ်း"};
+const PAY_MM={unpaid:"မရှင်းရသေး",deposit:"စရံရှင်းပြီး",paid:"အပြည့်ရှင်းပြီး",refunded:"ပြန်အမ်းပြီး"};
+const ROLES={owner:{name:"Owner / Designer",pin:"1111"},tailor:{name:"Tailor",pin:"2222"},cashier:{name:"Cashier",pin:"3333"}};
+const MEASURE_FIELDS=[["shoulder","ပခုံး"],["bust","ရင်"],["waist","ခါး"],["hip","တင်"],["armhole","လက်မောင်း"],["sleeve","လက်အရှည်"],["wrist","လက်ကောက်ဝတ်"],["bodyLength","ကိုယ်အရှည်"],["dressLength","ဂါဝန်အရှည်"],["neck","လည်ပင်း"],["backWidth","ကျောအကျယ်"]];
+
+function seed(){
+ const m=(o)=>({id:uid(),date:offsetDate(-30),unit:"inch",note:"",...o});
+ return {
+ products:[
+  {id:"p1",name:"မြန်မာရင်ဖုံး အင်္ကျီ",sku:"TOP-001",category:"Ready-made",price:890,cost:450,color:"#9d4e5a",variants:[{size:"S",color:"အနီ",stock:4},{size:"M",color:"အနီ",stock:7},{size:"M",color:"အပြာ",stock:3},{size:"L",color:"အစိမ်း",stock:2}]},
+  {id:"p2",name:"ပိုးလုံချည်",sku:"SKT-001",category:"Ready-made",price:1490,cost:800,color:"#31597d",variants:[{size:"Free",color:"ရွှေရောင်",stock:9},{size:"Free",color:"ခရမ်း",stock:5}]},
+  {id:"p3",name:"ဂါဝန် Evening Dress",sku:"DRS-001",category:"Ready-made",price:2990,cost:1600,color:"#5b4a68",variants:[{size:"S",color:"အနက်",stock:2},{size:"M",color:"အနက်",stock:1},{size:"M",color:"ဝိုင်နီ",stock:2}]},
+  {id:"p4",name:"ချည်သား Blouse",sku:"TOP-002",category:"Ready-made",price:690,cost:320,color:"#2f7d5b",variants:[{size:"S",color:"အဖြူ",stock:8},{size:"M",color:"အဖြူ",stock:6},{size:"L",color:"ပန်းရောင်",stock:4}]},
+  {id:"p5",name:"ကြယ်သီး Set",sku:"ACC-001",category:"Accessories",price:120,cost:50,color:"#b07d4f",variants:[{size:"Free",color:"ရွှေ",stock:40}]}
+ ],
+ fabrics:[
+  {id:"f1",name:"ပိုးပိတ်",type:"Silk",color:"ရွှေရောင်",meters:12.5,costPerMeter:650},
+  {id:"f2",name:"ချည်ပိတ်",type:"Cotton",color:"အဖြူ",meters:25,costPerMeter:180},
+  {id:"f3",name:"ဇာပိတ်",type:"Lace",color:"ပန်းရောင်",meters:2.2,costPerMeter:520},
+  {id:"f4",name:"ဆာတင်ပိတ်",type:"Satin",color:"ဝိုင်နီ",meters:8,costPerMeter:420}
+ ],
+ customers:[
+  {id:"c1",name:"မသီရိ",phone:"081-234-5678",line:"thiri.mm",note:"ခါး ကျဉ်းကျဉ်းကြိုက်",vip:"VIP",measurements:[m({shoulder:14,bust:34,waist:27,hip:36,sleeve:22,bodyLength:24,dressLength:52,note:"ပထမအကြိမ်"})]},
+  {id:"c2",name:"မအေးမြတ်",phone:"089-876-5432",line:"ayemyat",note:"",vip:"",measurements:[m({shoulder:15,bust:36,waist:30,hip:38,sleeve:23,bodyLength:25,dressLength:54})]},
+  {id:"c3",name:"ကိုဇော်လင်း",phone:"086-555-1212",line:"",note:"လက်ရှည် ကြိုက်",vip:"",measurements:[m({shoulder:18,bust:40,waist:34,hip:40,sleeve:25,bodyLength:29})]},
+  {id:"c4",name:"မနှင်းဆီ",phone:"082-999-3344",line:"hninzi",note:"",vip:"VIP",measurements:[m({shoulder:13.5,bust:32,waist:25,hip:34,sleeve:21,dressLength:50})]}
+ ],
+ orders:[],sales:[],stockMoves:[]
+ };
+}
+function seedOrders(db){
+ const g=(type,fee,spec)=>({id:uid(),type,fee,spec:{neckline:"Round",sleeve:"လက်တို",collar:"မပါ",darts:"ခါးဒက် ၂ ခု",pockets:"မပါ",lining:"ပါ",closure:"ဇစ်",length:"",note:"",...spec},fabricSource:"shop",fabricId:"f1",fabricMeters:2.5,materialCost:900,labourCost:600});
+ const mk=(no,cid,status,paid,fit,del,garments)=>{const c=db.customers.find(x=>x.id===cid);const total=garments.reduce((s,x)=>s+x.fee,0);return{id:uid(),no,customerId:cid,status,paymentStatus:paid>=total?"paid":paid>0?"deposit":"unpaid",total,paid,fittingDate:fit,deliveryDate:del,tailor:"မစန္ဒာ",approved:true,createdAt:offsetDate(-6),snapshot:c.measurements[c.measurements.length-1],garments,alterations:[],qc:{stitch:false,size:false,closure:false,clean:false,iron:false},payments:paid?[{id:uid(),amount:paid,method:"PromptPay",date:offsetDate(-6),note:"စရံ"}]:[]}};
+ db.orders=[
+  mk("ORD-1001","c1","Sewing",1500,offsetDate(1),offsetDate(4),[g("ဂါဝန်",3000,{neckline:"V",sleeve:"လက်မပါ"})]),
+  mk("ORD-1002","c2","Fitting",1000,offsetDate(0),offsetDate(2),[g("ရင်ဖုံးအင်္ကျီ",1800,{}),g("လုံချည်",1200,{})]),
+  mk("ORD-1003","c4","Ready",2500,offsetDate(-2),offsetDate(0),[g("Evening Dress",4500,{neckline:"Halter",sleeve:"လက်မပါ"})]),
+  mk("ORD-1004","c3","Cutting",0,offsetDate(3),offsetDate(7),[g("အမျိုးသားရှပ်",1500,{collar:"ကော်လာပါ",sleeve:"လက်ရှည်"})]),
+  mk("ORD-1005","c1","Sewing",1000,offsetDate(-3),offsetDate(-1),[g("ဂါဝန်",2800,{})])
+ ];
+ db.sales=[
+  {id:uid(),no:"R-2001",date:today(),items:[{name:"ချည်သား Blouse (M/အဖြူ)",qty:1,price:690}],total:690,method:"Cash",cashier:"Cashier"},
+  {id:uid(),no:"R-2002",date:today(),items:[{name:"ပိုးလုံချည် (Free/ရွှေရောင်)",qty:1,price:1490}],total:1490,method:"PromptPay",cashier:"Cashier"}
+ ];
+ return db;
+}
+let db;
+try{db=JSON.parse(localStorage.getItem("posFashionV1"))||null}catch(e){db=null}
+if(!db||!db.products){db=seedOrders(seed());save()}
+function save(){localStorage.setItem("posFashionV1",JSON.stringify(db))}
+let view="dashboard", role=localStorage.getItem("posRole")||"owner", cart=[], payMethod="Cash", searchQ="", orderFilter="all";
+const custName=id=>(db.customers.find(c=>c.id===id)||{}).name||"-";
+const isOverdue=o=>!["Delivered","Cancelled"].includes(o.status)&&o.deliveryDate<today();
+function toast(msg){$("#toastroot").innerHTML=`<div class="toast">${esc(msg)}</div>`;setTimeout(()=>$("#toastroot").innerHTML="",2600)}
+const ICONS={dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+pos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v11a1 1 0 001 1h16a1 1 0 001-1V9M9 21v-6h6v6"/></svg>',
+orders:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 19M8.5 16.5L20 5"/></svg>',
+customers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>',
+products:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7l-8-4-8 4v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10"/></svg>',
+reports:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
+settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 00-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 00-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 005 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 002 1.2l.4 2.7h4l.4-2.7a7 7 0 002-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg>'};
+const NAV=[["dashboard","Dashboard"],["pos","POS ရောင်းရန်"],["orders","အပ်ထည် Orders"],["customers","Customers"],["products","Products / Stock"],["reports","Reports"],["settings","Settings"]];
+function renderNav(){
+ $("#nav").innerHTML=NAV.filter(([v])=>!(role==="tailor"&&["pos","reports"].includes(v))).map(([v,t])=>`<button class="navbtn ${view===v?"active":""}" onclick="go('${v}')">${ICONS[v]}<span class="navfull">${t}</span><span class="navshort">${{dashboard:"Home",pos:"POS",orders:"Orders",customers:"Customers",products:"Stock",reports:"Reports",settings:"Settings"}[v]}</span></button>`).join("");
+ $("#rolebox").innerHTML=`<span style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#a3937d">အသုံးပြုသူ</span><br><b>${ROLES[role].name}</b><button onclick="pinModal()">Role ပြောင်း (PIN)</button>`;
+}
+function go(v){view=v;searchQ="";render()}
+function render(){renderNav();({dashboard:vDashboard,pos:vPOS,orders:vOrders,customers:vCustomers,products:vProducts,reports:vReports,settings:vSettings}[view])();window.scrollTo(0,0)}
+function head(title,sub,btn=""){return `<div class="topbar"><div><div class="eyebrow">Atelier Studio</div><h1>${title}</h1><div class="sub">${sub}</div></div>${btn}</div>`}
+function statusBadge(o){const cls=o.status==="Ready"||o.status==="Delivered"?"green":o.status==="Cancelled"?"red":o.status==="On Hold"||o.status==="Rework"?"amber":"blue";return `<span class="badge ${cls}">${STATUS_MM[o.status]} · ${o.status}</span>`}
+function payBadge(o){const cls=o.paymentStatus==="paid"?"green":o.paymentStatus==="deposit"?"amber":"red";return `<span class="badge ${cls}">${PAY_MM[o.paymentStatus]}</span>`}
+
+function vDashboard(){
+ const todaySales=db.sales.filter(s=>s.date===today()).reduce((a,s)=>a+s.total,0);
+ const deposits=db.orders.flatMap(o=>o.payments).filter(p=>p.date===today()).reduce((a,p)=>a+p.amount,0);
+ const active=db.orders.filter(o=>!["Delivered","Cancelled"].includes(o.status));
+ const overdue=active.filter(isOverdue);
+ const outstanding=active.reduce((a,o)=>a+(o.total-o.paid),0);
+ const low=db.products.flatMap(p=>p.variants.map(v=>({p,v}))).filter(x=>x.v.stock<=2);
+ const lowFabric=db.fabrics.filter(f=>f.meters<3);
+ const appts=active.filter(o=>o.fittingDate===today()||o.deliveryDate===today());
+ $("#main").innerHTML=head("Dashboard","ဒီနေ့ "+fmtDate(today())+" · ဆိုင်အခြေအနေ အကျဉ်းချုပ်",`<button class="btn gold" onclick="orderForm()">+ အပ်ထည် အသစ်</button>`)+`
+ <div class="grid cards">
+  <div class="card stat green"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v20M17 6.5c-.8-1.2-2.6-2-5-2-3 0-5 1.6-5 3.8 0 5.4 10 2.9 10 7.9 0 2.2-2 3.8-5 3.8-2.4 0-4.2-.8-5-2"/></svg></div><div class="label">ဒီနေ့ အရောင်း (Ready-made)</div><div class="value">${money(todaySales)}</div><div class="hint">${db.sales.filter(s=>s.date===today()).length} ဘောင်ချာ</div></div>
+  <div class="card stat"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 19M8.5 16.5L20 5"/></svg></div><div class="label">မပြီးသေး အပ်ထည်</div><div class="value">${active.length}</div><div class="hint">ရရန်ရှိငွေ ${money(outstanding)}</div></div>
+  <div class="card stat red"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="label">ရက်ကျော် Overdue</div><div class="value">${overdue.length}</div><div class="hint">${overdue.map(o=>o.no).join(", ")||"မရှိပါ"}</div></div>
+  <div class="card stat rose"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><div class="label">ဒီနေ့ ရက်ချိန်း</div><div class="value">${appts.length}</div><div class="hint">Fitting / ယူရက်</div></div>
+ </div>
+ <div class="section"><h2>ဒီနေ့ ရက်ချိန်းများ</h2>${appts.length?`<table><tr><th>Order</th><th>Customer</th><th>အမျိုးအစား</th><th>Status</th><th>ကျန်ငွေ</th></tr>${appts.map(o=>`<tr><td><b>${o.no}</b></td><td>${esc(custName(o.customerId))}</td><td>${o.fittingDate===today()?"Fitting":"ယူရက်"}</td><td>${statusBadge(o)} ${payBadge(o)}</td><td>${money(o.total-o.paid)}</td></tr>`).join("")}</table>`:`<div class="empty">ဒီနေ့ ရက်ချိန်း မရှိပါ</div>`}</div>
+ <div class="section"><h2>သတိပေးချက်များ</h2><div class="card">
+ ${overdue.map(o=>`<div class="alertrow"><span class="adot red"></span><p><b>${o.no}</b> ${esc(custName(o.customerId))} — ယူရက် ${fmtDate(o.deliveryDate)} ကျော်နေပြီ</p></div>`).join("")}
+ ${low.map(x=>`<div class="alertrow"><span class="adot amber"></span><p><b>${esc(x.p.name)}</b> (${x.v.size}/${esc(x.v.color)}) လက်ကျန် ${x.v.stock} ထည်ပဲ ရှိတော့တယ်</p></div>`).join("")}
+ ${lowFabric.map(f=>`<div class="alertrow"><span class="adot amber"></span><p>ပိတ်စ <b>${esc(f.name)}</b> ${f.meters} မီတာပဲ ကျန်တယ်</p></div>`).join("")}
+ ${!overdue.length&&!low.length&&!lowFabric.length?"<p>သတိပေးချက် မရှိပါ</p>":""}
+ </div></div>`;
+}
+/* ---------- POS ---------- */
+let selVariant={};
+function vPOS(){
+ const q=searchQ.toLowerCase();
+ const list=db.products.filter(p=>!q||p.name.toLowerCase().includes(q)||p.sku.toLowerCase().includes(q));
+ const subtotal=cart.reduce((a,i)=>a+i.price*i.qty,0);
+ $("#main").innerHTML=head("POS — ကောင်တာရောင်းရန်","Ready-made ပစ္စည်း ရွေးပြီး ငွေရှင်းပါ")+`
+ <div class="toolbar"><input class="search" placeholder="ပစ္စည်း နာမည် / SKU ရှာပါ..." value="${esc(searchQ)}" oninput="searchQ=this.value;vPOS();const el=$('.search');el.focus();el.setSelectionRange(el.value.length,el.value.length)"></div>
+ <div class="poslayout"><div class="products">
+ ${list.map(p=>{const sel=selVariant[p.id]??0;const v=p.variants[sel];return `<div class="product"><div class="ph" style="background:linear-gradient(135deg,${p.color},${p.color}bb)">${esc(p.name[0])}</div><div class="body">
+ <div class="name">${esc(p.name)}</div><div class="meta">${p.sku} · ${p.category}</div>
+ <div class="chips">${p.variants.map((x,i)=>`<button class="chip ${i===sel?"sel":""}" onclick="selVariant['${p.id}']=${i};vPOS()">${x.size} / ${esc(x.color)} (${x.stock})</button>`).join("")}</div>
+ <div style="display:flex;justify-content:space-between;align-items:center"><span class="price">${money(p.price)}</span>
+ <button class="btn small gold" ${v.stock<=0?"disabled":""} onclick="addCart('${p.id}')">${v.stock<=0?"ကုန်ပြီ":"+ Cart"}</button></div></div></div>`}).join("")||`<div class="empty">ပစ္စည်း မတွေ့ပါ</div>`}
+ </div>
+ <div class="card cart"><h2 style="margin-bottom:8px">Cart</h2>
+ ${cart.length?cart.map((i,idx)=>`<div class="cartitem"><div><b>${esc(i.name)}</b><br><span style="color:var(--muted)">${i.size} / ${esc(i.color)} · ${money(i.price)}</span></div>
+ <div style="text-align:right"><button class="qtybtn" onclick="cartQty(${idx},-1)">−</button> ${i.qty} <button class="qtybtn" onclick="cartQty(${idx},1)">+</button><br><b>${money(i.price*i.qty)}</b></div></div>`).join(""):`<p style="color:var(--muted)">Cart အလွတ်ဖြစ်နေတယ် — ပစ္စည်း ရွေးထည့်ပါ</p>`}
+ <div class="totalrow"><span>စုစုပေါင်း</span><span>${money(subtotal)}</span></div>
+ <div class="paymethods">${["Cash","PromptPay"].map(m=>`<button class="paymethod ${payMethod===m?"sel":""}" onclick="payMethod='${m}';vPOS()">${m==="Cash"?"ငွေသား Cash":"PromptPay QR"}</button>`).join("")}</div>
+ ${payMethod==="PromptPay"?`<div class="qrbox"><svg width="110" height="110" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff"/><g fill="#1c1917">${Array.from({length:60},(_,i)=>`<rect x="${(i*37)%88+4}" y="${(i*53)%88+4}" width="7" height="7"/>`).join("")}<rect x="6" y="6" width="22" height="22" fill="none" stroke="#1c1917" stroke-width="5"/><rect x="72" y="6" width="22" height="22" fill="none" stroke="#1c1917" stroke-width="5"/><rect x="6" y="72" width="22" height="22" fill="none" stroke="#1c1917" stroke-width="5"/></g></svg><br>PromptPay QR (Demo)<br>ငွေ တကယ်ဝင်တာ ဘဏ် app မှာ စစ်ပြီးမှ အတည်ပြုပါ</div>`:""}
+ <button class="btn gold" style="width:100%;padding:14px;font-size:17px" ${cart.length?"":"disabled"} onclick="checkout()">ငွေရှင်းမယ် · ${money(subtotal)}</button>
+ </div></div>`;
+}
+function addCart(pid){const p=db.products.find(x=>x.id===pid);const v=p.variants[selVariant[pid]??0];if(v.stock<=0)return;
+ const ex=cart.find(i=>i.pid===pid&&i.size===v.size&&i.color===v.color);
+ if(ex){if(ex.qty>=v.stock)return toast("လက်ကျန် မလုံလောက်ပါ");ex.qty++}else cart.push({pid,name:p.name,size:v.size,color:v.color,price:p.price,qty:1});
+ vPOS()}
+function cartQty(idx,d){cart[idx].qty+=d;if(cart[idx].qty<=0)cart.splice(idx,1);vPOS()}
+function checkout(){
+ const total=cart.reduce((a,i)=>a+i.price*i.qty,0);
+ const sale={id:uid(),no:"R-"+(2000+db.sales.length+1),date:today(),items:cart.map(i=>({name:`${i.name} (${i.size}/${i.color})`,qty:i.qty,price:i.price})),total,method:payMethod,cashier:ROLES[role].name};
+ cart.forEach(i=>{const p=db.products.find(x=>x.id===i.pid);const v=p.variants.find(x=>x.size===i.size&&x.color===i.color);v.stock-=i.qty;db.stockMoves.unshift({id:uid(),item:`${p.name} ${i.size}/${i.color}`,change:-i.qty,reason:"ရောင်းချ "+sale.no,date:today(),by:ROLES[role].name})});
+ db.sales.unshift(sale);cart=[];save();
+ showReceipt(sale);toast("ရောင်းပြီးပါပြီ "+sale.no);
+}
+function showReceipt(s){
+ openModal(`<h2>ဘောင်ချာ ${s.no}</h2><div class="receipt">ATELIER Fashion Studio
+${s.no} · ${fmtDate(s.date)}
+--------------------------------
+${s.items.map(i=>`${i.name}\n  x${i.qty}  ${money(i.price*i.qty)}`).join("\n")}
+--------------------------------
+စုစုပေါင်း: ${money(s.total)}
+ငွေရှင်းနည်း: ${s.method}
+ကျေးဇူးတင်ပါတယ်</div>
+<div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" style="flex:1" onclick="window.print()">Print</button><button class="btn gold" style="flex:1" onclick="closeModal();render()">ပြီးပြီ</button></div>`);
+}
+
+/* ---------- Orders ---------- */
+function vOrders(){
+ const q=searchQ.toLowerCase();
+ let list=db.orders.filter(o=>(orderFilter==="all"||o.status===orderFilter)&&(!q||o.no.toLowerCase().includes(q)||custName(o.customerId).toLowerCase().includes(q)));
+ const cols=["New","Cutting","Sewing","Fitting","Ready"];
+ $("#main").innerHTML=head("အပ်ထည် Orders","Production status နဲ့ payment status သီးခြား ကြည့်နိုင်တယ်",`<button class="btn gold" onclick="orderForm()">+ အပ်ထည် အသစ်</button>`)+`
+ <div class="toolbar"><input class="search" placeholder="Order နံပါတ် / customer ရှာပါ..." value="${esc(searchQ)}" oninput="searchQ=this.value;vOrders();const el=$('.search');el.focus();el.setSelectionRange(el.value.length,el.value.length)">
+ <select style="width:auto" onchange="orderFilter=this.value;vOrders()"><option value="all">Status အားလုံး</option>${STATUSES.map(s=>`<option ${orderFilter===s?"selected":""} value="${s}">${STATUS_MM[s]} (${s})</option>`).join("")}</select></div>
+ ${orderFilter==="all"&&!q?`<div class="kanban">${cols.map(c=>`<div class="kcol"><h3><span>${STATUS_MM[c]} · ${c}</span><span class="count">${list.filter(o=>o.status===c).length}</span></h3>
+ ${list.filter(o=>o.status===c).map(o=>orderCard(o)).join("")||`<p style="color:var(--muted);font-size:13px">မရှိပါ</p>`}</div>`).join("")}</div>
+ <div class="section"><h2>အခြား status များ</h2>${orderTable(list.filter(o=>!cols.includes(o.status)))}</div>`
+ :orderTable(list)}`;
+}
+function orderCard(o){return `<div class="ocard ${isOverdue(o)?"overdue":""}" onclick="orderDetail('${o.id}')">
+ <div style="display:flex;justify-content:space-between"><b>${o.no}</b>${isOverdue(o)?`<span class="badge red">Overdue</span>`:""}</div>
+ <div>${esc(custName(o.customerId))}</div>
+ <div style="font-size:13px;color:var(--muted)">${o.garments.map(g=>esc(g.type)).join(", ")}</div>
+ <div style="font-size:13px">ယူရက် ${fmtDate(o.deliveryDate)}</div>
+ <div style="margin-top:6px">${payBadge(o)} <span class="badge">ကျန် ${money(o.total-o.paid)}</span></div></div>`}
+function orderTable(list){if(!list.length)return `<div class="empty">Order မရှိပါ</div>`;
+ return `<table><tr><th>Order</th><th>Customer</th><th>အထည်များ</th><th>Status</th><th>ငွေ</th><th>ယူရက်</th></tr>
+ ${list.map(o=>`<tr onclick="orderDetail('${o.id}')" style="cursor:pointer"><td><b>${o.no}</b>${isOverdue(o)?` <span class="badge red">Overdue</span>`:""}</td><td>${esc(custName(o.customerId))}</td><td>${o.garments.map(g=>esc(g.type)).join(", ")}</td><td>${statusBadge(o)}</td><td>${payBadge(o)}<br><small>ကျန် ${money(o.total-o.paid)}</small></td><td>${fmtDate(o.deliveryDate)}</td></tr>`).join("")}</table>`}
+let garmentCount=1;
+function garmentFields(i){const sel=(name,opts)=>`<div class="field"><label>${name}</label><select name="g${i}_${name}">${opts.map(o=>`<option>${o}</option>`).join("")}</select></div>`;
+ return `<div class="garmentbox"><b>အထည် ${i+1}</b><div class="formgrid" style="margin-top:10px">
+ <div class="field"><label>အထည် အမျိုးအစား</label><input type="text" name="g${i}_type" placeholder="ဂါဝန် / ရင်ဖုံး / ရှပ်" required></div>
+ <div class="field"><label>ချုပ်ခ (฿)</label><input type="number" name="g${i}_fee" min="0" value="1500" required></div>
+ ${sel("neckline",["Round","V","Boat","Halter","Square","မပါ"])}
+ ${sel("sleeve",["လက်တို","လက်ရှည်","လက်ဖောင်း","လက်မပါ","လက်သုံးပုံ"])}
+ ${sel("collar",["မပါ","ကော်လာပါ","တရုတ်ကော်လာ","Shirt collar"])}
+ ${sel("lining",["ပါ","မပါ"])}
+ ${sel("pockets",["မပါ","ဘေးအိတ်ကပ်","ရင်အိတ်ကပ်"])}
+ ${sel("closure",["ဇစ်","ကြယ်သီး","ကြိုးချည်","မပါ"])}
+ <div class="field"><label>ပိတ်စ ပိုင်ရှင်</label><select name="g${i}_fabricSource"><option value="shop">ဆိုင်ပိတ်စ</option><option value="customer">Customer ပိတ်စ</option></select></div>
+ <div class="field"><label>ပိတ်စ</label><select name="g${i}_fabricId">${db.fabrics.map(f=>`<option value="${f.id}">${esc(f.name)} (${f.meters}m ကျန်)</option>`).join("")}</select></div>
+ </div><div class="field"><label>Design မှတ်ချက်</label><input type="text" name="g${i}_note" placeholder="ဥပမာ ခါးကျဉ်းကျဉ်း၊ ဇာအနားသတ်"></div></div>`}
+function orderForm(){
+ garmentCount=1;
+ openModal(`<h2>အပ်ထည် အသစ်ဖွင့်ရန်</h2><form onsubmit="return saveOrder(event)">
+ <div class="formgrid">
+ <div class="field"><label>Customer</label><select name="customerId" required>${db.customers.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.phone)})</option>`).join("")}</select></div>
+ <div class="field"><label>စက်ချုပ်သမား</label><input type="text" name="tailor" value="မစန္ဒာ"></div>
+ <div class="field"><label>Fitting ရက်</label><input type="date" name="fittingDate" value="${offsetDate(3)}"></div>
+ <div class="field"><label>ယူရက် Delivery</label><input type="date" name="deliveryDate" value="${offsetDate(7)}" required></div>
+ <div class="field"><label>စရံငွေ (฿)</label><input type="number" name="deposit" min="0" value="0"></div>
+ <div class="field"><label>စရံ ငွေရှင်းနည်း</label><select name="payMethod"><option>Cash</option><option>PromptPay</option><option>Bank Transfer</option></select></div>
+ </div>
+ <div id="garments">${garmentFields(0)}</div>
+ <button type="button" class="btn ghost small" onclick="addGarment()">+ အထည် ထပ်ထည့်</button>
+ <label class="checkrow" style="margin-top:12px"><input type="checkbox" name="approved" checked> Quotation ကို customer အတည်ပြုပြီးပြီ</label>
+ <p style="font-size:13px;color:var(--muted)">ကိုယ်တိုင်းကို customer ရဲ့ နောက်ဆုံး version ကနေ order ထဲ snapshot ကူးသိမ်းမယ် — နောက်ပိုင်း ပြင်ရင်တောင် ဒီ order မပြောင်းဘူး။</p>
+ <button class="btn gold" style="width:100%;padding:13px;margin-top:12px">Order ဖွင့်မယ်</button></form>`);
+}
+function addGarment(){$("#garments").insertAdjacentHTML("beforeend",garmentFields(garmentCount++))}
+function saveOrder(e){e.preventDefault();const f=new FormData(e.target);
+ const cid=f.get("customerId"),cust=db.customers.find(c=>c.id===cid);
+ const garments=[];
+ for(let i=0;i<garmentCount;i++){if(!f.get(`g${i}_type`))continue;
+  garments.push({id:uid(),type:f.get(`g${i}_type`),fee:+f.get(`g${i}_fee`)||0,
+  spec:{neckline:f.get(`g${i}_neckline`),sleeve:f.get(`g${i}_sleeve`),collar:f.get(`g${i}_collar`),lining:f.get(`g${i}_lining`),pockets:f.get(`g${i}_pockets`),closure:f.get(`g${i}_closure`),darts:"",length:"",note:f.get(`g${i}_note`)||""},
+  fabricSource:f.get(`g${i}_fabricSource`),fabricId:f.get(`g${i}_fabricId`),fabricMeters:2,materialCost:0,labourCost:0})}
+ const total=garments.reduce((a,g)=>a+g.fee,0),deposit=Math.min(+f.get("deposit")||0,total);
+ const order={id:uid(),no:"ORD-"+(1000+db.orders.length+1),customerId:cid,status:"New",
+  paymentStatus:deposit>=total?"paid":deposit>0?"deposit":"unpaid",total,paid:deposit,
+  fittingDate:f.get("fittingDate"),deliveryDate:f.get("deliveryDate"),tailor:f.get("tailor"),
+  approved:!!f.get("approved"),createdAt:today(),
+  snapshot:JSON.parse(JSON.stringify(cust.measurements[cust.measurements.length-1]||{})),
+  garments,alterations:[],qc:{stitch:false,size:false,closure:false,clean:false,iron:false},
+  payments:deposit?[{id:uid(),amount:deposit,method:f.get("payMethod"),date:today(),note:"စရံ"}]:[]};
+ db.orders.unshift(order);save();closeModal();view="orders";render();toast(order.no+" ဖွင့်ပြီးပါပြီ · စုစုပေါင်း "+money(total));return false}
+function orderDetail(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
+ const snap=o.snapshot||{};
+ openModal(`<h2>${o.no} — ${esc(custName(o.customerId))}</h2>
+ <p>${statusBadge(o)} ${payBadge(o)} ${isOverdue(o)?`<span class="badge red">Overdue</span>`:""}</p>
+ <p style="font-size:14px;color:var(--muted)">Fitting ${fmtDate(o.fittingDate)} · ယူရက် ${fmtDate(o.deliveryDate)} · စက်ချုပ် ${esc(o.tailor)} · Quotation ${o.approved?"အတည်ပြုပြီး":"မပြုရသေး"}</p>
+ <div class="section"><h2>အထည်များ + Design Spec</h2>${o.garments.map(g=>`<div class="garmentbox"><b>${esc(g.type)}</b> — ${money(g.fee)}<br>
+ <small>လည်ပင်း ${esc(g.spec.neckline)} · လက် ${esc(g.spec.sleeve)} · ကော်လာ ${esc(g.spec.collar)} · အတွင်းခံ ${esc(g.spec.lining)} · အိတ်ကပ် ${esc(g.spec.pockets)} · ${esc(g.spec.closure)}<br>
+ ပိတ်စ ${g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ"}${g.spec.note?" · "+esc(g.spec.note):""}</small></div>`).join("")}</div>
+ <div class="section"><h2>ကိုယ်တိုင်း Snapshot (လက်မ)</h2><p style="font-size:14px">${MEASURE_FIELDS.filter(([k])=>snap[k]).map(([k,t])=>`${t} ${snap[k]}"`).join(" · ")||"မရှိပါ"}</p></div>
+ <div class="section"><h2>ငွေစာရင်း</h2>
+ <div class="totalrow"><span>စုစုပေါင်း</span><b>${money(o.total)}</b></div>
+ <div class="totalrow"><span>ရှင်းပြီး</span><span>${money(o.paid)}</span></div>
+ <div class="totalrow grand"><span>ကျန်ငွေ</span><span>${money(o.total-o.paid)}</span></div>
+ ${o.payments.map(p=>`<p style="font-size:13px;color:var(--muted)">${fmtDate(p.date)} · ${esc(p.method)} · ${money(p.amount)} ${esc(p.note||"")}</p>`).join("")}
+ ${o.total-o.paid>0?`<form onsubmit="return addPayment(event,'${o.id}')" style="display:flex;gap:8px;margin-top:10px">
+ <input type="number" name="amount" min="1" max="${o.total-o.paid}" value="${o.total-o.paid}" style="flex:1">
+ <select name="method" style="width:auto"><option>Cash</option><option>PromptPay</option><option>Bank Transfer</option></select>
+ <button class="btn gold">ငွေလက်ခံ</button></form>`:""}</div>
+ <div class="section"><h2>Status ပြောင်းရန်</h2><div style="display:flex;gap:8px;flex-wrap:wrap">
+ ${STATUSES.map(s=>`<button class="btn small ${o.status===s?"gold":"ghost"}" onclick="setStatus('${o.id}','${s}')">${STATUS_MM[s]}</button>`).join("")}</div></div>
+ <div class="section"><h2>Fitting / Alteration မှတ်တမ်း</h2>
+ ${o.alterations.map(a=>`<p style="font-size:14px">• ${fmtDate(a.date)} — ${esc(a.note)}</p>`).join("")||`<p style="color:var(--muted);font-size:14px">မှတ်တမ်း မရှိသေးပါ</p>`}
+ <form onsubmit="return addAlteration(event,'${o.id}')" style="display:flex;gap:8px;margin-top:8px">
+ <input type="text" name="note" placeholder="ဥပမာ ခါး ၁ လက်မ ကျဉ်း" required style="flex:1"><button class="btn ghost">ထည့်</button></form></div>
+ <div class="section"><h2>QC Checklist</h2>
+ ${[["stitch","ချုပ်ရိုး သပ်ရပ်"],["size","အတိုင်းအတာ ကိုယ်တိုင်းနဲ့ ကိုက်"],["closure","ဇစ်/ကြယ်သီး အလုပ်လုပ်"],["clean","အစွန်းအထင်း မရှိ"],["iron","မီးပူတိုက်ပြီး"]].map(([k,t])=>`<label class="checkrow"><input type="checkbox" ${o.qc[k]?"checked":""} onchange="setQC('${o.id}','${k}',this.checked)"> ${t}</label>`).join("")}
+ </div>`);
+}
+function setStatus(id,s){const o=db.orders.find(x=>x.id===id);o.status=s;save();orderDetail(id);renderNav();toast(o.no+" → "+STATUS_MM[s])}
+function setQC(id,k,v){const o=db.orders.find(x=>x.id===id);o.qc[k]=v;save()}
+function addPayment(e,id){e.preventDefault();const f=new FormData(e.target);const o=db.orders.find(x=>x.id===id);
+ const amt=Math.min(+f.get("amount")||0,o.total-o.paid);if(amt<=0)return false;
+ o.paid+=amt;o.payments.push({id:uid(),amount:amt,method:f.get("method"),date:today(),note:"ကျန်ငွေ"});
+ o.paymentStatus=o.paid>=o.total?"paid":"deposit";save();orderDetail(id);toast("ငွေလက်ခံပြီး "+money(amt));return false}
+function addAlteration(e,id){e.preventDefault();const f=new FormData(e.target);const o=db.orders.find(x=>x.id===id);
+ o.alterations.push({id:uid(),date:today(),note:f.get("note")});save();orderDetail(id);return false}
+
+/* ---------- Customers ---------- */
+function vCustomers(){
+ const q=searchQ.toLowerCase();
+ const list=db.customers.filter(c=>!q||c.name.toLowerCase().includes(q)||c.phone.includes(q));
+ $("#main").innerHTML=head("Customers","ကိုယ်တိုင်း မှတ်တမ်းနဲ့တကွ",`<button class="btn gold" onclick="customerForm()">+ Customer အသစ်</button>`)+`
+ <div class="toolbar"><input class="search" placeholder="နာမည် / ဖုန်း ရှာပါ..." value="${esc(searchQ)}" oninput="searchQ=this.value;vCustomers();const el=$('.search');el.focus();el.setSelectionRange(el.value.length,el.value.length)"></div>
+ <div class="grid cards">${list.map(c=>{const m=c.measurements[c.measurements.length-1]||{};const orders=db.orders.filter(o=>o.customerId===c.id).length;
+ return `<div class="card"><div style="display:flex;justify-content:space-between"><b style="font-size:18px">${esc(c.name)}</b>${c.vip?`<span class="badge rose">${c.vip}</span>`:""}</div>
+ <div class="hint">${esc(c.phone)}${c.line?" · LINE "+esc(c.line):""} · Order ${orders} ခု</div>
+ <p style="font-size:14px;margin:8px 0">${MEASURE_FIELDS.filter(([k])=>m[k]).slice(0,6).map(([k,t])=>`${t} ${m[k]}"`).join(" · ")||"ကိုယ်တိုင်း မရှိသေး"}</p>
+ ${c.note?`<p style="font-size:13px;color:var(--muted)">${esc(c.note)}</p>`:""}
+ <div style="display:flex;gap:8px;margin-top:10px"><button class="btn small ghost" onclick="measureForm('${c.id}')">ကိုယ်တိုင်း အသစ်</button>
+ <button class="btn small ghost" onclick="measureHistory('${c.id}')">History (${c.measurements.length})</button></div></div>`}).join("")||`<div class="empty">Customer မတွေ့ပါ</div>`}</div>`;
+}
+function customerForm(){openModal(`<h2>Customer အသစ်</h2><form onsubmit="return saveCustomer(event)">
+ <div class="formgrid"><div class="field"><label>နာမည်</label><input type="text" name="name" required></div>
+ <div class="field"><label>ဖုန်း</label><input type="tel" name="phone" required></div>
+ <div class="field"><label>LINE ID</label><input type="text" name="line"></div>
+ <div class="field"><label>မှတ်ချက်</label><input type="text" name="note"></div></div>
+ <label class="checkrow"><input type="checkbox" name="consent" required> ကိုယ်တိုင်း/ဓာတ်ပုံ သိမ်းရန် customer သဘောတူပြီး (PDPA)</label>
+ <button class="btn gold" style="width:100%;padding:13px;margin-top:10px">သိမ်းမယ်</button></form>`)}
+function saveCustomer(e){e.preventDefault();const f=new FormData(e.target);
+ db.customers.unshift({id:uid(),name:f.get("name"),phone:f.get("phone"),line:f.get("line")||"",note:f.get("note")||"",vip:"",measurements:[]});
+ save();closeModal();render();toast("Customer သိမ်းပြီးပါပြီ");return false}
+function measureForm(cid){const c=db.customers.find(x=>x.id===cid);const last=c.measurements[c.measurements.length-1]||{};
+ openModal(`<h2>${esc(c.name)} — ကိုယ်တိုင်း အသစ် (လက်မ)</h2><form onsubmit="return saveMeasure(event,'${cid}')">
+ <div class="formgrid">${MEASURE_FIELDS.map(([k,t])=>`<div class="field"><label>${t}</label><input type="number" step="0.25" min="0" name="${k}" value="${last[k]||""}"></div>`).join("")}</div>
+ <div class="field"><label>မှတ်ချက်</label><input type="text" name="note"></div>
+ <p style="font-size:13px;color:var(--muted)">Version အသစ်အဖြစ် သိမ်းမယ် — အဟောင်း မပျက်ဘူး။</p>
+ <button class="btn gold" style="width:100%;padding:13px">ကိုယ်တိုင်း သိမ်းမယ်</button></form>`)}
+function saveMeasure(e,cid){e.preventDefault();const f=new FormData(e.target);const c=db.customers.find(x=>x.id===cid);
+ const m={id:uid(),date:today(),unit:"inch",note:f.get("note")||""};
+ MEASURE_FIELDS.forEach(([k])=>{const v=parseFloat(f.get(k));if(v)m[k]=v});
+ c.measurements.push(m);save();closeModal();render();toast("ကိုယ်တိုင်း version အသစ် သိမ်းပြီးပါပြီ");return false}
+function measureHistory(cid){const c=db.customers.find(x=>x.id===cid);
+ openModal(`<h2>${esc(c.name)} — ကိုယ်တိုင်း History</h2>${[...c.measurements].reverse().map(m=>`<div class="garmentbox"><b>${fmtDate(m.date)}</b><br><small>${MEASURE_FIELDS.filter(([k])=>m[k]).map(([k,t])=>`${t} ${m[k]}"`).join(" · ")}</small>${m.note?`<br><small>${esc(m.note)}</small>`:""}</div>`).join("")||"<p>မရှိပါ</p>"}`)}
+/* ---------- Products ---------- */
+function vProducts(){
+ $("#main").innerHTML=head("Products / Stock","Ready-made + ပိတ်စ လက်ကျန်",`<button class="btn gold" onclick="productForm()">+ Product အသစ်</button>`)+`
+ <table><tr><th>Product</th><th>SKU</th><th>ဈေး</th><th>Variant / လက်ကျန်</th></tr>
+ ${db.products.map(p=>`<tr><td><b>${esc(p.name)}</b><br><small>${p.category}</small></td><td>${p.sku}</td><td>${money(p.price)}</td>
+ <td>${p.variants.map((v,i)=>`<span class="badge ${v.stock<=2?"red":"green"}" style="margin:2px">${v.size}/${esc(v.color)}: ${v.stock}</span>
+ <button class="qtybtn" onclick="adjustStock('${p.id}',${i},1)">+</button><button class="qtybtn" onclick="adjustStock('${p.id}',${i},-1)">−</button>`).join("<br>")}</td></tr>`).join("")}</table>
+ <div class="section"><h2>ပိတ်စ Stock (မီတာ)</h2><table><tr><th>ပိတ်စ</th><th>အမျိုးအစား</th><th>အရောင်</th><th>ကျန်မီတာ</th><th>တစ်မီတာ ကုန်ကျ</th></tr>
+ ${db.fabrics.map(f=>`<tr><td><b>${esc(f.name)}</b></td><td>${f.type}</td><td>${esc(f.color)}</td><td>${f.meters<3?`<span class="badge red">${f.meters}m</span>`:`${f.meters}m`}</td><td>${money(f.costPerMeter)}</td></tr>`).join("")}</table></div>
+ <div class="section"><h2>Stock Movement မှတ်တမ်း</h2>${db.stockMoves.length?`<table><tr><th>ရက်</th><th>ပစ္စည်း</th><th>အပြောင်း</th><th>အကြောင်း</th><th>လုပ်သူ</th></tr>
+ ${db.stockMoves.slice(0,15).map(m=>`<tr><td>${fmtDate(m.date)}</td><td>${esc(m.item)}</td><td>${m.change>0?"+":""}${m.change}</td><td>${esc(m.reason)}</td><td>${esc(m.by)}</td></tr>`).join("")}</table>`:`<div class="empty">မှတ်တမ်း မရှိသေးပါ</div>`}</div>`;
+}
+function adjustStock(pid,i,d){const p=db.products.find(x=>x.id===pid);const v=p.variants[i];if(v.stock+d<0)return;
+ v.stock+=d;db.stockMoves.unshift({id:uid(),item:`${p.name} ${v.size}/${v.color}`,change:d,reason:"လက်နဲ့ ညှိချက်",date:today(),by:ROLES[role].name});save();vProducts()}
+function productForm(){openModal(`<h2>Product အသစ်</h2><form onsubmit="return saveProduct(event)">
+ <div class="formgrid"><div class="field"><label>နာမည်</label><input type="text" name="name" required></div>
+ <div class="field"><label>SKU</label><input type="text" name="sku" required></div>
+ <div class="field"><label>ဈေး (฿)</label><input type="number" name="price" min="0" required></div>
+ <div class="field"><label>Size</label><input type="text" name="size" value="M"></div>
+ <div class="field"><label>အရောင်</label><input type="text" name="color" value="အနက်"></div>
+ <div class="field"><label>လက်ကျန်</label><input type="number" name="stock" min="0" value="5"></div></div>
+ <button class="btn gold" style="width:100%;padding:13px">သိမ်းမယ်</button></form>`)}
+function saveProduct(e){e.preventDefault();const f=new FormData(e.target);
+ db.products.unshift({id:uid(),name:f.get("name"),sku:f.get("sku"),category:"Ready-made",price:+f.get("price"),cost:0,color:"#9d4e5a",
+ variants:[{size:f.get("size"),color:f.get("color"),stock:+f.get("stock")||0}]});
+ save();closeModal();render();toast("Product သိမ်းပြီးပါပြီ");return false}
+/* ---------- Reports / Settings ---------- */
+function vReports(){
+ const byDay={};db.sales.forEach(s=>byDay[s.date]=(byDay[s.date]||0)+s.total);
+ const active=db.orders.filter(o=>!["Delivered","Cancelled"].includes(o.status));
+ $("#main").innerHTML=head("Reports","အရောင်း + ရရန်ရှိငွေ အကျဉ်းချုပ်")+`
+ <div class="grid cards">
+ <div class="card accent green"><div class="label">စုစုပေါင်း Ready-made အရောင်း</div><div class="value">${money(db.sales.reduce((a,s)=>a+s.total,0))}</div></div>
+ <div class="card accent"><div class="label">အပ်ထည် ရရန်ရှိငွေ</div><div class="value">${money(active.reduce((a,o)=>a+o.total-o.paid,0))}</div></div>
+ <div class="card accent rose"><div class="label">Order စုစုပေါင်း</div><div class="value">${db.orders.length}</div></div>
+ </div>
+ <div class="section"><h2>နေ့အလိုက် အရောင်း</h2><table><tr><th>ရက်</th><th>အရောင်း</th></tr>
+ ${Object.entries(byDay).sort().reverse().map(([d,v])=>`<tr><td>${fmtDate(d)}</td><td>${money(v)}</td></tr>`).join("")||"<tr><td colspan=2>မရှိပါ</td></tr>"}</table></div>
+ <div class="section"><h2>ဘောင်ချာများ</h2><table><tr><th>နံပါတ်</th><th>ရက်</th><th>ပစ္စည်း</th><th>ငွေ</th><th>နည်း</th></tr>
+ ${db.sales.map(s=>`<tr><td><b>${s.no}</b></td><td>${fmtDate(s.date)}</td><td>${s.items.map(i=>esc(i.name)+" x"+i.qty).join(", ")}</td><td>${money(s.total)}</td><td>${s.method}</td></tr>`).join("")}</table></div>`;
+}
+function vSettings(){
+ $("#main").innerHTML=head("Settings","ဆိုင် + ဝန်ထမ်း + Data")+`
+ <div class="grid cards">
+ <div class="card"><h2>ဝန်ထမ်း Role + Demo PIN</h2>
+ ${Object.entries(ROLES).map(([k,r])=>`<p><b>${r.name}</b> — PIN <b>${r.pin}</b></p>`).join("")}
+ <p style="font-size:13px;color:var(--muted)">Tailor role မှာ POS/Reports မမြင်ရဘူး။ Production မှာ PIN ပြောင်းရမယ်။</p>
+ <button class="btn ghost" onclick="pinModal()">Role ပြောင်း</button></div>
+ <div class="card"><h2>Data Backup</h2><p style="font-size:14px">MVP demo data က ဒီ browser ရဲ့ localStorage မှာပဲ သိမ်းထားတယ်။ Backup file ထုတ်ပြီး သိမ်းထားပါ။</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+ <button class="btn gold" onclick="exportData()">Backup Export (JSON)</button>
+ <button class="btn ghost" onclick="resetDemo()">Demo Data ပြန်စမယ်</button></div></div>
+ <div class="card"><h2>နောက်အဆင့်</h2><p style="font-size:14px">Supabase ချိတ်ပြီး ဆိုင်ဝန်ထမ်းအားလုံး data တစ်ခု တည်းသုံးနိုင်အောင်၊ photo upload၊ LINE reminder တွေ Phase 2 မှာ ထည့်မယ်။</p></div>
+ </div>`;
+}
+function exportData(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.download="atelier-pos-backup-"+today()+".json";a.click();toast("Backup ထုတ်ပြီးပါပြီ")}
+function resetDemo(){if(confirm("Demo data အကုန် ပြန်စမှာလား? လက်ရှိ data ပျောက်မယ်။")){localStorage.removeItem("posFashionV1");location.reload()}}
+/* ---------- Modal / PIN ---------- */
+function openModal(html){$("#modalroot").innerHTML=`<div class="modalwrap" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="closebtn" onclick="closeModal()">✕</button>${html}</div></div>`}
+function closeModal(){$("#modalroot").innerHTML=""}
+let pinBuf="",pinRole=null;
+function pinModal(){pinBuf="";pinRole=null;
+ openModal(`<h2 style="text-align:center">Role ရွေးပြီး PIN ထည့်ပါ</h2>
+ <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap" id="pinroles">
+ ${Object.entries(ROLES).map(([k,r])=>`<button class="btn ghost" onclick="pinRole='${k}';pinBuf='';drawPin()">${r.name}</button>`).join("")}</div>
+ <div class="pindots" id="pindots"></div>
+ <div class="pinpad">${[1,2,3,4,5,6,7,8,9,"C",0,"⌫"].map(n=>`<button onclick="pinKey('${n}')">${n}</button>`).join("")}</div>
+ <p style="text-align:center;font-size:13px;color:var(--muted)">Demo PIN — Owner 1111 · Tailor 2222 · Cashier 3333</p>`)}
+function drawPin(){$("#pindots").textContent="●".repeat(pinBuf.length);
+ $$("#pinroles button").forEach((b,i)=>b.className="btn "+(Object.keys(ROLES)[i]===pinRole?"gold":"ghost"))}
+function pinKey(n){if(!pinRole)return toast("Role အရင် ရွေးပါ");
+ if(n==="C")pinBuf="";else if(n==="⌫")pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<4)pinBuf+=n;
+ drawPin();
+ if(pinBuf.length===4){if(pinBuf===ROLES[pinRole].pin){role=pinRole;localStorage.setItem("posRole",role);closeModal();if(role==="tailor"&&["pos","reports"].includes(view))view="orders";render();toast(ROLES[role].name+" အဖြစ် ဝင်ပြီးပါပြီ")}else{pinBuf="";drawPin();toast("PIN မှားနေတယ်")}}}
+/* ===== Production upgrade layer ===== */
+const LANG_KEY="posLang";let lang=localStorage.getItem(LANG_KEY)||"my";
+const I18N={dashboard:["Dashboard","แดชบอร์ด"],pos:["POS ရောင်းရန်","ขายหน้าร้าน"],orders:["အပ်ထည် Orders","ออเดอร์ตัดเย็บ"],customers:["Customers","ลูกค้า"],products:["Products / Stock","สินค้า / สต็อก"],reports:["Reports","รายงาน"],settings:["Settings","ตั้งค่า"]};
+function migrate(){db.audit=db.audit||[];db.refunds=db.refunds||[];db.cashSessions=db.cashSessions||[];
+ db.settings=db.settings||{shopName:"Atelier Fashion Studio",address:"",taxId:"",vatRate:7,promptpayId:"",supabaseUrl:"",supabaseAnonKey:""};
+ db.counters=db.counters||{sale:2000+db.sales.length,order:1000+db.orders.length};
+ db.fabrics.forEach(f=>{if(f.reserved==null)f.reserved=0});
+ db.orders.forEach(o=>{o.garments.forEach(g=>{g.photos=g.photos||[];g.materialCost=g.materialCost||0;g.labourCost=g.labourCost||0});o.payments.forEach(p=>p.clientTxnId=p.clientTxnId||uid())});
+ db.sales.forEach(s=>{s.clientTxnId=s.clientTxnId||uid();s.refunded=s.refunded||0;s.status=s.status||"completed"});
+}
+migrate();
+const _save=save;
+save=function(){try{const prev=localStorage.getItem("posFashionV1");if(prev)localStorage.setItem("posFashionV1.bak",prev);
+ localStorage.setItem("posFashionV1",JSON.stringify(db));idbPut(db);}catch(e){toast("⚠ သိမ်းမရပါ — storage ပြည့်နေနိုင်တယ်။ Backup export လုပ်ပါ");console.error(e)}};
+function idbPut(data){try{const r=indexedDB.open("atelier-pos",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");
+ r.onsuccess=()=>{const tx=r.result.transaction("kv","readwrite");tx.objectStore("kv").put(JSON.stringify(data),"db");tx.oncomplete=()=>r.result.close()}}catch(e){}}
+function audit(action,detail){db.audit.unshift({id:uid(),at:new Date().toISOString(),by:ROLES[role].name,action,detail});db.audit=db.audit.slice(0,500)}
+const txnId=()=> (crypto.randomUUID?crypto.randomUUID():uid()+uid());
+money=function(n){return "฿"+Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2})};
+function daysLeft(o){return Math.ceil((new Date(o.deliveryDate)-new Date(today()))/864e5)}
+function deadlineBadge(o){if(["Delivered","Cancelled"].includes(o.status))return"";const d=daysLeft(o);
+ return d<0?`<span class="badge red">${-d} ရက် ကျော်</span>`:d===0?`<span class="badge amber">ဒီနေ့ ယူရက်</span>`:d<=2?`<span class="badge amber">${d} ရက်ကျန်</span>`:`<span class="badge">${d} ရက်ကျန်</span>`}
+function setLang(l){lang=l;localStorage.setItem(LANG_KEY,l);render()}
+const _renderNav=renderNav;
+renderNav=function(){_renderNav();$$("#nav .navbtn .navfull").forEach((el,i)=>{const v=NAV.filter(([x])=>!(role==="tailor"&&["pos","reports"].includes(x)))[i];if(v&&I18N[v[0]])el.textContent=I18N[v[0]][lang==="th"?1:0]})};
+
+/* Dashboard actionable */
+vDashboard=function(){
+ const t=today(),salesToday=db.sales.filter(s=>s.date===t);
+ const rev=salesToday.reduce((a,s)=>a+s.total-(s.refunded||0),0);
+ const deposits=db.orders.flatMap(o=>o.payments).filter(p=>p.date===t).reduce((a,p)=>a+p.amount,0);
+ const refundsToday=db.refunds.filter(r=>r.date===t).reduce((a,r)=>a+r.amount,0);
+ const active=db.orders.filter(o=>!["Delivered","Cancelled"].includes(o.status));
+ const overdue=active.filter(isOverdue),outstanding=active.reduce((a,o)=>a+o.total-o.paid,0);
+ const appts=active.filter(o=>o.fittingDate===t||o.deliveryDate===t);
+ const low=db.products.flatMap(p=>p.variants.map(v=>({p,v}))).filter(x=>x.v.stock<=2);
+ const session=db.cashSessions.find(s=>!s.closedAt);
+ $("#main").innerHTML=head(lang==="th"?"แดชบอร์ด":"Dashboard",(lang==="th"?"วันนี้ ":"ဒီနေ့ ")+fmtDate(t),
+ `<button class="btn ghost" onclick="go('pos')">POS (F2)</button> <button class="btn gold" onclick="orderForm()">+ ${lang==="th"?"ออเดอร์ใหม่":"အပ်ထည် အသစ်"}</button>`)+`
+ <div class="grid cards">
+  <div class="card stat green click" onclick="go('reports')"><div class="label">ဒီနေ့ အရောင်း (refund နှုတ်ပြီး)</div><div class="value">${money(rev)}</div><div class="hint">${salesToday.length} ဘောင်ချာ · စရံ/ကျန်ငွေ ${money(deposits)} · refund ${money(refundsToday)}</div></div>
+  <div class="card stat click" onclick="go('orders')"><div class="label">မပြီးသေး အပ်ထည်</div><div class="value">${active.length}</div><div class="hint">ရရန်ရှိငွေ ${money(outstanding)}</div></div>
+  <div class="card stat red click" onclick="orderFilter='overdue';view='orders';render()"><div class="label">Overdue ရက်ကျော်</div><div class="value">${overdue.length}</div><div class="hint">${overdue.map(o=>o.no).join(", ")||"မရှိပါ"} — နှိပ်ကြည့်ပါ</div></div>
+  <div class="card stat rose click" onclick="document.getElementById('appts').scrollIntoView({behavior:'smooth'})"><div class="label">ဒီနေ့ Fitting / ယူရက်</div><div class="value">${appts.length}</div><div class="hint">Cash drawer: ${session?"ဖွင့်ထား (float "+money(session.openingFloat)+")":"မဖွင့်ရသေး"}</div></div>
+ </div>
+ <div class="section" id="appts"><h2>ဒီနေ့ လုပ်ရမယ့်အလုပ်များ</h2>${appts.length||overdue.length?`<table><tr><th>Order</th><th>Customer</th><th>အမျိုးအစား</th><th>Status</th><th>Deadline</th><th>ကျန်ငွေ</th></tr>
+ ${[...overdue,...appts.filter(o=>!overdue.includes(o))].map(o=>`<tr onclick="orderDetail('${o.id}')"><td><b>${o.no}</b></td><td>${esc(custName(o.customerId))}</td><td>${o.fittingDate===t?"Fitting":o.deliveryDate===t?"ယူရက်":"Overdue"}</td><td>${statusBadge(o)} ${payBadge(o)}</td><td>${deadlineBadge(o)}</td><td>${money(o.total-o.paid)}</td></tr>`).join("")}</table>`:`<div class="empty">ဒီနေ့ ရက်ချိန်း မရှိပါ</div>`}</div>
+ <div class="section"><h2>သတိပေးချက်များ</h2><div class="card">
+ ${low.map(x=>`<div class="alertrow click" onclick="go('products')"><span class="adot amber"></span><p><b>${esc(x.p.name)}</b> (${x.v.size}/${esc(x.v.color)}) လက်ကျန် ${x.v.stock}</p></div>`).join("")}
+ ${db.fabrics.filter(f=>f.meters-(f.reserved||0)<3).map(f=>`<div class="alertrow click" onclick="go('products')"><span class="adot amber"></span><p>ပိတ်စ <b>${esc(f.name)}</b> သုံးလို့ရ ${(f.meters-(f.reserved||0)).toFixed(1)}m (reserve ${f.reserved||0}m)</p></div>`).join("")}
+ ${!low.length?"<p>Stock သတိပေးချက် မရှိပါ</p>":""}</div></div>`;
+};
+
+/* POS: verified payment, tax fields, duplicate guard */
+let checkoutBusy=false;
+const _vPOS=vPOS;
+vPOS=function(){_vPOS();
+ const cartEl=document.querySelector(".cart");
+ if(cartEl){cartEl.insertAdjacentHTML("beforeend",`
+ <div class="formgrid" style="margin-top:12px">
+ <div class="field"><label>Tax invoice နာမည် (လိုအပ်ရင်)</label><input type="text" id="buyerName" placeholder="Buyer name"></div>
+ <div class="field"><label>Tax ID</label><input type="text" id="buyerTaxId" placeholder="13 digits"></div></div>
+ ${payMethod!=="Cash"?`<div class="field"><label>Payment reference / slip နောက်ဆုံး ၄ လုံး *</label><input type="text" id="payRef" placeholder="ဘဏ် app မှာ ငွေဝင်တာ စစ်ပြီး ထည့်ပါ"></div>
+ <label class="checkrow"><input type="checkbox" id="payVerified"> ငွေ တကယ်ဝင်တာ စစ်ပြီးပြီ *</label>`:`<div class="field"><label>လက်ခံငွေ (အမ်းငွေ တွက်ရန်)</label><input type="number" id="cashGiven" min="0" oninput="document.getElementById('changeOut').textContent=money(Math.max(0,(+this.value||0)-${cart.reduce((a,i)=>a+i.price*i.qty,0)}))"></div>
+ <div class="totalrow"><span>အမ်းငွေ</span><b id="changeOut">${money(0)}</b></div>`}
+ <p class="kbdhint">Keyboard: <b>/</b> ရှာ · <b>Enter</b> ပထမပစ္စည်း cart ထည့် · <b>Ctrl+Enter</b> ငွေရှင်း</p>`)}
+ const s=document.querySelector(".search");if(s&&document.activeElement!==s&&!searchQ)s.focus();
+};
+checkout=function(){
+ if(checkoutBusy||!cart.length)return;
+ if(payMethod!=="Cash"){const ref=(document.getElementById("payRef")||{}).value?.trim();
+  if(!ref||!document.getElementById("payVerified")?.checked)return toast("Payment reference + ငွေဝင်စစ်ပြီး အမှန်ခြစ် လိုပါတယ်")}
+ for(const i of cart){const p=db.products.find(x=>x.id===i.pid);const v=p.variants.find(x=>x.size===i.size&&x.color===i.color);
+  if(!v||v.stock<i.qty)return toast("Stock မလုံလောက်: "+i.name)}
+ checkoutBusy=true;
+ const total=cart.reduce((a,i)=>a+i.price*i.qty,0);
+ const no="R-"+(++db.counters.sale);
+ const sale={id:uid(),clientTxnId:txnId(),no,date:today(),at:new Date().toISOString(),status:"completed",refunded:0,
+  items:cart.map(i=>({pid:i.pid,name:`${i.name} (${i.size}/${i.color})`,size:i.size,color:i.color,qty:i.qty,price:i.price})),
+  total,method:payMethod,payRef:(document.getElementById("payRef")||{}).value||"",
+  buyerName:(document.getElementById("buyerName")||{}).value||"",buyerTaxId:(document.getElementById("buyerTaxId")||{}).value||"",
+  cashier:ROLES[role].name};
+ cart.forEach(i=>{const p=db.products.find(x=>x.id===i.pid);const v=p.variants.find(x=>x.size===i.size&&x.color===i.color);
+  v.stock-=i.qty;db.stockMoves.unshift({id:uid(),item:`${p.name} ${i.size}/${i.color}`,change:-i.qty,reason:"ရောင်းချ "+no,date:today(),by:ROLES[role].name})});
+ db.sales.unshift(sale);audit("SALE",no+" "+money(total)+" "+payMethod);cart=[];save();checkoutBusy=false;
+ showReceipt(sale);toast("ရောင်းပြီးပါပြီ "+no);
+};
+showReceipt=function(s){const vat=db.settings.vatRate||7,vatAmt=s.total*vat/(100+vat);
+ openModal(`<h2>ဘောင်ချာ / Tax Invoice ${s.no}</h2><div class="receipt">${esc(db.settings.shopName)}
+${esc(db.settings.address||"")}${db.settings.taxId?"\nTax ID: "+esc(db.settings.taxId):""}
+${s.no} · ${fmtDate(s.date)}
+${s.buyerName?"Buyer: "+esc(s.buyerName)+(s.buyerTaxId?" · Tax ID "+esc(s.buyerTaxId):"")+"\n":""}--------------------------------
+${s.items.map(i=>`${esc(i.name)}\n  x${i.qty}  ${money(i.price*i.qty)}`).join("\n")}
+--------------------------------
+Subtotal (VAT excl.): ${money(s.total-vatAmt)}
+VAT ${vat}%: ${money(vatAmt)}
+စုစုပေါင်း: ${money(s.total)}
+ငွေရှင်းနည်း: ${s.method}${s.payRef?" · Ref "+esc(s.payRef):""}
+ကျေးဇူးတင်ပါတယ် / ขอบคุณค่ะ</div>
+<div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" style="flex:1" onclick="window.print()">Print</button>
+<button class="btn gold" style="flex:1" onclick="closeModal();render()">ပြီးပြီ</button></div>`)};
+
+/* Orders: filters, list/kanban, deadline */
+let orderViewMode="kanban",tailorFilter="all";
+const _vOrders=vOrders;
+vOrders=function(){
+ if(orderFilter==="overdue"){const list=db.orders.filter(isOverdue);
+  $("#main").innerHTML=head("Overdue Orders","ရက်ကျော် အပ်ထည်များ",`<button class="btn ghost" onclick="orderFilter='all';vOrders()">အားလုံးကြည့်</button>`)+orderTable(list);return}
+ _vOrders();
+ const tb=document.querySelector(".toolbar");
+ if(tb){const tailors=[...new Set(db.orders.map(o=>o.tailor).filter(Boolean))];
+  tb.insertAdjacentHTML("beforeend",`<select style="width:auto" onchange="tailorFilter=this.value;applyTailorFilter()"><option value="all">စက်ချုပ် အားလုံး</option>${tailors.map(t=>`<option ${tailorFilter===t?"selected":""}>${esc(t)}</option>`).join("")}</select>
+  <button class="btn ghost small" onclick="orderViewMode=orderViewMode==='kanban'?'list':'kanban';vOrders()">${orderViewMode==="kanban"?"List view":"Kanban view"}</button>
+  <button class="btn ghost small" onclick="orderFilter='overdue';vOrders()">Overdue သာ</button>`);
+  if(orderViewMode==="list"&&orderFilter==="all"&&!searchQ){const k=document.querySelector(".kanban");
+   if(k)k.outerHTML=orderTable(db.orders.filter(o=>tailorFilter==="all"||o.tailor===tailorFilter))}}
+};
+function applyTailorFilter(){vOrders()}
+orderCard=function(o){return `<div class="ocard ${isOverdue(o)?"overdue":""}" onclick="orderDetail('${o.id}')">
+ <div style="display:flex;justify-content:space-between;gap:6px"><b>${o.no}</b>${deadlineBadge(o)}</div>
+ <div>${esc(custName(o.customerId))} <small style="color:var(--muted)">· ${esc(o.tailor||"")}</small></div>
+ <div style="font-size:13px;color:var(--muted)">${o.garments.map(g=>esc(g.type)).join(", ")}</div>
+ <div style="font-size:13px">Fitting ${fmtDate(o.fittingDate)} · ယူရက် ${fmtDate(o.deliveryDate)}</div>
+ <div style="margin-top:6px">${payBadge(o)} <span class="badge">ကျန် ${money(o.total-o.paid)}</span></div></div>`};
+
+/* Order save: fabric reservation + costing + audit */
+const _saveOrder=saveOrder;
+saveOrder=function(e){const before=db.orders.length;const r=_saveOrder(e);
+ if(db.orders.length>before){const o=db.orders[0];o.no="ORD-"+(++db.counters.order);
+  o.garments.forEach(g=>{g.photos=g.photos||[];
+   if(g.fabricSource==="shop"){const f=db.fabrics.find(x=>x.id===g.fabricId);
+    if(f){const need=g.fabricMeters||2;f.reserved=(f.reserved||0)+need;
+     db.stockMoves.unshift({id:uid(),item:"ပိတ်စ "+f.name,change:-need,reason:"Reserve "+o.no,date:today(),by:ROLES[role].name})}}});
+  o.payments.forEach(p=>{p.clientTxnId=txnId()});
+  audit("ORDER_CREATE",o.no+" "+money(o.total));save();view="orders";render()}
+ return r};
+const _setStatus=setStatus;
+setStatus=function(id,s){const o=db.orders.find(x=>x.id===id),old=o.status;
+ if(s==="Cancelled"&&old!=="Cancelled")return cancelOrder(id);
+ if(s==="Delivered"&&old!=="Delivered"){o.garments.forEach(g=>{if(g.fabricSource==="shop"){const f=db.fabrics.find(x=>x.id===g.fabricId);
+   if(f){f.reserved=Math.max(0,(f.reserved||0)-(g.fabricMeters||2));f.meters=Math.max(0,f.meters-(g.fabricMeters||2))}}})}
+ _setStatus(id,s);audit("ORDER_STATUS",o.no+" "+old+" → "+s);save()};
+function cancelOrder(id){const o=db.orders.find(x=>x.id===id);
+ openModal(`<h2>${o.no} ဖျက်သိမ်းရန်</h2><p>ရှင်းပြီး ${money(o.paid)} · စရံ ပြန်အမ်းမယ့် ပမာဏ ထည့်ပါ (policy အရ 0 လည်း ရတယ်)</p>
+ <form onsubmit="return doCancelOrder(event,'${id}')">
+ <div class="field"><label>Refund ပမာဏ (฿)</label><input type="number" name="refund" min="0" max="${o.paid}" value="0"></div>
+ <div class="field"><label>နည်း</label><select name="method"><option>Cash</option><option>PromptPay</option><option>Bank Transfer</option></select></div>
+ <div class="field"><label>အကြောင်းရင်း</label><input type="text" name="reason" required></div>
+ <button class="btn danger" style="width:100%">Order ဖျက်သိမ်းမယ်</button></form>`)}
+function doCancelOrder(e,id){e.preventDefault();const f=new FormData(e.target),o=db.orders.find(x=>x.id===id);
+ const amt=+f.get("refund")||0;
+ o.garments.forEach(g=>{if(g.fabricSource==="shop"){const fb=db.fabrics.find(x=>x.id===g.fabricId);
+  if(fb)fb.reserved=Math.max(0,(fb.reserved||0)-(g.fabricMeters||2))}});
+ o.status="Cancelled";
+ if(amt>0){db.refunds.unshift({id:uid(),clientTxnId:txnId(),date:today(),type:"order",refNo:o.no,amount:amt,method:f.get("method"),reason:f.get("reason"),by:ROLES[role].name});
+  o.paid-=amt;o.paymentStatus=o.paid<=0?"refunded":"deposit"}
+ audit("ORDER_CANCEL",o.no+" refund "+money(amt)+" "+f.get("reason"));save();closeModal();render();toast(o.no+" ဖျက်သိမ်းပြီး");return false}
+const _addPayment=addPayment;
+addPayment=function(e,id){const o=db.orders.find(x=>x.id===id),before=o.paid;const r=_addPayment(e,id);
+ if(o.paid>before){const p=o.payments[o.payments.length-1];p.clientTxnId=txnId();p.verified=true;
+  audit("ORDER_PAYMENT",o.no+" "+money(o.paid-before)+" "+p.method);save()}return r};
+
+/* Photo upload + costing in order detail */
+const _orderDetail=orderDetail;
+orderDetail=function(id){_orderDetail(id);const o=db.orders.find(x=>x.id===id);if(!o)return;
+ const modal=document.querySelector(".modal");if(!modal)return;
+ const cost=o.garments.reduce((a,g)=>a+(g.materialCost||0)+(g.labourCost||0),0);
+ modal.insertAdjacentHTML("beforeend",`
+ <div class="section"><h2>Design / Reference Photos</h2>
+ ${o.garments.map((g,gi)=>`<div class="garmentbox"><b>${esc(g.type)}</b>
+ <div class="photogrid">${(g.photos||[]).map((src,pi)=>`<figure><img src="${src}" alt="design photo"><button class="btn small danger" onclick="delPhoto('${o.id}',${gi},${pi})">ဖျက်</button></figure>`).join("")}</div>
+ <label class="btn ghost small" style="margin-top:8px">+ Photo တင် (compress လုပ်ပေးမယ်)<input type="file" accept="image/*" hidden onchange="addPhoto(event,'${o.id}',${gi})"></label></div>`).join("")}
+ </div>
+ <div class="section"><h2>Costing / အမြတ်</h2>
+ <div class="totalrow"><span>ဝင်ငွေ (quotation)</span><span>${money(o.total)}</span></div>
+ <div class="totalrow"><span>ပိတ်စ+ပစ္စည်း ကုန်ကျ</span><span>${money(o.garments.reduce((a,g)=>a+(g.materialCost||0),0))}</span></div>
+ <div class="totalrow"><span>ချုပ်ခ လုပ်အား</span><span>${money(o.garments.reduce((a,g)=>a+(g.labourCost||0),0))}</span></div>
+ <div class="totalrow grand"><span>အကြမ်းဖျင်း အမြတ်</span><span>${money(o.total-cost)}</span></div>
+ <form onsubmit="return saveCosting(event,'${o.id}')" class="formgrid" style="margin-top:10px">
+ ${o.garments.map((g,gi)=>`<div class="field"><label>${esc(g.type)} ပစ္စည်းဖိုး</label><input type="number" name="m${gi}" value="${g.materialCost||0}"></div>
+ <div class="field"><label>${esc(g.type)} လုပ်အားခ</label><input type="number" name="l${gi}" value="${g.labourCost||0}"></div>`).join("")}
+ <button class="btn ghost">Costing သိမ်း</button></form></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+ <button class="btn ghost" onclick="printOrderSlip('${o.id}')">Order Slip Print</button>
+ ${o.status!=="Cancelled"?`<button class="btn danger" onclick="cancelOrder('${o.id}')">Order ဖျက်သိမ်း / Refund</button>`:""}</div>`)};
+function addPhoto(e,oid,gi){const file=e.target.files[0];if(!file)return;
+ const img=new Image();img.onload=()=>{const c=document.createElement("canvas");
+  const scale=Math.min(1,900/img.width);c.width=img.width*scale;c.height=img.height*scale;
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  const o=db.orders.find(x=>x.id===oid);o.garments[gi].photos=o.garments[gi].photos||[];
+  o.garments[gi].photos.push(c.toDataURL("image/jpeg",0.72));
+  audit("PHOTO_ADD",o.no+" "+o.garments[gi].type);save();orderDetail(oid);toast("Photo သိမ်းပြီး (compressed)")};
+ img.src=URL.createObjectURL(file)}
+function delPhoto(oid,gi,pi){const o=db.orders.find(x=>x.id===oid);o.garments[gi].photos.splice(pi,1);save();orderDetail(oid)}
+function saveCosting(e,id){e.preventDefault();const f=new FormData(e.target),o=db.orders.find(x=>x.id===id);
+ o.garments.forEach((g,gi)=>{g.materialCost=+f.get("m"+gi)||0;g.labourCost=+f.get("l"+gi)||0});
+ audit("COSTING",o.no);save();orderDetail(id);return false}
+function printOrderSlip(id){const o=db.orders.find(x=>x.id===id);
+ openModal(`<h2>Order Slip ${o.no}</h2><div class="receipt">${esc(db.settings.shopName)}
+${o.no} · ${esc(custName(o.customerId))}
+Fitting ${fmtDate(o.fittingDate)} · ယူရက် ${fmtDate(o.deliveryDate)}
+--------------------------------
+${o.garments.map(g=>esc(g.type)+"  "+money(g.fee)).join("\n")}
+--------------------------------
+စုစုပေါင်း ${money(o.total)} · ရှင်းပြီး ${money(o.paid)} · ကျန် ${money(o.total-o.paid)}</div>
+<button class="btn gold" style="width:100%;margin-top:12px" onclick="window.print()">Print</button>`)}
+
+/* Refunds / returns */
+function refundSale(id){const s=db.sales.find(x=>x.id===id);const max=s.total-(s.refunded||0);
+ openModal(`<h2>${s.no} Refund / Return</h2><p>စုစုပေါင်း ${money(s.total)} · ပြန်အမ်းပြီး ${money(s.refunded||0)} · ကျန် ${money(max)}</p>
+ <form onsubmit="return doRefundSale(event,'${id}')">
+ <div class="field"><label>Refund ပမာဏ</label><input type="number" name="amount" min="1" max="${max}" value="${max}" required></div>
+ <div class="field"><label>နည်း</label><select name="method"><option>Cash</option><option>PromptPay</option><option>Bank Transfer</option></select></div>
+ <div class="field"><label>အကြောင်းရင်း</label><input type="text" name="reason" required placeholder="ဆိုဒ်မကိုက် / ပစ္စည်းပြန်"></div>
+ <label class="checkrow"><input type="checkbox" name="restock" checked> ပစ္စည်း stock ပြန်ထည့် (အပြည့်ပြန်အမ်းရင်သာ)</label>
+ <button class="btn danger" style="width:100%">Refund အတည်ပြု</button></form>`)}
+function doRefundSale(e,id){e.preventDefault();const f=new FormData(e.target),s=db.sales.find(x=>x.id===id);
+ const amt=Math.min(+f.get("amount")||0,s.total-(s.refunded||0));if(amt<=0)return false;
+ s.refunded=(s.refunded||0)+amt;s.status=s.refunded>=s.total?"refunded":"partially_refunded";
+ if(f.get("restock")&&s.refunded>=s.total)s.items.forEach(i=>{if(!i.pid)return;const p=db.products.find(x=>x.id===i.pid);
+  const v=p?.variants.find(x=>x.size===i.size&&x.color===i.color);
+  if(v){v.stock+=i.qty;db.stockMoves.unshift({id:uid(),item:i.name,change:i.qty,reason:"Return "+s.no,date:today(),by:ROLES[role].name})}});
+ db.refunds.unshift({id:uid(),clientTxnId:txnId(),date:today(),type:"sale",refNo:s.no,amount:amt,method:f.get("method"),reason:f.get("reason"),by:ROLES[role].name});
+ audit("REFUND",s.no+" "+money(amt)+" "+f.get("reason"));save();closeModal();render();toast("Refund ပြီးပါပြီ "+money(amt));return false}
+
+/* Cash sessions */
+function cashExpected(session){const t=session.date;
+ const cashSales=db.sales.filter(s=>s.date===t&&s.method==="Cash").reduce((a,s)=>a+s.total,0);
+ const cashOrders=db.orders.flatMap(o=>o.payments).filter(p=>p.date===t&&p.method==="Cash").reduce((a,p)=>a+p.amount,0);
+ const cashRefunds=db.refunds.filter(r=>r.date===t&&r.method==="Cash").reduce((a,r)=>a+r.amount,0);
+ return session.openingFloat+cashSales+cashOrders-cashRefunds}
+function openCash(){openModal(`<h2>Cash Drawer ဖွင့်ရန်</h2><form onsubmit="return doOpenCash(event)">
+ <div class="field"><label>Opening float (฿)</label><input type="number" name="float" min="0" value="1000" required></div>
+ <button class="btn gold" style="width:100%">ဖွင့်မယ်</button></form>`)}
+function doOpenCash(e){e.preventDefault();const f=new FormData(e.target);
+ if(db.cashSessions.find(s=>!s.closedAt))return toast("Drawer ဖွင့်ထားပြီးသား"),false;
+ db.cashSessions.unshift({id:uid(),date:today(),openedAt:new Date().toISOString(),openingFloat:+f.get("float")||0,openedBy:ROLES[role].name});
+ audit("CASH_OPEN","float "+money(+f.get("float")));save();closeModal();render();return false}
+function closeCash(){const s=db.cashSessions.find(x=>!x.closedAt);if(!s)return toast("ဖွင့်ထားတဲ့ drawer မရှိပါ");
+ const exp=cashExpected(s);
+ openModal(`<h2>Cash Drawer ပိတ်ရန် — Reconciliation</h2>
+ <div class="totalrow"><span>Opening float</span><span>${money(s.openingFloat)}</span></div>
+ <div class="totalrow grand"><span>ရှိသင့်ငွေ (Expected)</span><span>${money(exp)}</span></div>
+ <form onsubmit="return doCloseCash(event)" style="margin-top:12px">
+ <div class="field"><label>တကယ်ရေတွက်ရငွေ (฿)</label><input type="number" name="counted" min="0" required></div>
+ <div class="field"><label>မှတ်ချက် (ကွာရင် အကြောင်းရင်း)</label><input type="text" name="note"></div>
+ <button class="btn gold" style="width:100%">ပိတ်ပြီး သိမ်းမယ်</button></form>`)}
+function doCloseCash(e){e.preventDefault();const f=new FormData(e.target),s=db.cashSessions.find(x=>!x.closedAt);
+ s.expected=cashExpected(s);s.counted=+f.get("counted")||0;s.variance=s.counted-s.expected;
+ s.closedAt=new Date().toISOString();s.closedBy=ROLES[role].name;s.note=f.get("note")||"";
+ audit("CASH_CLOSE","expected "+money(s.expected)+" counted "+money(s.counted)+" variance "+money(s.variance));
+ save();closeModal();render();toast("Drawer ပိတ်ပြီး · ကွာခြားချက် "+money(s.variance));return false}
+
+/* Reports split */
+vReports=function(){const t=today();
+ const sales=db.sales.reduce((a,s)=>a+s.total,0),refunds=db.refunds.reduce((a,r)=>a+r.amount,0);
+ const deposits=db.orders.flatMap(o=>o.payments).reduce((a,p)=>a+p.amount,0);
+ const cashToday=db.sales.filter(s=>s.date===t&&s.method==="Cash").reduce((a,s)=>a+s.total,0)
+  +db.orders.flatMap(o=>o.payments).filter(p=>p.date===t&&p.method==="Cash").reduce((a,p)=>a+p.amount,0)
+  -db.refunds.filter(r=>r.date===t&&r.method==="Cash").reduce((a,r)=>a+r.amount,0);
+ const active=db.orders.filter(o=>!["Delivered","Cancelled"].includes(o.status));
+ const session=db.cashSessions.find(s=>!s.closedAt);
+ const byMethod={};db.sales.forEach(s=>byMethod[s.method]=(byMethod[s.method]||0)+s.total);
+ db.orders.flatMap(o=>o.payments).forEach(p=>byMethod[p.method]=(byMethod[p.method]||0)+p.amount);
+ $("#main").innerHTML=head(lang==="th"?"รายงาน":"Reports","Revenue / Deposits / Refunds / Cash သီးခြား")+`
+ <div class="grid cards">
+ <div class="card stat green"><div class="label">Ready-made Revenue (gross)</div><div class="value">${money(sales)}</div><div class="hint">Refund နှုတ်ပြီး ${money(sales-refunds)}</div></div>
+ <div class="card stat"><div class="label">အပ်ထည် စရံ+ကျန်ငွေ လက်ခံပြီး</div><div class="value">${money(deposits)}</div><div class="hint">ရရန်ကျန် ${money(active.reduce((a,o)=>a+o.total-o.paid,0))}</div></div>
+ <div class="card stat red"><div class="label">Refunds စုစုပေါင်း</div><div class="value">${money(refunds)}</div><div class="hint">${db.refunds.length} ကြိမ်</div></div>
+ <div class="card stat rose"><div class="label">ဒီနေ့ Cash လက်ခံ (net)</div><div class="value">${money(cashToday)}</div>
+ <div class="hint">${Object.entries(byMethod).map(([m,v])=>m+" "+money(v)).join(" · ")}</div></div></div>
+ <div class="section"><h2>Cash Drawer</h2><div class="card">
+ ${session?`<p>ဖွင့်ထား — float ${money(session.openingFloat)} · ရှိသင့်ငွေ <b>${money(cashExpected(session))}</b></p>
+ <button class="btn gold" onclick="closeCash()">Drawer ပိတ် / Reconcile</button>`
+ :`<p>Drawer မဖွင့်ရသေးပါ</p><button class="btn gold" onclick="openCash()">Drawer ဖွင့်ရန်</button>`}
+ ${db.cashSessions.filter(s=>s.closedAt).slice(0,5).map(s=>`<p style="font-size:13px;color:var(--muted)">${fmtDate(s.date)} expected ${money(s.expected)} counted ${money(s.counted)} variance <b>${money(s.variance)}</b> ${esc(s.note||"")}</p>`).join("")}
+ </div></div>
+ <div class="section"><h2>ဘောင်ချာများ (Refund လုပ်ရန် နှိပ်ပါ)</h2><table><tr><th>နံပါတ်</th><th>ရက်</th><th>ပစ္စည်း</th><th>ငွေ</th><th>နည်း</th><th></th></tr>
+ ${db.sales.map(s=>`<tr><td><b>${s.no}</b>${s.refunded?` <span class="badge red">refund ${money(s.refunded)}</span>`:""}</td><td>${fmtDate(s.date)}</td>
+ <td>${s.items.map(i=>esc(i.name)+" x"+i.qty).join(", ")}</td><td>${money(s.total)}</td><td>${s.method}${s.payRef?" · "+esc(s.payRef):""}</td>
+ <td>${s.total-(s.refunded||0)>0?`<button class="btn small danger" onclick="refundSale('${s.id}')">Refund</button>`:""}</td></tr>`).join("")}</table></div>
+ <div class="section"><h2>Refund မှတ်တမ်း</h2>${db.refunds.length?`<table><tr><th>ရက်</th><th>Ref</th><th>ပမာဏ</th><th>နည်း</th><th>အကြောင်း</th><th>လုပ်သူ</th></tr>
+ ${db.refunds.map(r=>`<tr><td>${fmtDate(r.date)}</td><td>${r.refNo}</td><td>${money(r.amount)}</td><td>${r.method}</td><td>${esc(r.reason)}</td><td>${esc(r.by)}</td></tr>`).join("")}</table>`:`<div class="empty">Refund မရှိပါ</div>`}</div>`;
+};
+
+/* Settings: shop, lang, backup import, audit, supabase */
+vSettings=function(){const s=db.settings;
+ $("#main").innerHTML=head(lang==="th"?"ตั้งค่า":"Settings","ဆိုင် · Data · Security")+`
+ <div class="grid cards">
+ <div class="card"><h2>ဆိုင် အချက်အလက် / Tax Invoice</h2>
+ <form onsubmit="return saveShop(event)">
+ <div class="field"><label>ဆိုင်နာမည်</label><input name="shopName" value="${esc(s.shopName)}"></div>
+ <div class="field"><label>လိပ်စာ</label><input name="address" value="${esc(s.address||"")}"></div>
+ <div class="field"><label>Tax ID</label><input name="taxId" value="${esc(s.taxId||"")}"></div>
+ <div class="formgrid"><div class="field"><label>VAT %</label><input type="number" name="vatRate" value="${s.vatRate}"></div>
+ <div class="field"><label>PromptPay ID</label><input name="promptpayId" value="${esc(s.promptpayId||"")}"></div></div>
+ <button class="btn gold">သိမ်း</button></form>
+ <div style="margin-top:14px"><b>Language / ภาษา</b><br>
+ <button class="btn small ${lang==="my"?"gold":"ghost"}" onclick="setLang('my')">မြန်မာ</button>
+ <button class="btn small ${lang==="th"?"gold":"ghost"}" onclick="setLang('th')">ไทย</button></div></div>
+ <div class="card"><h2>Data Backup / Restore</h2>
+ <p style="font-size:14px">Local-first + IndexedDB mirror + အရင် version backup slot ပါတယ်။ ဆိုင်သုံးရင် နေ့တိုင်း export လုပ်ပြီး cloud/drive မှာ သိမ်းပါ။</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+ <button class="btn gold" onclick="exportData()">Backup Export</button>
+ <label class="btn ghost">Restore Import<input type="file" accept=".json" hidden onchange="importData(event)"></label>
+ <button class="btn ghost" onclick="resetDemo()">Demo Reset</button></div>
+ <p style="font-size:13px;color:var(--muted);margin-top:10px">Restore က လက်ရှိ data ကို အစားထိုးမယ် — စစ်ပြီးမှ confirm လုပ်ပါ။</p></div>
+ <div class="card"><h2>Supabase (Cloud Sync)</h2>
+ <p style="font-size:14px">Schema အဆင်သင့်: <code>supabase-schema.sql</code> · Activation အဆင့်တွေ <code>SUPABASE-ACTIVATION.md</code> မှာ ပါတယ်။ Project အသစ် သီးခြား ဖွင့်ပြီး SQL run ပြီးမှ ဒီမှာ URL/anon key ထည့်ပါ။</p>
+ <form onsubmit="return saveSupabase(event)">
+ <div class="field"><label>Supabase URL</label><input name="url" value="${esc(s.supabaseUrl||"")}" placeholder="https://xxxx.supabase.co"></div>
+ <div class="field"><label>Anon key</label><input name="key" value="${esc(s.supabaseAnonKey||"")}" placeholder="eyJ..."></div>
+ <button class="btn ghost">Config သိမ်း</button>
+ <button type="button" class="btn ghost" onclick="testSupabase()">Connection စမ်း</button></form>
+ <p id="supaStatus" style="font-size:13px;color:var(--muted)">${s.supabaseUrl?"Config ရှိတယ် — sync activation ကျန်သေးတယ်":"မချိတ်ရသေး — local-first အလုပ်လုပ်နေတယ်"}</p></div>
+ <div class="card"><h2>ဝန်ထမ်း Role</h2>
+ ${Object.entries(ROLES).map(([k,r])=>`<p><b>${r.name}</b> — demo PIN ${r.pin}</p>`).join("")}
+ <p style="font-size:13px;color:var(--muted)">Production auth က Supabase Auth + RLS နဲ့ ပြောင်းရမယ်။ PIN က device lock သက်သက်ပဲ။</p>
+ <button class="btn ghost" onclick="pinModal()">Role ပြောင်း</button></div>
+ </div>
+ <div class="section"><h2>Audit Log (နောက်ဆုံး ၃၀)</h2>
+ ${db.audit.length?`<table><tr><th>အချိန်</th><th>လုပ်သူ</th><th>Action</th><th>အသေးစိတ်</th></tr>
+ ${db.audit.slice(0,30).map(a=>`<tr><td>${new Date(a.at).toLocaleString("en-GB")}</td><td>${esc(a.by)}</td><td><span class="badge blue">${esc(a.action)}</span></td><td>${esc(a.detail)}</td></tr>`).join("")}</table>`:`<div class="empty">Audit မှတ်တမ်း မရှိသေးပါ</div>`}</div>`;
+};
+function saveShop(e){e.preventDefault();const f=new FormData(e.target);
+ Object.assign(db.settings,{shopName:f.get("shopName"),address:f.get("address"),taxId:f.get("taxId"),vatRate:+f.get("vatRate")||7,promptpayId:f.get("promptpayId")});
+ audit("SETTINGS","shop info");save();toast("သိမ်းပြီးပါပြီ");return false}
+function saveSupabase(e){e.preventDefault();const f=new FormData(e.target);
+ db.settings.supabaseUrl=f.get("url").trim();db.settings.supabaseAnonKey=f.get("key").trim();save();toast("Supabase config သိမ်းပြီး");return false}
+async function testSupabase(){const el=document.getElementById("supaStatus");
+ if(!db.settings.supabaseUrl)return el.textContent="URL အရင် ထည့်ပါ";
+ try{const r=await fetch(db.settings.supabaseUrl.replace(/\/$/,"")+"/rest/v1/",{headers:{apikey:db.settings.supabaseAnonKey}});
+  el.textContent="Connection တုံ့ပြန်မှု HTTP "+r.status+" — schema run + auth ပြီးမှ sync ဖွင့်နိုင်မယ်"}
+ catch(e){el.textContent="ချိတ်မရပါ — URL/key စစ်ပါ"}}
+exportData=function(){const payload={app:"atelier-pos",version:2,exportedAt:new Date().toISOString(),db};
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+ a.download="atelier-pos-backup-"+today()+".json";a.click();audit("BACKUP_EXPORT","");save();toast("Backup ထုတ်ပြီးပါပြီ")};
+function importData(e){const file=e.target.files[0];if(!file)return;
+ file.text().then(txt=>{let data;try{data=JSON.parse(txt)}catch(_){return toast("JSON file မှားနေတယ်")}
+  const cand=data.db||data;
+  if(!cand||!Array.isArray(cand.products)||!Array.isArray(cand.orders)||!Array.isArray(cand.customers))
+   return toast("Backup ပုံစံ မမှန်ပါ — restore မလုပ်ဘူး");
+  if(!confirm(`Restore လုပ်မလား? Product ${cand.products.length}, Order ${cand.orders.length}, Customer ${cand.customers.length} — လက်ရှိ data အစားထိုးမယ်`))return;
+  db=cand;migrate();audit("BACKUP_RESTORE",file.name);save();render();toast("Restore ပြီးပါပြီ")})}
+
+/* Audit other mutations */
+const _adjustStock=adjustStock;
+adjustStock=function(pid,i,d){_adjustStock(pid,i,d);audit("STOCK_ADJUST",pid+" "+(d>0?"+":"")+d);save()};
+document.addEventListener("keydown",e=>{
+ if(e.key==="F2"){e.preventDefault();go("pos")}
+ if(e.key==="/"&&view==="pos"&&document.activeElement.tagName!=="INPUT"){e.preventDefault();document.querySelector(".search")?.focus()}
+ if(e.key==="Enter"&&view==="pos"&&document.activeElement.classList?.contains("search")){
+  const q=searchQ.toLowerCase();const p=db.products.find(x=>!q||x.name.toLowerCase().includes(q)||x.sku.toLowerCase().includes(q));
+  if(p)addCart(p.id)}
+ if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&view==="pos")checkout();
+});
+save();
+
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+<script src="supabase-js.min.js"></script>
+<script src="supabase-sync.js"></script>
+</body>
+</html>

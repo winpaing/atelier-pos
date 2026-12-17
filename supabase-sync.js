@@ -1,0 +1,366 @@
+/* Atelier POS — Supabase auth + sync layer.
+   Local-first: the app always works offline/demo. When a staff member is
+   signed in, core entities sync to the pos_* tables (RLS shop-scoped).
+   Publishable key is public by design; RLS is the security boundary. */
+"use strict";
+const SB_URL="https://tvmfszkhdcgvqlbwptuk.supabase.co";
+const SB_KEY="sb_publishable_BSHZImCwQHKZEL8I93W05w_1HDb1IK4";
+let sb=null, sbUser=null, sbProfile=null, sbShop=null, sbBusy=false, sbTimer=null;
+let sbMeta={}; try{sbMeta=JSON.parse(localStorage.getItem("posSyncMeta")||"{}")}catch(e){sbMeta={}}
+sbMeta.map=sbMeta.map||{};
+const sbSaveMeta=()=>localStorage.setItem("posSyncMeta",JSON.stringify(sbMeta));
+const sbUuid=()=>crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
+const isUuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s||"");
+function sbId(type,local){ if(isUuid(local))return local; const k=type+":"+local;
+  if(!sbMeta.map[k]){sbMeta.map[k]=sbUuid();sbSaveMeta()} return sbMeta.map[k]; }
+const SB_STATUS={New:"new",Cutting:"cutting",Sewing:"sewing",Fitting:"fitting",Alteration:"alteration",QC:"qc",Ready:"ready",Delivered:"delivered","On Hold":"on_hold",Rework:"rework",Cancelled:"cancelled"};
+const SB_STATUS_REV=Object.fromEntries(Object.entries(SB_STATUS).map(([k,v])=>[v,k]));
+const SB_METHOD={Cash:"cash",PromptPay:"promptpay","Bank Transfer":"bank_transfer",Card:"card"};
+const SB_METHOD_REV={cash:"Cash",promptpay:"PromptPay",bank_transfer:"Bank Transfer",card:"Card",other:"Cash"};
+const SB_MEAS=[["shoulder","shoulder"],["bust","bust"],["waist","waist"],["hip","hip"],["armhole","armhole"],["sleeve","sleeve_length"],["wrist","wrist"],["bodyLength","body_length"],["dressLength","dress_length"],["neck","neck"],["backWidth","back_width"]];
+const num=v=>{const n=Number(v);return isFinite(n)?n:0};
+const dateOrNull=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?d:null;
+
+let sbInited=false;
+function sbInit(){ if(sbInited)return; sbInited=true;
+  if(!window.supabase){ /* CDN fallback, then demo mode */
+    const sc=document.createElement("script");
+    sc.src="https://unpkg.com/@supabase/supabase-js@2";
+    sc.onload=()=>{sbInited=false;sbInit()};
+    sc.onerror=()=>sbRenderBox();
+    document.head.appendChild(sc); sbRenderBox(); return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  sb.auth.onAuthStateChange((_e,session)=>{sbUser=session?session.user:null;sbAfterAuth()});
+  sb.auth.getSession().then(({data})=>{sbUser=data.session?data.session.user:null;sbAfterAuth()});
+  window.addEventListener("online",()=>{if(sbMeta.pending)sbSync(false)});
+  /* hook save(): queue a debounced push after any local change */
+  const prevSave=save;
+  save=function(){prevSave(); if(sbUser&&sbProfile&&sbMeta.initializedShopId===sbProfile.shop_id){
+    sbMeta.pending=true;sbSaveMeta();clearTimeout(sbTimer);sbTimer=setTimeout(()=>sbSync(false),4000);sbRenderBox();}};
+}
+async function sbAfterAuth(){
+  sbProfile=null;sbShop=null;
+  if(sbUser&&sb){
+    const {data,error}=await sb.from("pos_staff_profiles").select("*").eq("auth_user_id",sbUser.id).eq("is_active",true).limit(1);
+    if(!error&&data&&data.length){sbProfile=data[0];
+      const sh=await sb.from("pos_shops").select("*").eq("id",sbProfile.shop_id).single();
+      if(!sh.error)sbShop=sh.data;
+      role=sbProfile.role;localStorage.setItem("posRole",role);
+      if(sbMeta.initializedShopId===sbProfile.shop_id&&sbMeta.pending)sbSync(false);
+    }
+  }
+  sbRenderBox(); if(view==="settings")render(); else renderNav();
+}
+function sbStatusText(){
+  if(!sb)return"Supabase library မရသေးပါ";
+  if(!sbUser)return"Demo mode (local data သာ) — cloud sync အတွက် sign in ဝင်ပါ";
+  if(!sbProfile)return"Sign in ဝင်ပြီး — ဆိုင် setup မပြီးသေးပါ";
+  return `Cloud ချိတ်ပြီး · ${sbShop?esc(sbShop.name):""} · ${sbProfile.role}`+
+    (sbMeta.lastSync?` · နောက်ဆုံး sync ${new Date(sbMeta.lastSync).toLocaleString("en-GB")}`:" · sync မလုပ်ရသေး")+
+    (sbMeta.pending?" · ⏳ pending":"")+(sbMeta.lastError?` · ⚠ ${esc(sbMeta.lastError)}`:"");
+}
+function sbRenderBox(){
+  let el=document.getElementById("sbBox");
+  if(!el){el=document.createElement("div");el.id="sbBox";el.className="rolebox";
+    const rb=document.getElementById("rolebox"); if(rb)rb.after(el); else return;}
+  el.innerHTML=`<span style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#a3937d">Cloud Sync</span>
+   <div style="font-size:13px;margin:4px 0">${sbStatusText()}</div>
+   ${sbUser?`<div style="font-size:12px;color:#a3937d">${esc(sbUser.email||"")}</div>
+     ${sbProfile?`<button onclick="sbSync(true)">အခု Sync လုပ်မယ်</button>`:`<button onclick="sbBootstrapForm()">ဆိုင် Setup လုပ်မယ်</button>`}
+     <button onclick="sbSignOut()">Sign out</button>`
+    :`<button onclick="sbAuthForm()">Staff Sign in</button>`}`;
+}
+function sbAuthForm(){
+  openModal(`<h2>Staff Sign in — Cloud Sync</h2>
+  <p style="font-size:14px;color:var(--muted)">ပထမဆုံး owner account အသစ် ဖွင့်ရင် Email + password နဲ့ <b>Account ဖွင့်မယ်</b> ကို နှိပ်ပါ။ Email အတည်ပြုရန် link ပို့လာရင် အရင် နှိပ်ပြီး ပြန် sign in ဝင်ပါ။</p>
+  <button class="btn ghost" style="width:100%;padding:12px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:10px" onclick="sbGoogleAuth()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Google နဲ့ Sign in ဝင်မယ်</button>
+  <div style="display:flex;align-items:center;gap:10px;margin:4px 0 12px;color:var(--muted);font-size:12px"><span style="flex:1;border-top:1px solid var(--line,#ddd)"></span>သို့မဟုတ် Email<span style="flex:1;border-top:1px solid var(--line,#ddd)"></span></div>
+  <form onsubmit="return sbDoAuth(event)">
+   <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email"></div>
+   <div class="field"><label>Password (အနည်းဆုံး ၆ လုံး)</label><input type="password" name="password" required minlength="6" autocomplete="current-password"></div>
+   <div style="display:flex;gap:10px;margin-top:12px">
+    <button class="btn gold" style="flex:1" name="mode" value="in">Sign in</button>
+    <button class="btn ghost" style="flex:1" name="mode" value="up" formnovalidate>Account ဖွင့်မယ်</button></div>
+  </form>
+  <p style="font-size:13px;color:var(--muted);margin-top:10px">Sign in မဝင်ဘဲ ဆက်သုံးရင် Demo mode (ဒီ device ထဲက data သာ) ဖြစ်နေမယ်။</p>`);
+}
+async function sbGoogleAuth(){
+  if(!sb)return toast("Supabase မချိတ်ရသေးပါ");
+  const {error}=await sb.auth.signInWithOAuth({provider:"google",
+    options:{redirectTo:window.location.origin+window.location.pathname}});
+  if(error)toast("Google sign in မရပါ: "+error.message+" (Supabase မှာ Google provider ဖွင့်ထားဖို့ လိုတယ်)");
+}
+async function sbDoAuth(e){e.preventDefault();const f=new FormData(e.target);
+  const email=f.get("email").trim(),password=f.get("password"),mode=e.submitter?e.submitter.value:"in";
+  const fn=mode==="up"?sb.auth.signUp({email,password}):sb.auth.signInWithPassword({email,password});
+  const {data,error}=await fn;
+  if(error)return toast("မရပါ: "+error.message),false;
+  if(mode==="up"&&!data.session){toast("Account ဖွင့်ပြီး — email ထဲက အတည်ပြု link နှိပ်ပြီး sign in ဝင်ပါ");closeModal();return false}
+  toast("Sign in ဝင်ပြီးပါပြီ");closeModal();return false}
+async function sbSignOut(){await sb.auth.signOut();sbUser=null;sbProfile=null;sbShop=null;sbRenderBox();render();toast("Sign out ပြီးပါပြီ — demo/local mode")}
+function sbBootstrapForm(){
+  openModal(`<h2>ဆိုင် Setup (ပထမအကြိမ်)</h2>
+  <p style="font-size:14px;color:var(--muted)">ဒီ account ကို ဆိုင်ပိုင်ရှင် (owner) အဖြစ် သတ်မှတ်ပြီး ဆိုင် ဖန်တီးမယ်။ တစ်ကြိမ်ပဲ လုပ်ရတယ်။</p>
+  <form onsubmit="return sbBootstrap(event)">
+   <div class="field"><label>ဆိုင်နာမည်</label><input name="shop" value="${esc(db.settings.shopName||"Atelier Fashion Studio")}" required></div>
+   <div class="field"><label>သင့်နာမည် (Owner)</label><input name="name" value="${esc((sbUser.email||"").split("@")[0])}" required></div>
+   <button class="btn gold" style="width:100%;padding:13px">ဆိုင် ဖန်တီးမယ်</button></form>`);
+}
+async function sbBootstrap(e){e.preventDefault();const f=new FormData(e.target);
+  const {data,error}=await sb.rpc("pos_bootstrap_shop",{p_shop_name:f.get("shop"),p_display_name:f.get("name")});
+  if(error){
+    openModal(`<h2>Setup SQL တစ်ကြိမ် run ရမယ်</h2>
+    <p style="font-size:14px">RLS ကြောင့် app ကနေ ပထမဆုံး ဆိုင်/owner ကို တိုက်ရိုက် ဖန်တီးခွင့် မရှိဘူး။ Supabase Dashboard → SQL Editor မှာ <code>bootstrap-rpc.sql</code> file ထဲက SQL ကို တစ်ကြိမ် run ပေးပါ။ ပြီးရင် ဒီနေရာကနေ ပြန် setup လုပ်လို့ရမယ်။</p>
+    <p style="font-size:13px;color:var(--muted)">Error: ${esc(error.message)}</p>
+    <button class="btn gold" style="width:100%;padding:12px" onclick="closeModal()">နားလည်ပြီ</button>`);
+    return false}
+  toast("ဆိုင် setup ပြီးပါပြီ");closeModal();await sbAfterAuth();return false}
+
+/* ---------- push ---------- */
+async function sbUpsert(table,rows,opts={}){
+  if(!rows.length)return;
+  for(let i=0;i<rows.length;i+=200){
+    const {error}=await sb.from(table).upsert(rows.slice(i,i+200),{onConflict:"id",...opts});
+    if(error)throw new Error(table+": "+error.message);
+  }
+}
+async function sbPush(){
+  const shop=sbProfile.shop_id, staff=sbProfile.id, isTailor=sbProfile.role==="tailor";
+  const custId=c=>sbId("customer",c), prodId=p=>sbId("product",p), fabId=f=>sbId("fabric",f);
+  const varId=(p,v)=>sbId("variant",p.id+"|"+v.size+"|"+v.color);
+  /* shop settings */
+  if(sbProfile.role==="owner")await sb.from("pos_shops").update({
+    name:db.settings.shopName||"Atelier Fashion Studio",address:db.settings.address||null,
+    tax_id:db.settings.taxId||null,vat_rate:num(db.settings.vatRate)||7,
+    promptpay_id:db.settings.promptpayId||null}).eq("id",shop);
+  await sbUpsert("pos_customers",db.customers.map(c=>({id:custId(c.id),shop_id:shop,name:c.name,
+    phone:c.phone||null,line_id:c.line||null,note:c.note||null,
+    vip_level:c.vip==="VVIP"?"vvip":c.vip==="VIP"?"vip":"normal",
+    pdpa_consent_at:c.consentAt||null,pdpa_consent_method:c.consentAt?"in_person":null})));
+  await sbUpsert("pos_measurements",db.customers.flatMap(c=>(c.measurements||[]).map(m=>{
+    const r={id:sbId("measurement",m.id),shop_id:shop,customer_id:custId(c.id),
+      measured_at:dateOrNull(m.date)||today(),unit:m.unit==="cm"?"cm":"inch",note:m.note||null};
+    SB_MEAS.forEach(([k,col])=>r[col]=m[k]!=null?num(m[k]):null);return r})));
+  await sbUpsert("pos_products",db.products.map(p=>({id:prodId(p.id),shop_id:shop,sku:p.sku||null,
+    name:p.name,category:p.category==="Accessories"?"accessories":p.category==="Service"?"service":"ready_made",
+    base_price:num(p.price),cost_price:num(p.cost)})));
+  await sbUpsert("pos_product_variants",db.products.flatMap(p=>p.variants.map(v=>({
+    id:varId(p,v),shop_id:shop,product_id:prodId(p.id),size:v.size||"Free",color:v.color||"",
+    stock_qty:Math.max(0,Math.round(num(v.stock)))}))));
+  await sbUpsert("pos_fabrics",db.fabrics.map(f=>({id:fabId(f.id),shop_id:shop,name:f.name,
+    fabric_type:f.type||null,color:f.color||null,stock_meters:Math.max(0,num(f.meters)),
+    cost_per_meter:num(f.costPerMeter)})));
+  await sbUpsert("pos_orders",db.orders.map(o=>({id:sbId("order",o.id),shop_id:shop,
+    order_no:o.no,client_txn_id:o.clientTxnId||("local-"+o.id),customer_id:custId(o.customerId),
+    measurement_snapshot:o.snapshot||{},production_status:SB_STATUS[o.status]||"new",
+    payment_status:o.paymentStatus==="deposit"?"deposit_paid":o.paymentStatus==="paid"?"paid":
+      o.paymentStatus==="refunded"?"refunded":"unpaid",
+    quotation_total:num(o.total),quotation_approved_at:o.approved?new Date().toISOString():null,
+    subtotal:num(o.total),total_amount:num(o.total),
+    deposit_due:o.payments&&o.payments[0]?num(o.payments[0].amount):0,
+    amount_paid:num(o.paid),fitting_date:dateOrNull(o.fittingDate),
+    delivery_date:dateOrNull(o.deliveryDate),note:o.tailor?"Tailor: "+o.tailor:null,
+    created_by:staff})));
+  await sbUpsert("pos_order_garments",db.orders.flatMap(o=>o.garments.map((g,i)=>({
+    id:sbId("garment",g.id),shop_id:shop,order_id:sbId("order",o.id),sort_order:i,
+    garment_type:g.type,design_spec:g.spec||{},status:SB_STATUS[o.status]||"new",
+    fabric_source:g.fabricSource==="customer"?"customer":"shop",
+    fabric_id:g.fabricSource==="customer"?null:(g.fabricId?fabId(g.fabricId):null),
+    fabric_meters:num(g.fabricMeters),tailoring_fee:num(g.fee),
+    material_cost:num(g.materialCost),labour_cost:num(g.labourCost),
+    alteration_history:o.alterations||[],qc_checklist:o.qc||{}}))));
+  if(!isTailor){
+    await sbUpsert("pos_cash_sessions",db.cashSessions.map(s=>({id:sbId("cash",s.id),shop_id:shop,
+      status:s.closedAt?"closed":"open",opened_by:staff,opened_at:s.openedAt||new Date().toISOString(),
+      opening_cash:num(s.openingFloat),closed_by:s.closedAt?staff:null,closed_at:s.closedAt||null,
+      expected_cash:s.expected!=null?num(s.expected):null,
+      counted_cash:s.counted!=null?num(s.counted):null,note:s.note||null})));
+    await sbUpsert("pos_sales",db.sales.map(s=>({id:sbId("sale",s.id),shop_id:shop,sale_no:s.no,
+      client_txn_id:s.clientTxnId||("local-"+s.id),cashier_id:staff,
+      status:s.status||"completed",subtotal:num(s.total),total_amount:num(s.total),
+      vat_amount:+(num(s.total)*(num(db.settings.vatRate)||7)/(100+(num(db.settings.vatRate)||7))).toFixed(2),
+      payment_method:SB_METHOD[s.method]||"cash",sold_at:s.at||((s.date||today())+"T12:00:00+07:00"),
+      note:[s.buyerName?"Buyer: "+s.buyerName:"",s.buyerTaxId?"TaxID: "+s.buyerTaxId:""].filter(Boolean).join(" ")||null})));
+    await sbUpsert("pos_sale_items",db.sales.flatMap(s=>s.items.map((i,idx)=>{
+      const p=db.products.find(x=>x.id===i.pid);
+      const v=p?p.variants.find(x=>x.size===i.size&&x.color===i.color):null;
+      return{id:sbId("saleitem",s.id+"|"+idx),shop_id:shop,sale_id:sbId("sale",s.id),
+        product_id:p?prodId(p.id):null,variant_id:v?varId(p,v):null,
+        name_snapshot:i.name,size_snapshot:i.size||null,color_snapshot:i.color||null,
+        qty:Math.max(1,Math.round(num(i.qty))),unit_price:num(i.price),
+        unit_cost:p?num(p.cost):0}})));
+    const payments=[];
+    db.orders.forEach(o=>(o.payments||[]).forEach(p=>payments.push({
+      id:sbId("payment",p.id),shop_id:shop,client_txn_id:p.clientTxnId||("local-"+p.id),
+      order_id:sbId("order",o.id),sale_id:null,amount:num(p.amount),
+      method:SB_METHOD[p.method]||"cash",status:"verified",bank_ref:p.payRef||null,
+      note:p.note||null,received_by:staff,verified_by:staff,
+      verified_at:new Date().toISOString(),paid_at:(p.date||today())+"T12:00:00+07:00"})));
+    db.sales.forEach(s=>payments.push({
+      id:sbId("payment","sale-"+s.id),shop_id:shop,client_txn_id:"sale-pay-"+(s.clientTxnId||s.id),
+      order_id:null,sale_id:sbId("sale",s.id),amount:num(s.total),
+      method:SB_METHOD[s.method]||"cash",status:"verified",bank_ref:s.payRef||null,
+      note:"POS sale",received_by:staff,verified_by:staff,
+      verified_at:new Date().toISOString(),paid_at:s.at||((s.date||today())+"T12:00:00+07:00")}));
+    await sbUpsert("pos_payments",payments.filter(p=>p.amount>0));
+    /* refunds: insert as pending (RLS), owner then approves/completes */
+    const refunds=db.refunds.map(r=>{
+      const ord=r.type==="order"?db.orders.find(o=>o.no===r.refNo):null;
+      const sale=r.type==="sale"?db.sales.find(s=>s.no===r.refNo):null;
+      if(!ord&&!sale)return null;
+      return{id:sbId("refund",r.id),shop_id:shop,client_txn_id:r.clientTxnId||("local-"+r.id),
+        order_id:ord?sbId("order",ord.id):null,sale_id:sale?sbId("sale",sale.id):null,
+        amount:num(r.amount),method:SB_METHOD[r.method]||"cash",reason:r.reason||"refund",
+        status:"pending",restock:!!r.restock,requested_by:staff}}).filter(Boolean);
+    await sbUpsert("pos_refunds",refunds,{ignoreDuplicates:true});
+    if(sbProfile.role==="owner"&&refunds.length)
+      await sb.from("pos_refunds").update({status:"completed",approved_by:staff,
+        approved_at:new Date().toISOString(),processed_by:staff,processed_at:new Date().toISOString()})
+        .in("id",refunds.map(r=>r.id));
+  }
+  /* stock moves + audit: append-only, ignore duplicates */
+  const moves=[];
+  db.stockMoves.forEach(m=>{
+    let variant_id=null,fabric_id=null;
+    for(const p of db.products)for(const v of p.variants)
+      if(m.item===`${p.name} ${v.size}/${v.color}`)variant_id=varId(p,v);
+    const fab=db.fabrics.find(f=>m.item==="ပိတ်စ "+f.name||m.item===f.name);
+    if(fab)fabric_id=fabId(fab.id);
+    if(!variant_id&&!fabric_id)return;
+    const reason=/ရောင်း|sale/i.test(m.reason)?"sale":/refund/i.test(m.reason)?"refund_restock":
+      /reserve|cut/i.test(m.reason)?"order_cutting":/cancel/i.test(m.reason)?"cancel_restock":"adjustment";
+    moves.push({id:sbId("move",m.id),shop_id:shop,variant_id,fabric_id,
+      qty_change:num(m.change)||0.001,reason,ref_type:"manual",note:m.reason+" · "+m.item,created_by:staff});
+  });
+  await sbUpsert("pos_stock_moves",moves.filter(m=>m.qty_change!==0),{ignoreDuplicates:true});
+  await sbUpsert("pos_audit_log",db.audit.map(a=>({id:sbId("audit",a.id),shop_id:shop,
+    actor_staff_id:staff,actor_auth_user_id:sbUser.id,action:a.action,table_name:"app",
+    reason:a.detail||null,created_at:a.at||new Date().toISOString()})),{ignoreDuplicates:true});
+}
+/* ---------- pull ---------- */
+async function sbFetch(table){const {data,error}=await sb.from(table).select("*")
+  .eq("shop_id",sbProfile.shop_id).limit(2000); if(error)throw new Error(table+": "+error.message); return data}
+async function sbPull(){
+  const isTailor=sbProfile.role==="tailor";
+  const [customers,measurements,products,variants,fabrics,orders,garments]=await Promise.all(
+    ["pos_customers","pos_measurements","pos_products","pos_product_variants","pos_fabrics","pos_orders","pos_order_garments"].map(sbFetch));
+  if(!customers.length&&!products.length&&!orders.length)return false; /* cloud empty */
+  let sales=[],items=[],payments=[],refunds=[],cash=[],moves=[],audit=[];
+  if(!isTailor)[sales,items,payments,refunds,cash]=await Promise.all(
+    ["pos_sales","pos_sale_items","pos_payments","pos_refunds","pos_cash_sessions"].map(sbFetch));
+  try{moves=await sbFetch("pos_stock_moves")}catch(e){}
+  if(sbProfile.role==="owner")try{audit=await sbFetch("pos_audit_log")}catch(e){}
+  const oldPhotos={};db.orders.forEach(o=>o.garments.forEach(g=>{if(g.photos&&g.photos.length)oldPhotos[sbId("garment",g.id)]=g.photos}));
+  const keepSettings=db.settings,keepCounters=db.counters;
+  db={
+    settings:keepSettings,counters:keepCounters||{sale:2000,order:1000},
+    products:products.map(p=>({id:p.id,name:p.name,sku:p.sku||"",category:p.category==="accessories"?"Accessories":"Ready-made",
+      price:num(p.base_price),cost:num(p.cost_price),color:"#9d4e5a",
+      variants:variants.filter(v=>v.product_id===p.id).map(v=>({size:v.size,color:v.color,stock:v.stock_qty}))})),
+    fabrics:fabrics.map(f=>({id:f.id,name:f.name,type:f.fabric_type||"",color:f.color||"",
+      meters:num(f.stock_meters),costPerMeter:num(f.cost_per_meter),reserved:0})),
+    customers:customers.map(c=>({id:c.id,name:c.name,phone:c.phone||"",line:c.line_id||"",note:c.note||"",
+      vip:c.vip_level==="vip"?"VIP":c.vip_level==="vvip"?"VVIP":"",consentAt:c.pdpa_consent_at,
+      measurements:measurements.filter(m=>m.customer_id===c.id)
+        .sort((a,b)=>a.measured_at<b.measured_at?-1:1).map(m=>{
+          const r={id:m.id,date:m.measured_at,unit:m.unit,note:m.note||""};
+          SB_MEAS.forEach(([k,col])=>{if(m[col]!=null)r[k]=num(m[col])});return r})})),
+    orders:orders.map(o=>({id:o.id,no:o.order_no,clientTxnId:o.client_txn_id,customerId:o.customer_id,
+      status:SB_STATUS_REV[o.production_status]||"New",
+      paymentStatus:o.payment_status==="deposit_paid"?"deposit":o.payment_status,
+      total:num(o.total_amount),paid:num(o.amount_paid),fittingDate:o.fitting_date||"",
+      deliveryDate:o.delivery_date||"",tailor:(o.note||"").replace(/^Tailor: /,""),
+      approved:!!o.quotation_approved_at,createdAt:(o.created_at||"").slice(0,10),
+      snapshot:o.measurement_snapshot||{},
+      garments:garments.filter(g=>g.order_id===o.id).sort((a,b)=>a.sort_order-b.sort_order).map(g=>({
+        id:g.id,type:g.garment_type,fee:num(g.tailoring_fee),spec:g.design_spec||{},
+        fabricSource:g.fabric_source==="customer"?"customer":"shop",fabricId:g.fabric_id,
+        fabricMeters:num(g.fabric_meters),materialCost:num(g.material_cost),
+        labourCost:num(g.labour_cost),photos:oldPhotos[g.id]||[]})),
+      alterations:(garments.find(g=>g.order_id===o.id)||{}).alteration_history||[],
+      qc:(garments.find(g=>g.order_id===o.id)||{}).qc_checklist||{stitch:false,size:false,closure:false,clean:false,iron:false},
+      payments:payments.filter(p=>p.order_id===o.id).map(p=>({id:p.id,clientTxnId:p.client_txn_id,
+        amount:num(p.amount),method:SB_METHOD_REV[p.method]||"Cash",
+        date:(p.paid_at||"").slice(0,10),note:p.note||"",payRef:p.bank_ref||""}))})),
+    sales:sales.map(s=>({id:s.id,clientTxnId:s.client_txn_id,no:s.sale_no,
+      date:(s.sold_at||"").slice(0,10),at:s.sold_at,status:s.status,
+      refunded:refunds.filter(r=>r.sale_id===s.id&&r.status==="completed").reduce((a,r)=>a+num(r.amount),0),
+      items:items.filter(i=>i.sale_id===s.id).map(i=>({pid:i.product_id,name:i.name_snapshot,
+        size:i.size_snapshot,color:i.color_snapshot,qty:i.qty,price:num(i.unit_price)})),
+      total:num(s.total_amount),method:SB_METHOD_REV[s.payment_method]||"Cash",cashier:""})),
+    refunds:refunds.map(r=>{const o=orders.find(x=>x.id===r.order_id),s=sales.find(x=>x.id===r.sale_id);
+      return{id:r.id,clientTxnId:r.client_txn_id,date:(r.created_at||"").slice(0,10),
+        type:o?"order":"sale",refNo:o?o.order_no:s?s.sale_no:"",amount:num(r.amount),
+        method:SB_METHOD_REV[r.method]||"Cash",reason:r.reason,by:""}}),
+    cashSessions:cash.map(s=>({id:s.id,date:(s.opened_at||"").slice(0,10),openedAt:s.opened_at,
+      openingFloat:num(s.opening_cash),closedAt:s.closed_at,expected:s.expected_cash!=null?num(s.expected_cash):undefined,
+      counted:s.counted_cash!=null?num(s.counted_cash):undefined,
+      variance:s.difference_amount!=null?num(s.difference_amount):undefined,note:s.note||""})),
+    stockMoves:moves.map(m=>{const v=variants.find(x=>x.id===m.variant_id);
+        const p=v?products.find(x=>x.id===v.product_id):null;
+        const f=fabrics.find(x=>x.id===m.fabric_id);
+        return{id:m.id,item:p?`${p.name} ${v.size}/${v.color}`:f?"ပိတ်စ "+f.name:"-",
+          change:num(m.qty_change),reason:m.note||m.reason,date:(m.created_at||"").slice(0,10),by:""}}),
+    audit:audit.map(a=>({id:a.id,at:a.created_at,by:"",action:a.action,detail:a.reason||""}))
+  };
+  migrate();
+  const maxNo=(arr,prefix)=>arr.reduce((mx,x)=>Math.max(mx,parseInt(String(x.no).replace(prefix,""))||0),0);
+  db.counters.sale=Math.max(db.counters.sale||2000,maxNo(db.sales,"R-"));
+  db.counters.order=Math.max(db.counters.order||1000,maxNo(db.orders,"ORD-"));
+  localStorage.setItem("posFashionV1",JSON.stringify(db));
+  return true;
+}
+/* ---------- sync orchestration ---------- */
+async function sbSync(manual){
+  if(sbBusy||!sbUser||!sbProfile)return;
+  sbBusy=true;sbRenderBox();
+  try{
+    if(sbMeta.initializedShopId!==sbProfile.shop_id){
+      /* first sync for this shop: cloud wins if it has data; if empty,
+         do NOT auto-upload demo seed — user presses the upload button */
+      const pulled=await sbPull();
+      if(pulled){sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=false;
+        sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbSaveMeta();
+        toast("Cloud data ဆွဲယူပြီးပါပြီ");render()}
+      else if(manual)toast("Cloud အလွတ်ဖြစ်နေတယ် — Settings မှာ local data တင်ရန် button နှိပ်ပါ");
+    }else{
+      await sbPush(); await sbPull();
+      sbMeta.pending=false;sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbSaveMeta();
+      if(manual)toast("Sync ပြီးပါပြီ ✓"); render();
+    }
+  }catch(err){
+    sbMeta.pending=true;sbMeta.lastError=err.message;sbSaveMeta();
+    if(manual)toast("Sync မရပါ: "+err.message);
+    console.error(err);
+  }finally{sbBusy=false;sbRenderBox();if(view==="settings")render()}
+}
+async function sbUploadLocal(){
+  if(!sbProfile)return toast("အရင် sign in + setup လုပ်ပါ");
+  if(!confirm("လက်ရှိ local data (demo seed ပါနိုင်တယ်) ကို cloud ဆိုင်ထဲ တင်မလား?"))return;
+  sbBusy=true;
+  try{await sbPush();sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=false;
+    sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbSaveMeta();
+    toast("Local data cloud တင်ပြီးပါပြီ ✓");render()}
+  catch(err){sbMeta.lastError=err.message;sbSaveMeta();toast("တင်မရပါ: "+err.message)}
+  finally{sbBusy=false;sbRenderBox()}
+}
+/* settings card */
+const _vSettings=vSettings;
+vSettings=function(){_vSettings();
+  const grid=document.querySelector("#main .grid.cards"); if(!grid)return;
+  const card=document.createElement("div");card.className="card";
+  card.innerHTML=`<h2>Cloud Sync (Supabase)</h2>
+   <p style="font-size:14px">${sbStatusText()}</p>
+   <p style="font-size:13px;color:var(--muted)">Project: fashion-pos · ${SB_URL}<br>
+   Sign in ဝင်ထားရင် product/customer/order/sale/payment/refund/stock/cash/audit တွေ cloud နဲ့ sync လုပ်မယ်။ Offline ဖြစ်ရင် queue ထဲ စောင့်ပြီး internet ပြန်ရရင် အလိုအလျောက် တင်မယ်။</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+   ${sbUser?`${sbProfile?`<button class="btn gold" onclick="sbSync(true)">အခု Sync</button>
+     <button class="btn ghost" onclick="sbUploadLocal()">Local data ကို Cloud တင်မယ် (seed)</button>`
+     :`<button class="btn gold" onclick="sbBootstrapForm()">ဆိုင် Setup</button>`}
+     <button class="btn ghost" onclick="sbSignOut()">Sign out (${esc(sbUser.email||"")})</button>`
+    :`<button class="btn gold" onclick="sbAuthForm()">Staff Sign in / Account ဖွင့်</button>`}
+   </div>`;
+  grid.prepend(card);
+};
+document.addEventListener("DOMContentLoaded",sbInit);
+if(document.readyState!=="loading")sbInit();
