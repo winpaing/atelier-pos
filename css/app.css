@@ -1499,3 +1499,16 @@ h1,h2,h3,.pagehead h1,.modal h2{line-height:1.3}
  .pdftbl{font-size:12px}
  @page{size:A4;margin:10mm}
 }
+
+/* staff compact v49 */
+.staffgroup .grow{padding:9px 12px;min-height:52px;gap:10px}
+.staffgroup .avatar{width:36px;height:36px;font-size:14px}
+.staffgroup .gtitle{font-size:14.5px;line-height:1.35}
+.staffgroup .gsub{font-size:12px;line-height:1.35}
+.staffgroup .rolesel{height:36px;min-height:36px;width:106px;padding:4px 26px 4px 10px;border-radius:9px;font-size:13.5px}
+.staffgroup .iconact{width:36px;height:36px;min-width:36px;border-radius:9px}
+.staffadd{display:grid;grid-template-columns:1.35fr 1fr;gap:8px;margin-top:10px;background:#fff;border:1px solid var(--line2);border-radius:14px;padding:10px}
+.staffadd input{height:42px;min-height:42px;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+.staffadd .rolesel{width:100%;height:42px;min-height:42px}
+.staffadd .btn{height:42px;min-height:42px;width:100%;border-radius:10px;font-size:14.5px}
+@media(max-width:380px){.staffadd{grid-template-columns:1fr 1fr}.staffgroup .rolesel{width:96px}}

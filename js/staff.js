@@ -143,10 +143,10 @@ function staffSection(){
      </div>`).join("");
     if(!body)body=`<div class="grow"><span class="gmain"><span class="gsub"><span>မရှိပါ</span></span></span></div>`;
   }
-  return `<div class="setgroup"><h2>ဝန်ထမ်း</h2>${glist(body)}
+  return `<div class="setgroup staffgroup"><h2>ဝန်ထမ်း</h2>${glist(body)}
    <form class="staffadd" onsubmit="return staffAdd(event)">
-    <input type="email" name="email" placeholder="Email" required inputmode="email" autocomplete="off">
-    <input type="text" name="name" placeholder="နာမည်">
+    <input type="email" name="email" placeholder="Email" aria-label="Email" required inputmode="email" autocomplete="off">
+    <input type="text" name="name" placeholder="နာမည်" aria-label="နာမည်" autocomplete="off">
     ${roleSelect("cashier","")}
     <button class="btn gold">ဖိတ်မယ်</button>
    </form></div>`;
