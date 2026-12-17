@@ -361,7 +361,7 @@ async function sbPush(){
     garment_type:g.type,design_spec:g.spec||{},status:SB_STATUS[o.status]||"new",
     fabric_source:g.fabricSource==="customer"?"customer":"shop",
     fabric_id:g.fabricSource==="customer"?null:(g.fabricId?fabId(g.fabricId):null),
-    fabric_meters:num(g.fabricMeters),tailoring_fee:num(g.fee),
+    fabric_meters:num(g.fabricMeters),tailoring_fee:num(g.fee),fabric_charge:fabricCharge(g),
     material_cost:num(g.materialCost),labour_cost:num(g.labourCost),
     alteration_history:o.alterations||[],qc_checklist:o.qc||{}}))));
   if(isCashier){ /* stock deduction only (trigger-enforced) */
@@ -517,7 +517,7 @@ async function sbPull(){
       garments:garments.filter(g=>g.order_id===o.id).sort((a,b)=>a.sort_order-b.sort_order).map(g=>({
         id:g.id,type:g.garment_type,fee:num(g.tailoring_fee),spec:g.design_spec||{},
         fabricSource:g.fabric_source==="customer"?"customer":"shop",fabricId:g.fabric_id,
-        fabricMeters:num(g.fabric_meters),materialCost:num(g.material_cost),
+        fabricMeters:num(g.fabric_meters),fabricCharge:num(g.fabric_charge),materialCost:num(g.material_cost),
         labourCost:num(g.labour_cost),photos:oldPhotos[g.id]||[]})),
       alterations:(garments.find(g=>g.order_id===o.id)||{}).alteration_history||[],
       qc:(garments.find(g=>g.order_id===o.id)||{}).qc_checklist||{stitch:false,size:false,closure:false,clean:false,iron:false},

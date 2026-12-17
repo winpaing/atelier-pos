@@ -10,7 +10,7 @@ function migrate(){db.audit=db.audit||[];db.refunds=db.refunds||[];db.cashSessio
  db.settings=db.settings||{shopName:"Atelier Fashion Studio",address:"",promptpayId:""};
  db.counters=db.counters||{sale:2000+db.sales.length,order:1000+db.orders.length};
  db.fabrics.forEach(f=>{if(f.reserved==null)f.reserved=0});
- db.orders.forEach(o=>{o.garments.forEach(g=>{g.photos=g.photos||[];g.materialCost=g.materialCost||0;g.labourCost=g.labourCost||0});o.payments.forEach(p=>p.clientTxnId=p.clientTxnId||uid())});
+ db.orders.forEach(o=>{o.garments.forEach(g=>{g.photos=g.photos||[];g.materialCost=g.materialCost||0;g.labourCost=g.labourCost||0;g.fabricCharge=g.fabricCharge||0});o.payments.forEach(p=>p.clientTxnId=p.clientTxnId||uid())});
  db.sales.forEach(s=>{s.clientTxnId=s.clientTxnId||uid();s.refunded=s.refunded||0;s.status=s.status||"completed"});
 }
 migrate();
@@ -171,6 +171,7 @@ orderDetail=function(id){_orderDetail(id);const o=db.orders.find(x=>x.id===id);i
  </div>
  <div class="section"><h2>Costing / အမြတ်</h2>
  <div class="totalrow"><span>ဝင်ငွေ (quotation)</span><span>${money(o.total)}</span></div>
+ ${o.garments.some(g=>fabricCharge(g)>0)?`<div class="totalrow"><span>ပိတ်စဖိုး (ပါပြီး)</span><span>${money(o.garments.reduce((a,g)=>a+fabricCharge(g),0))}</span></div>`:""}
  <div class="totalrow"><span>ပိတ်စ+ပစ္စည်း ကုန်ကျ</span><span>${money(o.garments.reduce((a,g)=>a+(g.materialCost||0),0))}</span></div>
  <div class="totalrow"><span>ချုပ်ခ လုပ်အား</span><span>${money(o.garments.reduce((a,g)=>a+(g.labourCost||0),0))}</span></div>
  <div class="totalrow grand"><span>အကြမ်းဖျင်း အမြတ်</span><span>${money(o.total-cost)}</span></div>
@@ -488,12 +489,13 @@ function saveMeasure2(e){e.preventDefault();const c=db.customers.find(x=>x.id===
 let ow=null;
 const GARMENT_TYPES=["ဂါဝန်","ရင်ဖုံး","ရှပ်","ထဘီ","အင်္ကျီ","အခြား"];
 orderForm=function(){ow={step:1,customerId:db.customers[0]?.id||"",newCust:false,ncName:"",ncPhone:"",q:"",
- garments:[{type:lastVals.garmentType||"ဂါဝန်",custom:"",fee:lastVals.fee||1500,fabricSource:"shop",fabricId:db.fabrics[0]?.id||"",
+ garments:[{type:lastVals.garmentType||"ဂါဝန်",custom:"",fee:lastVals.fee||1500,fabricPrice:0,fabricSource:"shop",fabricId:db.fabrics[0]?.id||"",
   spec:{neckline:"Round",sleeve:"လက်တို",collar:"မပါ",lining:"မပါ",pockets:"မပါ",closure:"ဇစ်",note:""}}],
  deliveryDate:offsetDate(7),fittingDate:offsetDate(3),deposit:null,payMethod:lastVals.payMethod||"Cash",
  tailor:lastVals.tailor||"",approved:true};
  openModal(`<h2>အပ်ထည် အသစ်</h2><div id="owbody"></div>`);renderOW()};
-function owTotal(){return ow.garments.reduce((a,g)=>a+(+g.fee||0),0)}
+function owFabricAmt(g){return g.fabricSource==="shop"?Math.round(mToFu(g.fabricMeters==null?fuToM(2):g.fabricMeters)*(+g.fabricPrice||0)):0}
+function owTotal(){return ow.garments.reduce((a,g)=>a+(+g.fee||0)+owFabricAmt(g),0)}
 function owDeposit(){return ow.deposit==null?Math.round(owTotal()/2):ow.deposit}
 function wizHead(){const names=["Customer","အထည်","ငွေ/ရက်","စစ်"];
  return `<div class="wizsteps">${names.map((n,i)=>`<div class="${ow.step===i+1?"on":ow.step>i+1?"done":""}">${i+1}. ${n}</div>`).join("")}</div>`}
@@ -512,7 +514,7 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
   ${g.type==="အခြား"?fld("အထည် နာမည်",`<input type="text" value="${esc(g.custom)}" oninput="ow.garments[${i}].custom=this.value" placeholder="">`):""}
   ${fld("ချုပ်ခ ("+curSym()+")",`<input type="number" inputmode="numeric" min="0" value="${g.fee}" oninput="ow.garments[${i}].fee=+this.value||0;ow.deposit=null">`)}
   <div class="field"><label>ပိတ်စ</label>${chipRow(["ဆိုင်ပိတ်စ","Customer ပိတ်စ"],g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ",`owFabric(${i},`)}</div>
-  ${g.fabricSource==="shop"?fld("ပိတ်စ ပမာဏ ("+fuLabel()+")",`<input type="number" inputmode="decimal" step="0.25" min="0" value="${Math.round(mToFu(g.fabricMeters==null?fuToM(2):g.fabricMeters)*100)/100}" onchange="ow.garments[${i}].fabricMeters=fuToM(parseFloat(this.value)||0)">`):""}
+  ${g.fabricSource==="shop"?`<div class="formgrid measures">${fld("ပိတ်စ ပမာဏ ("+fuLabel()+")",`<input type="number" inputmode="decimal" step="0.25" min="0" value="${Math.round(mToFu(g.fabricMeters==null?fuToM(2):g.fabricMeters)*100)/100}" onchange="ow.garments[${i}].fabricMeters=fuToM(parseFloat(this.value)||0);ow.deposit=null;renderOW()">`)}${fld("ပိတ်စဈေး ("+curSym()+"/"+fuLabel()+")",`<input type="number" inputmode="numeric" min="0" value="${g.fabricPrice||0}" onchange="ow.garments[${i}].fabricPrice=parseFloat(this.value)||0;ow.deposit=null;renderOW()">`)}</div><div class="totalrow"><span>ပိတ်စဖိုး</span><b>${money(owFabricAmt(g))}</b></div>`:""}
   ${moreBox((g.fabricSource==="shop"&&db.fabrics.length?fld("ပိတ်စ ရွေးပါ",`<select onchange="ow.garments[${i}].fabricId=this.value">${db.fabrics.map(f=>`<option value="${f.id}" ${g.fabricId===f.id?"selected":""}>${esc(f.name)} (${fmtFabric(f.meters)})</option>`).join("")}</select>`):"")+
    [["neckline","လည်ပင်း",["Round","V","Boat","Halter","Square","မပါ"]],
     ["sleeve","လက်",["လက်တို","လက်ရှည်","လက်ဖောင်း","လက်မပါ","လက်သုံးပုံ"]],
@@ -536,7 +538,7 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
  }else{
   const cust=ow.newCust?{name:ow.ncName,phone:ow.ncPhone}:db.customers.find(c=>c.id===ow.customerId)||{};
   body=`<div class="reviewrow"><span>Customer</span><b>${esc(cust.name||"")} ${esc(cust.phone||"")}</b></div>
-  ${ow.garments.map(g=>`<div class="reviewrow"><span>${esc(g.type==="အခြား"?g.custom||"အခြား":g.type)} · ${g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ"}</span><b>${money(g.fee)}</b></div>`).join("")}
+  ${ow.garments.map(g=>`<div class="reviewrow"><span>${esc(g.type==="အခြား"?g.custom||"အခြား":g.type)} · ချုပ်ခ</span><b>${money(g.fee)}</b></div>${owFabricAmt(g)>0?`<div class="reviewrow"><span>ပိတ်စဖိုး (${fmtFabric(g.fabricMeters==null?fuToM(2):g.fabricMeters)} × ${money(g.fabricPrice)})</span><b>${money(owFabricAmt(g))}</b></div>`:""}`).join("")}
   <div class="reviewrow"><span>စုစုပေါင်း</span><b>${money(owTotal())}</b></div>
   <div class="reviewrow"><span>စရံ (${esc(ow.payMethod)})</span><b>${money(owDeposit())}</b></div>
   <div class="reviewrow"><span>ကျန်ငွေ</span><b>${money(owTotal()-owDeposit())}</b></div>
@@ -549,7 +551,7 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
   :`<button type="button" class="btn gold" onclick="owSave()">Order ဖွင့်မယ် ✓</button>`}</div>`;
  const m=document.querySelector(".modal");if(m)m.scrollTop=0}
 function owGType(i,t){ow.garments[i].type=t;renderOW()}
-function owFabric(i,t){ow.garments[i].fabricSource=t==="ဆိုင်ပိတ်စ"?"shop":"customer";renderOW()}
+function owFabric(i,t){const g=ow.garments[i];g.fabricSource=t==="ဆိုင်ပိတ်စ"?"shop":"customer";if(g.fabricSource==="customer")g.fabricPrice=0;ow.deposit=null;renderOW()}
 function owSpec(i,k,v){ow.garments[i].spec[k]=v;renderOW()}
 function owPay(m){ow.payMethod=m;renderOW()}
 function owNext(){
@@ -571,7 +573,7 @@ function owSave(){
   createdAt:today(),snapshot:JSON.parse(JSON.stringify(cust.measurements[cust.measurements.length-1]||{})),
   garments:ow.garments.map(g=>({id:uid(),type:g.type==="အခြား"?(g.custom||"အခြား"):g.type,fee:+g.fee||0,
    spec:{...g.spec,darts:"",length:""},fabricSource:g.fabricSource,fabricId:g.fabricSource==="shop"?g.fabricId:"",
-   fabricMeters:g.fabricMeters==null?fuToM(2):g.fabricMeters,materialCost:0,labourCost:0,photos:[]})),
+   fabricMeters:g.fabricMeters==null?fuToM(2):g.fabricMeters,fabricCharge:owFabricAmt(g),materialCost:0,labourCost:0,photos:[]})),
   alterations:[],qc:{stitch:false,size:false,closure:false,clean:false,iron:false},
   payments:deposit?[{id:uid(),amount:deposit,method:ow.payMethod,date:today(),note:"စရံ"}]:[]};
  db.orders.unshift(order);save();closeModal();view="orders";render();

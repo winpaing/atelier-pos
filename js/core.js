@@ -24,6 +24,7 @@ const mToFu=m=>(Number(m)||0)/fuFactor();
 const fuToM=v=>(Number(v)||0)*fuFactor();
 const fmtFabric=(m,dec=2)=>{const v=mToFu(m);
   return (Math.round(v*10**dec)/10**dec).toLocaleString("en-US",{maximumFractionDigits:dec})+" "+fuLabel()};
+const fabricCharge=g=>(g&&g.fabricSource==="shop")?Math.round(+g.fabricCharge||0):0;
 const fmtFabricCost=cpm=>money((Number(cpm)||0)*fuFactor())+"/"+fuLabel();
 function setFabricUnit(u){if(!FABRIC_UNITS[u])return;
   db.settings=db.settings||{};db.settings.fabricUnit=u;

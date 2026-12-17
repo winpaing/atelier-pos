@@ -230,7 +230,7 @@ printOrderSlip=function(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
   .sort((a,b)=>a.date.localeCompare(b.date))[0];
  slipModal("Order Slip "+o.no,slipHtml({no:o.no,title:"အပ်ထည် SLIP / PICKUP SLIP",
   customer:custName(o.customerId),
-  lines:o.garments.map(g=>[g.type,money(g.fee)]),
+  lines:o.garments.flatMap(g=>[[g.type+" · ချုပ်ခ",money(g.fee)],...(fabricCharge(g)>0?[["ပိတ်စဖိုး ("+fmtFabric(g.fabricMeters)+")",money(fabricCharge(g))]]:[])]),
   total:o.total,paid:o.paid,method:(o.payments&&o.payments.length)?o.payments[o.payments.length-1].method:"",
   extra:`<div class="slip-meta"><span>Fitting</span><span><b>${nextFit?fmtDate(nextFit.date)+" "+esc(nextFit.time||""):fmtDate(o.fittingDate)}</b></span></div>
    <div class="slip-meta"><span>လာယူရက်</span><span><b>${fmtDate(o.deliveryDate)}</b></span></div>`}),"order")};

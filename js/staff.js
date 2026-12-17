@@ -88,7 +88,7 @@ function applyRoleUI(){
 function scrubMoneyModal(){
   if(myRole()==="tailor"){
     const m=document.querySelector(".modal"); if(!m)return;
-    m.querySelectorAll(".owebox,.totalrow").forEach(el=>el.remove());
+    m.querySelectorAll(".owebox,.totalrow,.fabriccharge").forEach(el=>el.remove());
     m.querySelectorAll("form").forEach(f=>{
       if((f.getAttribute("onsubmit")||"").includes("addPayment"))f.remove();
     });
