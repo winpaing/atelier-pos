@@ -168,7 +168,7 @@ async function sbPush(){
   /* shop settings */
   if(sbProfile.role==="owner")await sb.from("pos_shops").update({
     name:db.settings.shopName||"Atelier Fashion Studio",address:db.settings.address||null,
-    tax_id:db.settings.taxId||null,vat_rate:num(db.settings.vatRate)||7,
+    tax_id:null,vat_rate:0,
     promptpay_id:db.settings.promptpayId||null}).eq("id",shop);
   await sbUpsert("pos_customers",db.customers.map(c=>({id:custId(c.id),shop_id:shop,name:c.name,
     phone:c.phone||null,line_id:c.line||null,note:c.note||null,
@@ -180,7 +180,7 @@ async function sbPush(){
     SB_MEAS.forEach(([k,col])=>r[col]=m[k]!=null?num(m[k]):null);return r})));
   await sbUpsert("pos_products",db.products.map(p=>({id:prodId(p.id),shop_id:shop,sku:p.sku||null,
     name:p.name,category:p.category==="Accessories"?"accessories":p.category==="Service"?"service":"ready_made",
-    base_price:num(p.price),cost_price:num(p.cost)})));
+    base_price:num(p.price),cost_price:num(p.cost),photo_path:(p.photo&&p.photo.length<900000)?p.photo:null})));
   await sbUpsert("pos_product_variants",db.products.flatMap(p=>p.variants.map(v=>({
     id:varId(p,v),shop_id:shop,product_id:prodId(p.id),size:v.size||"Free",color:v.color||"",
     stock_qty:Math.max(0,Math.round(num(v.stock)))}))));
@@ -215,7 +215,7 @@ async function sbPush(){
     await sbUpsert("pos_sales",db.sales.map(s=>({id:sbId("sale",s.id),shop_id:shop,sale_no:s.no,
       client_txn_id:s.clientTxnId||("local-"+s.id),cashier_id:staff,
       status:s.status||"completed",subtotal:num(s.total),total_amount:num(s.total),
-      vat_amount:+(num(s.total)*(num(db.settings.vatRate)||7)/(100+(num(db.settings.vatRate)||7))).toFixed(2),
+      vat_amount:0,
       payment_method:SB_METHOD[s.method]||"cash",sold_at:s.at||((s.date||today())+"T12:00:00+07:00"),
       note:[s.buyerName?"Buyer: "+s.buyerName:"",s.buyerTaxId?"TaxID: "+s.buyerTaxId:""].filter(Boolean).join(" ")||null})));
     await sbUpsert("pos_sale_items",db.sales.flatMap(s=>s.items.map((i,idx)=>{
@@ -287,12 +287,13 @@ async function sbPull(){
     ["pos_sales","pos_sale_items","pos_payments","pos_refunds","pos_cash_sessions"].map(sbFetch));
   try{moves=await sbFetch("pos_stock_moves")}catch(e){}
   if(sbProfile.role==="owner")try{audit=await sbFetch("pos_audit_log")}catch(e){}
+  const oldProdPhotos={};db.products.forEach(p=>{if(p.photo)oldProdPhotos[sbId("product",p.id)]=p.photo});
   const oldPhotos={};db.orders.forEach(o=>o.garments.forEach(g=>{if(g.photos&&g.photos.length)oldPhotos[sbId("garment",g.id)]=g.photos}));
   const keepSettings=db.settings,keepCounters=db.counters;
   db={
     settings:keepSettings,counters:keepCounters||{sale:2000,order:1000},
     products:products.map(p=>({id:p.id,name:p.name,sku:p.sku||"",category:p.category==="accessories"?"Accessories":"Ready-made",
-      price:num(p.base_price),cost:num(p.cost_price),color:"#9d4e5a",
+      price:num(p.base_price),cost:num(p.cost_price),color:"#9d4e5a",photo:(p.photo_path&&/^(data:image\/|https:\/\/)/.test(p.photo_path))?p.photo_path:(oldProdPhotos[p.id]||""),
       variants:variants.filter(v=>v.product_id===p.id).map(v=>({size:v.size,color:v.color,stock:v.stock_qty}))})),
     fabrics:fabrics.map(f=>({id:f.id,name:f.name,type:f.fabric_type||"",color:f.color||"",
       meters:num(f.stock_meters),costPerMeter:num(f.cost_per_meter),reserved:0})),

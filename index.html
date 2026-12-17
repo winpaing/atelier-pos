@@ -914,6 +914,15 @@ button.setgrow:active{background:var(--primary-soft)}
  .grow .rowacts{flex-basis:100%;justify-content:flex-end;margin-top:4px}
  .pagehead .sub{white-space:nowrap}
 }
+
+/* Loyverse-style counter patterns, Atelier Forest branding */
+.posgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile .thumb{aspect-ratio:1/1}
+.tile .tname{font-size:15px}
+.paybtn{min-height:64px;font-size:19px;font-weight:800;border-radius:12px;width:100%}
+.cartbar{min-height:64px;font-size:17px;font-weight:800}
+.cats .chip{min-height:48px;padding:10px 18px;font-size:15px;font-weight:600}
+@media(max-width:640px){.posgrid{grid-template-columns:repeat(2,1fr);gap:10px}}
 </style>
 </head>
 <body>
@@ -1256,7 +1265,7 @@ function closeModal(){$("#modalroot").innerHTML=""}
 const LANG_KEY="posLang";let lang=localStorage.getItem(LANG_KEY)||"my";
 const I18N={dashboard:["Dashboard","แดชบอร์ด"],pos:["အရောင်းကောင်တာ","ขายหน้าร้าน"],orders:["အပ်ထည် Orders","ออเดอร์ตัดเย็บ"],customers:["Customers","ลูกค้า"],products:["Products / Stock","สินค้า / สต็อก"],reports:["Reports","รายงาน"],settings:["Settings","ตั้งค่า"]};
 function migrate(){db.audit=db.audit||[];db.refunds=db.refunds||[];db.cashSessions=db.cashSessions||[];
- db.settings=db.settings||{shopName:"Atelier Fashion Studio",address:"",taxId:"",vatRate:7,promptpayId:""};
+ db.settings=db.settings||{shopName:"Atelier Fashion Studio",address:"",promptpayId:""};
  db.counters=db.counters||{sale:2000+db.sales.length,order:1000+db.orders.length};
  db.fabrics.forEach(f=>{if(f.reserved==null)f.reserved=0});
  db.orders.forEach(o=>{o.garments.forEach(g=>{g.photos=g.photos||[];g.materialCost=g.materialCost||0;g.labourCost=g.labourCost||0});o.payments.forEach(p=>p.clientTxnId=p.clientTxnId||uid())});
@@ -1312,7 +1321,7 @@ vPOS=function(){_vPOS();
  const cartEl=document.querySelector(".cart");
  if(cartEl){cartEl.insertAdjacentHTML("beforeend",`
  <div class="formgrid" style="margin-top:12px">
- <div class="field"><label>Tax invoice နာမည် (လိုအပ်ရင်)</label><input type="text" id="buyerName" placeholder="Buyer name"></div>
+ 
  <div class="field"><label>Tax ID</label><input type="text" id="buyerTaxId" placeholder="13 digits"></div></div>
  ${payMethod!=="Cash"?`<div class="field"><label>Payment reference / slip နောက်ဆုံး ၄ လုံး *</label><input type="text" id="payRef" placeholder="ဘဏ် app မှာ ငွေဝင်တာ စစ်ပြီး ထည့်ပါ"></div>
  <label class="checkrow"><input type="checkbox" id="payVerified"> ငွေ တကယ်ဝင်တာ စစ်ပြီးပြီ *</label>`:`<div class="field"><label>လက်ခံငွေ (အမ်းငွေ တွက်ရန်)</label><input type="number" id="cashGiven" min="0" oninput="document.getElementById('changeOut').textContent=money(Math.max(0,(+this.value||0)-${cart.reduce((a,i)=>a+i.price*i.qty,0)}))"></div>
@@ -1332,22 +1341,19 @@ checkout=function(){
  const sale={id:uid(),clientTxnId:txnId(),no,date:today(),at:new Date().toISOString(),status:"completed",refunded:0,
   items:cart.map(i=>({pid:i.pid,name:`${i.name} (${i.size}/${i.color})`,size:i.size,color:i.color,qty:i.qty,price:i.price})),
   total,method:payMethod,payRef:(document.getElementById("payRef")||{}).value||"",
-  buyerName:(document.getElementById("buyerName")||{}).value||"",buyerTaxId:(document.getElementById("buyerTaxId")||{}).value||"",
+  buyerName:(document.getElementById("buyerName")||{}).value||"",
   cashier:ROLES[role].name};
  cart.forEach(i=>{const p=db.products.find(x=>x.id===i.pid);const v=p.variants.find(x=>x.size===i.size&&x.color===i.color);
   v.stock-=i.qty;db.stockMoves.unshift({id:uid(),item:`${p.name} ${i.size}/${i.color}`,change:-i.qty,reason:"ရောင်းချ "+no,date:today(),by:ROLES[role].name})});
  db.sales.unshift(sale);audit("SALE",no+" "+money(total)+" "+payMethod);cart=[];save();checkoutBusy=false;
  showReceipt(sale);toast("ရောင်းပြီးပါပြီ "+no);
 };
-showReceipt=function(s){const vat=db.settings.vatRate||7,vatAmt=s.total*vat/(100+vat);
- openModal(`<h2>ဘောင်ချာ / Tax Invoice ${s.no}</h2><div class="receipt">${esc(db.settings.shopName)}
-${esc(db.settings.address||"")}${db.settings.taxId?"\nTax ID: "+esc(db.settings.taxId):""}
+showReceipt=function(s){
+ openModal(`<h2>ဘောင်ချာ ${s.no}</h2><div class="receipt">${esc(db.settings.shopName)}
+${esc(db.settings.address||"")}
 ${s.no} · ${fmtDate(s.date)}
-${s.buyerName?"Buyer: "+esc(s.buyerName)+(s.buyerTaxId?" · Tax ID "+esc(s.buyerTaxId):"")+"\n":""}--------------------------------
 ${s.items.map(i=>`${esc(i.name)}\n  x${i.qty}  ${money(i.price*i.qty)}`).join("\n")}
 --------------------------------
-Subtotal (VAT excl.): ${money(s.total-vatAmt)}
-VAT ${vat}%: ${money(vatAmt)}
 စုစုပေါင်း: ${money(s.total)}
 ငွေရှင်းနည်း: ${s.method}${s.payRef?" · Ref "+esc(s.payRef):""}
 ကျေးဇူးတင်ပါတယ် / ขอบคุณค่ะ</div>
@@ -1537,12 +1543,12 @@ vReports=function(){const t=today();
 vSettings=function(){const s=db.settings;
  $("#main").innerHTML=head(lang==="th"?"ตั้งค่า":"Settings","ဆိုင် · Data · Security")+`
  <div class="grid cards">
- <div class="card"><h2>ဆိုင် အချက်အလက် / Tax Invoice</h2>
+ <div class="card"><h2>ဆိုင် အချက်အလက်</h2>
  <form onsubmit="return saveShop(event)">
  <div class="field"><label>ဆိုင်နာမည်</label><input name="shopName" value="${esc(s.shopName)}"></div>
  <div class="field"><label>လိပ်စာ</label><input name="address" value="${esc(s.address||"")}"></div>
  <div class="field"><label>Tax ID</label><input name="taxId" value="${esc(s.taxId||"")}"></div>
- <div class="formgrid"><div class="field"><label>VAT %</label><input type="number" name="vatRate" value="${s.vatRate}"></div>
+ <div class="formgrid">
  <div class="field"><label>PromptPay ID</label><input name="promptpayId" value="${esc(s.promptpayId||"")}"></div></div>
  <button class="btn gold">သိမ်း</button></form>
  <div style="margin-top:14px"><b>Language / ภาษา</b><br>
@@ -1561,7 +1567,7 @@ vSettings=function(){const s=db.settings;
  ${db.audit.slice(0,30).map(a=>`<tr><td>${new Date(a.at).toLocaleString("en-GB")}</td><td>${esc(a.by)}</td><td><span class="badge blue">${esc(a.action)}</span></td><td>${esc(a.detail)}</td></tr>`).join("")}</table>`:`<div class="empty">Audit မှတ်တမ်း မရှိသေးပါ</div>`}</div>`;
 };
 function saveShop(e){e.preventDefault();const f=new FormData(e.target);
- Object.assign(db.settings,{shopName:f.get("shopName"),address:f.get("address"),taxId:f.get("taxId"),vatRate:+f.get("vatRate")||7,promptpayId:f.get("promptpayId")});
+ Object.assign(db.settings,{shopName:f.get("shopName"),address:f.get("address"),promptpayId:f.get("promptpayId")});
  audit("SETTINGS","shop info");save();toast("သိမ်းပြီးပါပြီ");return false}
 exportData=function(){const payload={app:"atelier-pos",version:2,exportedAt:new Date().toISOString(),db};
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
@@ -1807,7 +1813,7 @@ const _vPOS7=vPOS;
 vPOS=function(){_vPOS7();
  const tax=document.getElementById("buyerName")?.closest(".formgrid");
  if(tax){const d=document.createElement("details");d.className="more";
-  d.innerHTML=`<summary>Tax invoice (လိုအပ်ရင်)</summary><div class="morebody"></div>`;
+  d.innerHTML=`<summary>ဖောက်သည်အချက်အလက် (လိုအပ်ရင်)</summary><div class="morebody"></div>`;
   tax.parentNode.insertBefore(d,tax);d.querySelector(".morebody").appendChild(tax)}
  const cg=document.getElementById("cashGiven");
  if(cg&&cart.length){const total=cart.reduce((a,i)=>a+i.price*i.qty,0);
@@ -1989,8 +1995,8 @@ function renderPaySheet(total){const el=document.getElementById("paysheet");if(!
  <div class="field"><label>Payment reference / slip နောက်ဆုံး ၄ လုံး *</label>
  <input id="payRef" type="text" inputmode="numeric" placeholder="ဘဏ် app မှာ စစ်ပြီး ထည့်ပါ"></div>
  <label class="checkrow"><input type="checkbox" id="payVerified"> ငွေ တကယ်ဝင်တာ စစ်ပြီးပြီ *</label>`}
- ${moreBox(fld("Tax invoice နာမည်",`<input type="text" id="buyerName" placeholder="Buyer name">`)+
- fld("Tax ID",`<input type="text" id="buyerTaxId" placeholder="13 digits">`))}
+ ${moreBox(fld("ဖောက်သည်နာမည်",`<input type="text" id="buyerName" placeholder="Buyer name">`)+
+ fld("ဖုန်းနံပါတ်",`<input type="tel" id="buyerPhone" placeholder="09...">`))}
  <div class="formactions"><button type="button" class="btn ghost" onclick="closeModal();vPOS()">နောက်ပြန်</button>
  <button type="button" class="btn gold" id="payConfirm" onclick="confirmPay()">အတည်ပြု · ${money(total)}</button></div>`;
  convertNumInputs(el)}
@@ -2415,9 +2421,8 @@ vSettings=function(){const s=db.settings;
  <form onsubmit="return saveShop(event)">
  ${fld("ဆိုင်နာမည်",`<input name="shopName" value="${esc(s.shopName)}">`)}
  ${fld("လိပ်စာ",`<input name="address" value="${esc(s.address||"")}">`)}
- <div class="formgrid">${fld("Tax ID",`<input name="taxId" value="${esc(s.taxId||"")}">`)}
- ${fld("VAT %",`<input type="number" name="vatRate" value="${s.vatRate}">`)}</div>
- ${fld("PromptPay ID",`<input name="promptpayId" value="${esc(s.promptpayId||"")}" placeholder="ဖုန်း / Tax ID">`)}
+ <div class="formgrid"> </div>
+ ${fld("PromptPay ID",`<input name="promptpayId" value="${esc(s.promptpayId||"")}" placeholder="ဖုန်းနံပါတ်">`)}
  <button class="btn gold" style="width:100%">သိမ်းမယ်</button></form></div>
  <div class="setcard"><h2>Account / Cloud Sync</h2>
  <div class="setrow"><span class="avatar">${esc(((window.sbProfile&&sbProfile.display_name)||"O")[0])}</span>
@@ -2805,9 +2810,8 @@ function shopEditForm(){const s=db.settings;
  openModal(`<h2>ဆိုင် အချက်အလက်</h2><form onsubmit="return saveShop13(event)">
  ${fld("ဆိုင်နာမည်",`<input name="shopName" value="${esc(s.shopName)}">`)}
  ${fld("လိပ်စာ",`<input name="address" value="${esc(s.address||"")}">`)}
- <div class="formgrid">${fld("Tax ID",`<input name="taxId" value="${esc(s.taxId||"")}">`)}
- ${fld("VAT %",`<input type="number" name="vatRate" value="${s.vatRate}">`)}</div>
- ${fld("PromptPay ID",`<input name="promptpayId" value="${esc(s.promptpayId||"")}" placeholder="ဖုန်း / Tax ID">`)}
+ <div class="formgrid"> </div>
+ ${fld("PromptPay ID",`<input name="promptpayId" value="${esc(s.promptpayId||"")}" placeholder="ဖုန်းနံပါတ်">`)}
  <div class="formactions"><button class="btn ghost" type="button" onclick="closeModal()">မလုပ်တော့ဘူး</button>
  <button class="btn gold">သိမ်းမယ်</button></div></form>`)}
 function auditList(){openModal(`<h2>Audit Log</h2>`+(db.audit.length?glist(db.audit.slice(0,30).map(a=>
@@ -2825,8 +2829,6 @@ vSettings=function(){const s=db.settings;
  <div class="setgroup"><h2>ဆိုင်</h2>${glist(
    row(IC.store,"ဆိုင်နာမည်",esc(s.shopName),"shopEditForm()")
   +row(IC.mappin,"လိပ်စာ",esc(s.address||"—"),"shopEditForm()")
-  +row(IC.receipt,"Tax ID",esc(s.taxId||"—"),"shopEditForm()")
-  +row(IC.percent,"VAT",esc(String(s.vatRate))+"%","shopEditForm()")
   +row(IC.qr,"PromptPay ID",esc(s.promptpayId||"—"),"shopEditForm()"))}</div>
  <div class="setgroup"><h2>Account / Cloud Sync</h2>${glist(
    row(IC.user,esc(profile),esc(email),"window.sbAccount&&sbAccount()")
