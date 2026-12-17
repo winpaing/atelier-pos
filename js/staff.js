@@ -78,8 +78,8 @@ function scrubMoneyModal(){
     });
     const w=document.createTreeWalker(m,NodeFilter.SHOW_TEXT);
     const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
-    nodes.forEach(n=>{if(/฿/.test(n.nodeValue))
-      n.nodeValue=n.nodeValue.replace(/\s*—?\s*฿[\d,]+(\.\d+)?/g,"")});
+    nodes.forEach(n=>{if(/฿|Ks/.test(n.nodeValue))
+      n.nodeValue=n.nodeValue.replace(/\s*—?\s*(฿|Ks)\s?[\d,]+(\.\d+)?/g,"")});
     m.querySelectorAll("button").forEach(b=>{
       if((b.getAttribute("onclick")||"").includes("orderForm"))b.remove();
     });

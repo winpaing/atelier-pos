@@ -23,7 +23,7 @@ let garmentCount=1;
 function garmentFields(i){const sel=(name,opts)=>`<div class="field"><label>${name}</label><select name="g${i}_${name}">${opts.map(o=>`<option>${o}</option>`).join("")}</select></div>`;
  return `<div class="garmentbox"><b>အထည် ${i+1}</b><div class="formgrid" style="margin-top:10px">
  <div class="field"><label>အမျိုးအစား</label><input type="text" name="g${i}_type" placeholder="" required></div>
- <div class="field"><label>ချုပ်ခ (฿)</label><input type="number" name="g${i}_fee" min="0" value="1500" required></div>
+ <div class="field"><label>ချုပ်ခ (${curSym()})</label><input type="number" name="g${i}_fee" min="0" value="1500" required></div>
  ${sel("neckline",["Round","V","Boat","Halter","Square","မပါ"])}
  ${sel("sleeve",["လက်တို","လက်ရှည်","လက်ဖောင်း","လက်မပါ","လက်သုံးပုံ"])}
  ${sel("collar",["မပါ","ကော်လာပါ","တရုတ်ကော်လာ","Shirt collar"])}
@@ -40,7 +40,7 @@ function orderForm(){
  <div class="field"><label>Customer</label><select name="customerId" required>${db.customers.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.phone)})</option>`).join("")}</select></div>
  <div class="field"><label>Fitting ရက်</label><input type="date" name="fittingDate" value="${offsetDate(3)}"></div>
  <div class="field"><label>ယူရက် Delivery</label><input type="date" name="deliveryDate" value="${offsetDate(7)}" required></div>
- <div class="field"><label>စရံငွေ (฿)</label><input type="number" name="deposit" min="0" value="0"></div>
+ <div class="field"><label>စရံငွေ (${curSym()})</label><input type="number" name="deposit" min="0" value="0"></div>
  <div class="field"><label>စရံ ငွေရှင်းနည်း</label><select name="payMethod"><option>Cash</option><option>PromptPay</option><option>Bank Transfer</option></select></div>
  </div>
  <div id="garments">${garmentFields(0)}</div>
@@ -81,8 +81,8 @@ function orderDetail(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
  <div class="totalrow grand"><span>ကျန်ငွေ</span><span>${money(o.total-o.paid)}</span></div>
  ${o.payments.map(p=>`<p class="payhist">${fmtDate(p.date)} · ${esc(p.method)} · ${money(p.amount)} ${esc(p.note||"")}</p>`).join("")}
  ${o.total-o.paid>0?`<form class="paybox" onsubmit="return addPayment(event,'${o.id}')">
- <label class="paylab">ပမာဏ (฿)</label>
- <div class="payamt"><span>฿</span><input type="number" name="amount" inputmode="decimal" min="1" max="${o.total-o.paid}" value="${o.total-o.paid}"></div>
+ <label class="paylab">ပမာဏ (${curSym()})</label>
+ <div class="payamt"><span>${curSym()}</span><input type="number" name="amount" inputmode="decimal" min="1" max="${o.total-o.paid}" value="${o.total-o.paid}"></div>
  <div class="payquick">
  <button type="button" class="paychip" onclick="paySetAmt(this,${o.total-o.paid})">ကျန်ငွေ ${money(o.total-o.paid)}</button>
  <button type="button" class="paychip" onclick="paySetAmt(this,${Math.round((o.total-o.paid)/2)})">တစ်ဝက်</button>
@@ -168,7 +168,7 @@ function adjustStock(pid,i,d){const p=db.products.find(x=>x.id===pid);const v=p.
 function productForm(){openModal(`<h2>Product အသစ်</h2><form onsubmit="return saveProduct(event)">
  <div class="formgrid"><div class="field"><label>နာမည်</label><input type="text" name="name" required></div>
  <div class="field"><label>SKU</label><input type="text" name="sku" required></div>
- <div class="field"><label>ဈေး (฿)</label><input type="number" name="price" min="0" required></div>
+ <div class="field"><label>ဈေး (${curSym()})</label><input type="number" name="price" min="0" required></div>
  <div class="field"><label>Size</label><input type="text" name="size" value="M"></div>
  <div class="field"><label>အရောင်</label><input type="text" name="color" value="အနက်"></div>
  <div class="field"><label>လက်ကျန်</label><input type="number" name="stock" min="0" value="5"></div></div>

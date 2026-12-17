@@ -24,7 +24,7 @@ function cartLinesHTML(){
 function cartFootHTML(inDrawer){
  const sub=cartSubtotal(),disc=Math.min(cartDiscount,sub),total=sub-disc;
  return `<div class="trow2"><span>ပစ္စည်းစုစုပေါင်း</span><span>${money(sub)}</span></div>
- <div class="discrow"><label for="${inDrawer?"discD":"discP"}">လျှော့ဈေး (฿)</label>
+ <div class="discrow"><label for="${inDrawer?"discD":"discP"}">လျှော့ဈေး (${curSym()})</label>
  <span class="discwrap">${IC.percent}<input id="${inDrawer?"discD":"discP"}" data-num="1" type="text" inputmode="numeric" value="${cartDiscount||""}" placeholder="0" onchange="setDiscount(this.value,${inDrawer?"true":"false"})"></span></div>
  ${disc?`<div class="trow2 disc"><span>လျှော့ဈေး</span><span>−${money(disc)}</span></div>`:""}
  <div class="trow2 grand"><span>ကျသင့်ငွေ</span><span>${money(total)}</span></div>
@@ -297,7 +297,7 @@ function fabricForm(){openModal(`<h2>ပိတ်စ အသစ်</h2><form onsu
  <div class="formgrid">${fld("အမျိုးအစား",`<input id="fb_type" type="text" placeholder="">`)}
  ${fld("အရောင်",`<input id="fb_color" type="text">`)}</div>
  <div class="formgrid">${fld(fuLabel()+" *",`<input id="fb_meters" type="number" inputmode="decimal" step="0.5" min="0" value="10">`)}
- ${fld("တစ်"+fuLabel()+" ကုန်ကျ (฿)",`<input id="fb_cost" type="number" inputmode="numeric" min="0" value="0">`)}</div>
+ ${fld("တစ်"+fuLabel()+" ကုန်ကျ ("+curSym()+")",`<input id="fb_cost" type="number" inputmode="numeric" min="0" value="0">`)}</div>
  <div class="formactions"><button class="btn gold">သိမ်းမယ်</button></div></form>`)}
 function saveFabric(e){e.preventDefault();
  const name=document.getElementById("fb_name").value.trim();

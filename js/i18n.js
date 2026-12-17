@@ -67,6 +67,7 @@ const TR={
 "ပိုး":["ไหม","Silk"],"ချည်":["ฝ้าย","Cotton"],"ဇာ":["ลูกไม้","Lace"],
 "ရက်ကျန်":["วันเหลือ","days left"],"ကျန်":["เหลือ","left"],
 "ကိုက်":["หลา","yard"],"ပေ":["ฟุต","foot"],"မီတာ":["เมตร","metre"],
+"Currency ငွေကြေး":["สกุลเงิน","Currency"],
 "ပိတ်စ ယူနစ်":["หน่วยผ้า","Fabric unit"],"ပိတ်စ ပမာဏ":["ปริมาณผ้า","Fabric qty"],
 "ဝန်ထမ်း":["พนักงาน","Staff"],"ဖိတ်မယ်":["เชิญ","Invite"],"ဖိတ်ထားဆဲ":["เชิญแล้ว","Invited"],
 "ဖိတ်ပြီး — ဒီ email နဲ့ sign in ဝင်ရင် ဆိုင်ထဲ ရောက်မယ်":["เชิญแล้ว — เข้าสู่ระบบด้วยอีเมลนี้","Invited — sign in with this email to join"],
@@ -126,9 +127,9 @@ function langPicker(){
  ${[["my","မြန်မာ"],["th","ไทย"],["en","English"]].map(([v,t])=>
   `<button class="btn ${lang===v?"gold":"ghost"}" style="width:100%;margin-bottom:8px" onclick="closeModal();setLang('${v}')">${t}</button>`).join("")}`);
 }
-/* dates + money per language (THB always — shop in Thailand) */
+/* dates + money per language/currency setting */
 const LOCALE=()=>lang==="th"?"th-TH":lang==="en"?"en-GB":"en-GB";
 fmtDate=function(d){return d?new Date(d+"T00:00:00").toLocaleDateString(LOCALE(),{day:"numeric",month:"short",year:"numeric"}):"-"};
-money=function(n){return "฿"+Number(n||0).toLocaleString(lang==="th"?"th-TH":"en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
+money=function(n){const c=CURRENCIES[currency()];return c.sym+(c.sym==="Ks"?" ":"")+Number(n||0).toLocaleString(lang==="th"&&currency()==="THB"?"th-TH":"en-US",{minimumFractionDigits:c.dec,maximumFractionDigits:c.dec})};
 applyLang();
 if(typeof toast==="function"){const _toast=toast;toast=function(m,...a){return _toast(trText(String(m)),...a)}}

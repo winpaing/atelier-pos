@@ -274,7 +274,7 @@ async function sbPush(){
     name:db.settings.shopName||"Atelier Fashion Studio",address:db.settings.address||null,
     tax_id:null,vat_rate:0,
     promptpay_id:db.settings.promptpayId||null,
-    settings:{...((sbShop&&sbShop.settings)||{}),fabricUnit:fabricUnit(),measureTemplates:(db.settings&&db.settings.measureTemplates)||[],reminders:!(db.settings&&db.settings.reminders===false),fittings:(db.fittings||[]).slice(-300),tryons:(db.tryons||[]).slice(-200),reservations:(db.reservations||[]).slice(-200)}}).eq("id",shop);
+    settings:{...((sbShop&&sbShop.settings)||{}),fabricUnit:fabricUnit(),currency:currency(),measureTemplates:(db.settings&&db.settings.measureTemplates)||[],reminders:!(db.settings&&db.settings.reminders===false),fittings:(db.fittings||[]).slice(-300),tryons:(db.tryons||[]).slice(-200),reservations:(db.reservations||[]).slice(-200)}}).eq("id",shop);
   if(isOwner||isCashier)await sbUpsert("pos_customers",db.customers.map(c=>({id:custId(c.id),shop_id:shop,name:c.name,
     phone:c.phone||null,line_id:c.line||null,note:c.note||null,
     vip_level:c.vip==="VVIP"?"vvip":c.vip==="VIP"?"vip":"normal",
@@ -430,6 +430,7 @@ async function sbPull(){
   const oldPhotos={};db.orders.forEach(o=>o.garments.forEach(g=>{if(g.photos&&g.photos.length)oldPhotos[sbId("garment",g.id)]=g.photos}));
   const keepSettings=db.settings,keepCounters=db.counters;
   if(sbShop&&sbShop.settings){
+    if(sbShop.settings.currency&&CURRENCIES[sbShop.settings.currency]){keepSettings.currency=sbShop.settings.currency;localStorage.setItem("posCurrency",sbShop.settings.currency)}
     if(sbShop.settings.fabricUnit){keepSettings.fabricUnit=sbShop.settings.fabricUnit;
       localStorage.setItem("posFabricUnit",keepSettings.fabricUnit)}
     if(Array.isArray(sbShop.settings.measureTemplates)&&sbShop.settings.measureTemplates.length)

@@ -4,7 +4,13 @@ let stockTab='products',stockLow=false;
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let money=n=>"฿"+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0});
+const CURRENCIES={THB:{sym:"฿",label:"฿ BAHT (THB)",dec:2},MMK:{sym:"Ks",label:"Ks ကျပ် (MMK)",dec:0}};
+const currency=()=>{const c=(typeof db!=="undefined"&&db.settings&&db.settings.currency)||localStorage.getItem("posCurrency")||"THB";return CURRENCIES[c]?c:"THB"};
+const curSym=()=>CURRENCIES[currency()].sym;
+const curLabel=()=>CURRENCIES[currency()].label;
+let money=n=>{const c=CURRENCIES[currency()];return c.sym+(c.sym==="Ks"?" ":"")+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:c.dec,maximumFractionDigits:c.dec})};
+function setCurrency(c){if(!CURRENCIES[c])return;db.settings=db.settings||{};db.settings.currency=c;localStorage.setItem("posCurrency",c);save();closeModal();render();toast("Currency: "+CURRENCIES[c].label)}
+function currencyPicker(){openModal(`<h2>Currency ငွေကြေး</h2>${[["THB","฿ BAHT — ထိုင်းဘတ် (THB)"],["MMK","Ks ကျပ် — မြန်မာကျပ် (MMK)"]].map(([v,t])=>`<button class="btn ${currency()===v?"gold":"ghost"}" style="width:100%;margin-bottom:8px" onclick="setCurrency('${v}')">${t}</button>`).join("")}<p style="font-size:13px;color:var(--muted)">ငွေကြေး ပြောင်းရင် ပြသပုံပဲ ပြောင်းတယ် — ပမာဏ မပြောင်းပါ။</p>`)}
 /* Fabric unit: stored always in metres; display/input in chosen unit.
    1 yard (ကိုက်) = 0.9144m, 1 foot (ပေ) = 0.3048m. Default ကိုက်. */
 const FABRIC_UNITS={yard:{label:"ကိုက်",m:0.9144},foot:{label:"ပေ",m:0.3048},metre:{label:"မီတာ",m:1}};

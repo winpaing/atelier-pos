@@ -21,7 +21,7 @@ function idbPut(data){try{const r=indexedDB.open("atelier-pos",1);r.onupgradenee
  r.onsuccess=()=>{const tx=r.result.transaction("kv","readwrite");tx.objectStore("kv").put(JSON.stringify(data),"db");tx.oncomplete=()=>r.result.close()}}catch(e){}}
 function audit(action,detail){db.audit.unshift({id:uid(),at:new Date().toISOString(),by:ROLES[role].name,action,detail});db.audit=db.audit.slice(0,500)}
 const txnId=()=> (crypto.randomUUID?crypto.randomUUID():uid()+uid());
-money=function(n){return "฿"+Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2})};
+/* money: core.js currency-aware */
 function daysLeft(o){return Math.ceil((new Date(o.deliveryDate)-new Date(today()))/864e5)}
 function deadlineBadge(o){if(["Delivered","Cancelled"].includes(o.status))return"";const d=daysLeft(o);
  return d<0?`<span class="badge red">${-d} ရက် ကျော်</span>`:d===0?`<span class="badge amber">ဒီနေ့ ယူရက်</span>`:d<=2?`<span class="badge amber">${d} ရက်ကျန်</span>`:`<span class="badge">${d} ရက်ကျန်</span>`}
@@ -141,7 +141,7 @@ setStatus=function(id,s){const o=db.orders.find(x=>x.id===id),old=o.status;
 function cancelOrder(id){const o=db.orders.find(x=>x.id===id);
  openModal(`<h2>${o.no} ဖျက်သိမ်းရန်</h2><p>ရှင်းပြီး ${money(o.paid)} · စရံ ပြန်အမ်းမယ့် ပမာဏ ထည့်ပါ (policy အရ 0 လည်း ရတယ်)</p>
  <form onsubmit="return doCancelOrder(event,'${id}')">
- <div class="field"><label>Refund ပမာဏ (฿)</label><input type="number" name="refund" min="0" max="${o.paid}" value="0"></div>
+ <div class="field"><label>Refund ပမာဏ (${curSym()})</label><input type="number" name="refund" min="0" max="${o.paid}" value="0"></div>
  <div class="field"><label>နည်း</label><select name="method"><option>Cash</option><option>PromptPay</option><option>Bank Transfer</option></select></div>
  <div class="field"><label>အကြောင်းရင်း</label><input type="text" name="reason" required></div>
  <button class="btn danger" style="width:100%">Order ဖျက်သိမ်းမယ်</button></form>`)}
@@ -228,7 +228,7 @@ function cashExpected(session){const t=session.date;
  const cashRefunds=db.refunds.filter(r=>r.date===t&&r.method==="Cash").reduce((a,r)=>a+r.amount,0);
  return session.openingFloat+cashSales+cashOrders-cashRefunds}
 function openCash(){openModal(`<h2>Cash Drawer ဖွင့်ရန်</h2><form onsubmit="return doOpenCash(event)">
- <div class="field"><label>Opening float (฿)</label><input type="number" name="float" min="0" value="1000" required></div>
+ <div class="field"><label>Opening float (${curSym()})</label><input type="number" name="float" min="0" value="1000" required></div>
  <button class="btn gold" style="width:100%">ဖွင့်မယ်</button></form>`)}
 function doOpenCash(e){e.preventDefault();const f=new FormData(e.target);
  if(db.cashSessions.find(s=>!s.closedAt))return toast("Drawer ဖွင့်ထားပြီးသား"),false;
@@ -240,7 +240,7 @@ function closeCash(){const s=db.cashSessions.find(x=>!x.closedAt);if(!s)return t
  <div class="totalrow"><span>Opening float</span><span>${money(s.openingFloat)}</span></div>
  <div class="totalrow grand"><span>ရှိသင့်ငွေ (Expected)</span><span>${money(exp)}</span></div>
  <form onsubmit="return doCloseCash(event)" style="margin-top:12px">
- <div class="field"><label>ရေတွက်ငွေ (฿)</label><input type="number" name="counted" min="0" required></div>
+ <div class="field"><label>ရေတွက်ငွေ (${curSym()})</label><input type="number" name="counted" min="0" required></div>
  <div class="field"><label>မှတ်ချက်</label><input type="text" name="note"></div>
  <button class="btn gold" style="width:100%">ပိတ်မယ်</button></form>`)}
 function doCloseCash(e){e.preventDefault();const f=new FormData(e.target),s=db.cashSessions.find(x=>!x.closedAt);
@@ -390,7 +390,7 @@ function renderPF(){const el=document.getElementById("pfbody");if(!el)return;
  <label class="photopick">${pf.photo?`<img src="${esc(pf.photo)}">`:`<span style="font-size:26px">＋</span>`}<span>${pf.photo?"ဓာတ်ပုံ ပြောင်းရန်":"ဓာတ်ပုံ"}</span>
  <input type="file" accept="image/*" hidden onchange="pfPhoto(event)"></label>
  ${fld("နာမည် *",`<input id="pf_name" type="text" value="${esc(name)}" placeholder="" autocomplete="off">`)}
- ${fld("ဈေး (฿) *",`<input id="pf_price" type="number" inputmode="numeric" min="0" value="${esc(price)}" placeholder="0">`)}
+ ${fld("ဈေး ("+curSym()+") *",`<input id="pf_price" type="number" inputmode="numeric" min="0" value="${esc(price)}" placeholder="0">`)}
  <div class="field"><label>အမျိုးအစား</label>${chipRow(["Ready-made","ဂါဝန်","အင်္ကျီ","ထဘီ","ပိတ်စ","အခြား"],pf.cat,"pfCat")}</div>
  <div class="field"><label>Size / အရောင် / လက်ကျန်</label>
  ${pf.variants.map((v,i)=>`<div class="vrow">${chipRow(["S","M","L","XL","Free"],v.size,`pfSize(${i},`)}
@@ -399,7 +399,7 @@ function renderPF(){const el=document.getElementById("pfbody");if(!el)return;
   ${pf.variants.length>1?`<button type="button" class="btn small danger" style="margin-top:8px" onclick="pf.variants.splice(${i},1);renderPF()">ဒီ variant ဖျက်</button>`:""}</div>`).join("")}
  <button type="button" class="btn ghost" style="width:100%" onclick="pf.variants.push({size:'M',color:'',stock:0});renderPF()">+ Size/အရောင် ထပ်ထည့်</button></div>
  ${moreBox(fld("SKU",`<input id="pf_sku" type="text" value="${esc(pf.sku||"")}" placeholder="auto">`)+
- fld("ကုန်ကျစရိတ် (฿)",`<input id="pf_cost" type="number" inputmode="numeric" min="0" value="${esc(pf.cost||"")}">`))}
+ fld("ကုန်ကျစရိတ် ("+curSym()+")",`<input id="pf_cost" type="number" inputmode="numeric" min="0" value="${esc(pf.cost||"")}">`))}
  <div class="formactions"><button class="btn gold">သိမ်းမယ်</button></div></form>`}
 function pfCat(c){pf.cat=c;renderPF()}
 function pfSize(i,s){pf.variants[i].size=s;renderPF()}
@@ -484,7 +484,7 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
   body=ow.garments.map((g,i)=>`<div class="garmentbox"><b>အထည် ${i+1}</b>
   <div class="field" style="margin-top:12px"><label>အမျိုးအစား</label>${chipRow(GARMENT_TYPES,g.type,`owGType(${i},`)}</div>
   ${g.type==="အခြား"?fld("အထည် နာမည်",`<input type="text" value="${esc(g.custom)}" oninput="ow.garments[${i}].custom=this.value" placeholder="">`):""}
-  ${fld("ချုပ်ခ (฿)",`<input type="number" inputmode="numeric" min="0" value="${g.fee}" oninput="ow.garments[${i}].fee=+this.value||0;ow.deposit=null">`)}
+  ${fld("ချုပ်ခ ("+curSym()+")",`<input type="number" inputmode="numeric" min="0" value="${g.fee}" oninput="ow.garments[${i}].fee=+this.value||0;ow.deposit=null">`)}
   <div class="field"><label>ပိတ်စ</label>${chipRow(["ဆိုင်ပိတ်စ","Customer ပိတ်စ"],g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ",`owFabric(${i},`)}</div>
   ${g.fabricSource==="shop"?fld("ပိတ်စ ပမာဏ ("+fuLabel()+")",`<input type="number" inputmode="decimal" step="0.25" min="0" value="${Math.round(mToFu(g.fabricMeters==null?fuToM(2):g.fabricMeters)*100)/100}" onchange="ow.garments[${i}].fabricMeters=fuToM(parseFloat(this.value)||0)">`):""}
   ${moreBox((g.fabricSource==="shop"&&db.fabrics.length?fld("ပိတ်စ ရွေးပါ",`<select onchange="ow.garments[${i}].fabricId=this.value">${db.fabrics.map(f=>`<option value="${f.id}" ${g.fabricId===f.id?"selected":""}>${esc(f.name)} (${fmtFabric(f.meters)})</option>`).join("")}</select>`):"")+
@@ -501,7 +501,7 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
   <div class="totalrow grand"><span>စုစုပေါင်း</span><span>${money(owTotal())}</span></div>`;
  }else if(ow.step===3){
   body=`<div class="totalrow grand" style="border-top:0;margin-top:0"><span>စုစုပေါင်း</span><span>${money(owTotal())}</span></div>
-  ${fld("စရံငွေ (฿) — 50% auto",`<input id="ow_deposit" type="number" inputmode="numeric" min="0" max="${owTotal()}" value="${owDeposit()}" oninput="ow.deposit=+this.value||0;document.getElementById('ow_remain').textContent=money(${owTotal()}-(+this.value||0))">`)}
+  ${fld("စရံငွေ ("+curSym()+") — 50% auto",`<input id="ow_deposit" type="number" inputmode="numeric" min="0" max="${owTotal()}" value="${owDeposit()}" oninput="ow.deposit=+this.value||0;document.getElementById('ow_remain').textContent=money(${owTotal()}-(+this.value||0))">`)}
   <div class="totalrow"><span>ကျန်ငွေ</span><b id="ow_remain">${money(owTotal()-owDeposit())}</b></div>
   <div class="field"><label>စရံ ရှင်းနည်း</label>${chipRow(["Cash","PromptPay","Bank Transfer"],ow.payMethod,"owPay")}</div>
   ${fld("ယူရက် (Delivery)",`<input type="date" value="${ow.deliveryDate}" onchange="ow.deliveryDate=this.value">`,"")}
