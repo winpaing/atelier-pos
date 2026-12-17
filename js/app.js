@@ -374,7 +374,7 @@ document.addEventListener("keydown",e=>{
 /* ===== v7: simple mobile forms (progressive disclosure) ===== */
 const lastVals=(()=>{try{return JSON.parse(localStorage.getItem("posLast")||"{}")}catch(e){return{}}})();
 function remember(k,v){lastVals[k]=v;localStorage.setItem("posLast",JSON.stringify(lastVals))}
-function chipRow(opts,val,fn){return `<div class="chiprow">${opts.map(o=>`<button type="button" class="chip ${o===val?"sel":""}" onclick="${fn}('${String(o).replace(/'/g,"\\'")}')">${esc(o)}</button>`).join("")}</div>`}
+function chipRow(opts,val,fn){const call=o=>fn.endsWith(",")?`${fn}'${String(o).replace(/'/g,"\\'")}')`:`${fn}('${String(o).replace(/'/g,"\\'")}')`;return `<div class="chiprow">${opts.map(o=>`<button type="button" class="chip ${o===val?"sel":""}" onclick="${call(o)}">${esc(o)}</button>`).join("")}</div>`}
 function moreBox(inner){return `<details class="more"><summary>နောက်ထပ်</summary><div class="morebody">${inner}</div></details>`}
 function fld(label,inner,help){return `<div class="field"><label>${label}</label>${inner}${help?`<div class="fhelp">${help}</div>`:""}<div class="ferr"></div></div>`}
 function setErr(id,msg){const el=document.getElementById(id);if(!el)return false;const f=el.closest(".field");if(f){f.classList.add("invalid");f.querySelector(".ferr").textContent=msg}el.focus();return false}

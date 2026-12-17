@@ -1166,3 +1166,9 @@ body[data-role="tailor"] .salesstrip{display:none}
  .closebtn{width:36px;height:36px}
  .closebtn svg{width:16px;height:16px}
 }
+/* v24 features */
+.bellbtn{position:relative;margin-left:auto}
+.mobilebrand .gearbtn{margin-left:8px}
+.notifbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:999px;background:#B42318;color:#fff;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px}
+.tplrow{display:flex;gap:6px;margin-bottom:8px;align-items:center}
+.tplrow input{flex:1;min-width:0}

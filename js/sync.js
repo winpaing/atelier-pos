@@ -231,7 +231,7 @@ async function sbPush(){
     name:db.settings.shopName||"Atelier Fashion Studio",address:db.settings.address||null,
     tax_id:null,vat_rate:0,
     promptpay_id:db.settings.promptpayId||null,
-    settings:{...((sbShop&&sbShop.settings)||{}),fabricUnit:fabricUnit()}}).eq("id",shop);
+    settings:{...((sbShop&&sbShop.settings)||{}),fabricUnit:fabricUnit(),measureTemplates:(db.settings&&db.settings.measureTemplates)||[],reminders:!(db.settings&&db.settings.reminders===false)}}).eq("id",shop);
   if(isOwner||isCashier)await sbUpsert("pos_customers",db.customers.map(c=>({id:custId(c.id),shop_id:shop,name:c.name,
     phone:c.phone||null,line_id:c.line||null,note:c.note||null,
     vip_level:c.vip==="VVIP"?"vvip":c.vip==="VIP"?"vip":"normal",
@@ -386,9 +386,12 @@ async function sbPull(){
   const oldProdPhotos={};db.products.forEach(p=>{if(p.photo)oldProdPhotos[sbId("product",p.id)]=p.photo});
   const oldPhotos={};db.orders.forEach(o=>o.garments.forEach(g=>{if(g.photos&&g.photos.length)oldPhotos[sbId("garment",g.id)]=g.photos}));
   const keepSettings=db.settings,keepCounters=db.counters;
-  if(sbShop&&sbShop.settings&&sbShop.settings.fabricUnit){
-    keepSettings.fabricUnit=sbShop.settings.fabricUnit;
-    localStorage.setItem("posFabricUnit",keepSettings.fabricUnit)}
+  if(sbShop&&sbShop.settings){
+    if(sbShop.settings.fabricUnit){keepSettings.fabricUnit=sbShop.settings.fabricUnit;
+      localStorage.setItem("posFabricUnit",keepSettings.fabricUnit)}
+    if(Array.isArray(sbShop.settings.measureTemplates)&&sbShop.settings.measureTemplates.length)
+      keepSettings.measureTemplates=sbShop.settings.measureTemplates;
+    if(typeof sbShop.settings.reminders==="boolean")keepSettings.reminders=sbShop.settings.reminders}
   db={
     settings:keepSettings,counters:keepCounters||{sale:2000,order:1000},
     products:products.map(p=>({id:p.id,name:p.name,sku:p.sku||"",category:p.category==="accessories"?"Accessories":"Ready-made",
