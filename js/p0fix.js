@@ -110,7 +110,8 @@ function approveRefundRequest(rid,ok){
           const p=db.products.find(x=>x.id===i.pid);
           const v=p&&p.variants.find(x=>x.size===i.size&&x.color===i.color);
           if(v)v.stock+=i.qty});
-        db.refunds.unshift({id:uid(),clientTxnId:txnId(),date:today(),type:"sale",
+        /* reuse request id: same pos_refunds row pending -> completed */
+        db.refunds.unshift({id:r.id,clientTxnId:"req-"+r.id,date:today(),type:"sale",
           refNo:s.no,amount:amt,method:r.method,reason:r.reason,condition:r.condition,
           restock:r.condition==="good",by:p0Name()})}}}
   save();render();toast(ok?"Refund အတည်ပြုပြီး":"Refund ငြင်းပြီး");

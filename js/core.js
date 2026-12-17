@@ -44,7 +44,7 @@ const PAY_MM={unpaid:"မရှင်းရသေး",deposit:"စရံရှ�
 const ROLES={owner:{name:"Owner / Designer"},tailor:{name:"Tailor"},cashier:{name:"Cashier"}};
 const MEASURE_FIELDS=[["shoulder","ပခုံး"],["bust","ရင်"],["waist","ခါး"],["hip","တင်"],["armhole","လက်မောင်း"],["sleeve","လက်အရှည်"],["wrist","လက်ကောက်ဝတ်"],["bodyLength","ကိုယ်အရှည်"],["dressLength","ဂါဝန်အရှည်"],["neck","လည်ပင်း"],["backWidth","ကျောအကျယ်"]];
 
-function emptyDb(){return{products:[],fabrics:[],customers:[],orders:[],sales:[],stockMoves:[],refunds:[],cashSessions:[],audit:[]}}
+function emptyDb(){return{products:[],fabrics:[],customers:[],orders:[],sales:[],stockMoves:[],refunds:[],refundRequests:[],cashSessions:[],audit:[]}}
 function purgeDemo(d){
  if(localStorage.getItem("posDemoPurgedV1"))return d;
  const dp=["p1","p2","p3","p4","p5"],df=["f1","f2","f3","f4"],dc=["c1","c2","c3","c4"];

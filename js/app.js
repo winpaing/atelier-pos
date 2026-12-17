@@ -6,7 +6,7 @@ function closeModal(){$("#modalroot").innerHTML=""}
 /* ===== Production upgrade layer ===== */
 const LANG_KEY="posLang";let lang=localStorage.getItem(LANG_KEY)||"my";
 const I18N={dashboard:["Dashboard","แดชบอร์ด"],pos:["အရောင်းကောင်တာ","ขายหน้าร้าน"],orders:["အပ်ထည် Orders","ออเดอร์ตัดเย็บ"],customers:["Customers","ลูกค้า"],products:["Products / Stock","สินค้า / สต็อก"],reports:["Reports","รายงาน"],settings:["Settings","ตั้งค่า"]};
-function migrate(){db.audit=db.audit||[];db.refunds=db.refunds||[];db.cashSessions=db.cashSessions||[];
+function migrate(){db.audit=db.audit||[];db.refunds=db.refunds||[];db.refundRequests=db.refundRequests||[];db.cashSessions=db.cashSessions||[];
  db.settings=db.settings||{shopName:"Atelier Fashion Studio",address:"",promptpayId:""};
  db.counters=db.counters||{sale:2000+db.sales.length,order:1000+db.orders.length};
  db.fabrics.forEach(f=>{if(f.reserved==null)f.reserved=0});

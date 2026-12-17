@@ -42,16 +42,31 @@ function staffAccount(){
    <button class="setgrow" onclick="langPicker()">
     <span class="setic">${IC.globe}</span><span class="slab">ဘာသာစကား</span>
     <span class="sval">${lang==="my"?"မြန်မာ":lang==="th"?"ไทย":"English"}</span><span class="chev">${IC.chevR}</span></button>
-   <button class="btn stafflogout" onclick="closeModal();confirmLogout()">${IC.logout}<span>ထွက်မယ်</span></button>`);
+   <button class="btn stafflogout" data-keep="1" onclick="closeModal();confirmLogout()">${IC.logout}<span>ထွက်မယ်</span></button>`);
+}
+/* Header action is rebuilt from the authenticated role on every render:
+   exactly one button — Owner gear (Settings) or staff account (logout).
+   Rebuilding (not toggling legacy buttons) kills stale inline styles,
+   cached CSS display rules and account-switch leftovers. */
+function renderHeaderAction(){
+  const brand=document.querySelector(".mobilebrand");if(!brand)return;
+  const r=myRole();
+  document.body.dataset.role=r;
+  brand.querySelectorAll(".gearbtn,.staffbtn,#headAction").forEach(b=>b.remove());
+  const b=document.createElement("button");
+  b.id="headAction";b.type="button";
+  b.className="accountbtn "+(r==="owner"?"gearbtn":"staffbtn");
+  b.setAttribute("aria-label",r==="owner"?"ဆက်တင်":"အကောင့်");
+  b.title=r==="owner"?"ဆက်တင်":"အကောင့်";
+  b.innerHTML=r==="owner"?IC.settings:IC.user;
+  b.onclick=r==="owner"?()=>go("settings"):()=>staffAccount();
+  b.style.cssText="display:inline-flex!important;order:5;margin-left:0;flex:0 0 auto";
+  brand.appendChild(b);
 }
 function applyRoleUI(){
   const r=myRole();
   document.body.dataset.role=r;
-  /* header: Owner always sees Settings gear pill; staff see Account pill only */
-  const gear=document.querySelector(".mobilebrand .gearbtn");
-  const staff=document.querySelector(".mobilebrand .staffbtn");
-  if(gear)gear.style.display=(r==="owner")?"inline-flex":"none";
-  if(staff)staff.style.display=(r==="owner")?"none":"inline-flex";
+  renderHeaderAction();
   /* nav: only this role's tabs */
   $$("#nav .navbtn").forEach(b=>{
     const m=/go\('(\w+)'\)/.exec(b.getAttribute("onclick")||"");
