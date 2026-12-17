@@ -184,7 +184,7 @@ function sbStatusText(){
 function sbRenderBox(){
   let dot=document.getElementById("syncdot");
   if(!dot){const mb=document.querySelector(".mobilebrand");if(mb){dot=document.createElement("span");dot.id="syncdot";dot.className="syncdot";mb.insertBefore(dot,mb.querySelector(".bellbtn")||mb.querySelector(".gearbtn"))}}
-  if(dot){dot.textContent=sbBusy?"☁️…":sbMeta.lastError?"⚠":sbMeta.pending?"⏳":"✅";
+  if(dot){dot.textContent="";dot.className="syncdot"+(sbBusy?" busy":sbMeta.lastError?" err":sbMeta.pending?" warn":"");
    dot.title=sbStatusText();dot.setAttribute("aria-label",sbStatusText())}
   let el=document.getElementById("sbBox");
   if(!el){el=document.createElement("div");el.id="sbBox";el.className="rolebox";
@@ -241,7 +241,7 @@ function confirmLogout(){
 async function sbSignOut(){
  if(sbMeta.pending&&!confirm("Sync မပြီးသေးတဲ့ data ရှိတယ်။ Sign out လုပ်ရင် ဒီ device က local data ရှင်းမယ် — ဆက်လုပ်မလား?"))return;
  try{await sb.auth.signOut()}catch(_){}
- sbUser=null;sbProfile=null;sbShop=null;sbInviteBlock="";sbMeta={map:{}};cart=[];
+ sbUser=null;sbProfile=null;sbShop=null;sbInviteBlock="";sbMeta={map:{}};cart=[];role="owner";document.body.dataset.role="owner";
  ["posFashionV1","posFashionV1.bak","posSyncMeta","posCachedProfile","posLast","posOrderDraftV1"].forEach(k=>localStorage.removeItem(k));
  try{indexedDB.deleteDatabase("atelier-pos")}catch(_){}
  db=emptyDb();migrate();

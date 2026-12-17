@@ -489,7 +489,7 @@ function saveMeasure2(e){e.preventDefault();const c=db.customers.find(x=>x.id===
 let ow=null;
 const GARMENT_TYPES=["ဂါဝန်","ရင်ဖုံး","ရှပ်","ထဘီ","အင်္ကျီ","အခြား"];
 orderForm=function(){ow={step:1,customerId:db.customers[0]?.id||"",newCust:false,ncName:"",ncPhone:"",q:"",
- garments:[{type:lastVals.garmentType||"ဂါဝန်",custom:"",fee:lastVals.fee||1500,fabricPrice:0,fabricSource:"shop",fabricId:db.fabrics[0]?.id||"",
+ garments:[{type:lastVals.garmentType||"ဂါဝန်",custom:"",fee:lastVals.fee||1500,fabricPrice:db.fabrics[0]?Math.round((db.fabrics[0].costPerMeter||0)*fuFactor()):0,fabricFree:false,custodyReceived:0,custodyRequired:2,custodyNote:"",fabricSource:"shop",fabricId:db.fabrics[0]?.id||"",
   spec:{neckline:"Round",sleeve:"လက်တို",collar:"မပါ",lining:"မပါ",pockets:"မပါ",closure:"ဇစ်",note:""}}],
  deliveryDate:offsetDate(7),fittingDate:offsetDate(3),deposit:null,payMethod:lastVals.payMethod||"Cash",
  tailor:lastVals.tailor||"",approved:true};
@@ -514,7 +514,7 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
   ${g.type==="အခြား"?fld("အထည် နာမည်",`<input type="text" value="${esc(g.custom)}" oninput="ow.garments[${i}].custom=this.value" placeholder="">`):""}
   ${fld("ချုပ်ခ ("+curSym()+")",`<input type="number" inputmode="numeric" min="0" value="${g.fee}" oninput="ow.garments[${i}].fee=+this.value||0;ow.deposit=null">`)}
   <div class="field"><label>ပိတ်စ</label>${chipRow(["ဆိုင်ပိတ်စ","Customer ပိတ်စ"],g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ",`owFabric(${i},`)}</div>
-  ${g.fabricSource==="shop"?`<div class="formgrid measures">${fld("ပိတ်စ ပမာဏ ("+fuLabel()+")",`<input type="number" inputmode="decimal" step="0.25" min="0" value="${Math.round(mToFu(g.fabricMeters==null?fuToM(2):g.fabricMeters)*100)/100}" onchange="ow.garments[${i}].fabricMeters=fuToM(parseFloat(this.value)||0);ow.deposit=null;renderOW()">`)}${fld("ပိတ်စဈေး ("+curSym()+"/"+fuLabel()+")",`<input type="number" inputmode="numeric" min="0" value="${g.fabricPrice||0}" onchange="ow.garments[${i}].fabricPrice=parseFloat(this.value)||0;ow.deposit=null;renderOW()">`)}</div><div class="totalrow"><span>ပိတ်စဖိုး</span><b>${money(owFabricAmt(g))}</b></div>`:""}
+  ${g.fabricSource==="shop"?`<div class="formgrid measures">${fld("ပိတ်စ ပမာဏ ("+fuLabel()+")",`<input type="number" inputmode="decimal" step="0.25" min="0" value="${Math.round(mToFu(g.fabricMeters==null?fuToM(2):g.fabricMeters)*100)/100}" onchange="ow.garments[${i}].fabricMeters=fuToM(parseFloat(this.value)||0);ow.deposit=null;renderOW()">`)}${fld("ပိတ်စဈေး ("+curSym()+"/"+fuLabel()+")",`<input type="number" inputmode="numeric" min="0" value="${g.fabricPrice||0}" onchange="ow.garments[${i}].fabricPrice=parseFloat(this.value)||0;ow.deposit=null;renderOW()">`)}</div><div class="totalrow"><span>ပိတ်စဖိုး</span><b>${money(owFabricAmt(g))}</b></div>${(+g.fabricPrice||0)<=0?`<label class="checkrow"><input type="checkbox" ${g.fabricFree?"checked":""} onchange="ow.garments[${i}].fabricFree=this.checked"> ပိတ်စ အခမဲ့ (အကြောင်းရှိမှ)</label>`:""}`:`<div class="formgrid measures">${fld("Customer ပိတ်စ လက်ခံရရှိ ("+fuLabel()+")",`<input type="number" inputmode="decimal" step="0.25" min="0" value="${g.custodyReceived||0}" onchange="ow.garments[${i}].custodyReceived=parseFloat(this.value)||0;renderOW()">`)}${fld("လိုအပ်သော ပမာဏ ("+fuLabel()+")",`<input type="number" inputmode="decimal" step="0.25" min="0" value="${g.custodyRequired||0}" onchange="ow.garments[${i}].custodyRequired=parseFloat(this.value)||0;renderOW()">`)}</div>${(+g.custodyReceived||0)<(+g.custodyRequired||0)?`<p class="ferr">⚠ ပိတ်စ မလောက်ပါ — လို ${Math.round(((+g.custodyRequired||0)-(+g.custodyReceived||0))*100)/100} ${fuLabel()} ထပ်လိုတယ်</p>`:`<p class="fhelp">ပိတ်စဖိုး မယူပါ · ဆိုင် stock မနှုတ်ပါ</p>`}${fld("ပိတ်စ မှတ်ချက်",`<input type="text" value="${esc(g.custodyNote||"")}" oninput="ow.garments[${i}].custodyNote=this.value" placeholder="အရောင် / အခြေအနေ">`)}`}
   ${moreBox((g.fabricSource==="shop"&&db.fabrics.length?fld("ပိတ်စ ရွေးပါ",`<select onchange="ow.garments[${i}].fabricId=this.value">${db.fabrics.map(f=>`<option value="${f.id}" ${g.fabricId===f.id?"selected":""}>${esc(f.name)} (${fmtFabric(f.meters)})</option>`).join("")}</select>`):"")+
    [["neckline","လည်ပင်း",["Round","V","Boat","Halter","Square","မပါ"]],
     ["sleeve","လက်",["လက်တို","လက်ရှည်","လက်ဖောင်း","လက်မပါ","လက်သုံးပုံ"]],
@@ -559,6 +559,7 @@ function owNext(){
    if(ow.ncPhone.replace(/\D/g,"").length<7)return setErr("ow_ncphone","ဖုန်း ထည့်ပါ")}
   else if(!ow.customerId)return toast("Customer ရွေးပါ / အသစ် ထည့်ပါ")}
  if(ow.step===2&&owTotal()<=0)return toast("ချုပ်ခ ထည့်ပါ");
+ if(ow.step===2&&ow.garments.some(g=>g.fabricSource==="shop"&&(+g.fabricPrice||0)<=0&&!g.fabricFree))return toast("ဆိုင်ပိတ်စ ဈေးထည့်ပါ (သို့) အခမဲ့ အမှန်ခြစ်ပါ");
  ow.step++;renderOW()}
 function owSave(){
  let cust;
@@ -573,7 +574,7 @@ function owSave(){
   createdAt:today(),snapshot:JSON.parse(JSON.stringify(cust.measurements[cust.measurements.length-1]||{})),
   garments:ow.garments.map(g=>({id:uid(),type:g.type==="အခြား"?(g.custom||"အခြား"):g.type,fee:+g.fee||0,
    spec:{...g.spec,darts:"",length:""},fabricSource:g.fabricSource,fabricId:g.fabricSource==="shop"?g.fabricId:"",
-   fabricMeters:g.fabricMeters==null?fuToM(2):g.fabricMeters,fabricCharge:owFabricAmt(g),materialCost:0,labourCost:0,photos:[]})),
+   fabricMeters:g.fabricMeters==null?fuToM(2):g.fabricMeters,fabricCharge:owFabricAmt(g),fabricPrice:g.fabricSource==="shop"?(+g.fabricPrice||0):0,custody:g.fabricSource==="customer"?{receivedM:fuToM(+g.custodyReceived||0),requiredM:fuToM(+g.custodyRequired||0),usedM:0,returnedM:0,note:g.custodyNote||""}:null,materialCost:0,labourCost:0,photos:[]})),revisions:[{at:new Date().toISOString(),by:(typeof sbProfile!=="undefined"&&sbProfile&&sbProfile.display_name)||ROLES[role].name,note:"Order ဖွင့်",oldTotal:0,newTotal:total}],
   alterations:[],qc:{stitch:false,size:false,closure:false,clean:false,iron:false},
   payments:deposit?[{id:uid(),amount:deposit,method:ow.payMethod,date:today(),note:"စရံ"}]:[]};
  db.orders.unshift(order);save();closeModal();view="orders";render();

@@ -1658,3 +1658,67 @@ body[data-role="cashier"] .gearbtn,body[data-role="tailor"] .gearbtn{display:non
 .stafflogout{width:100%;min-height:50px;margin-top:14px;gap:8px;background:#B42318;border-color:#B42318;color:#fff;align-items:center;justify-content:center}
 .stafflogout svg.duo{width:19px;height:19px}
 @media(max-width:380px){.staffbtn{padding:0 8px}.staffbtnlabel{font-size:12px}}
+
+/* ===== v59 mobile-first polish (audit 360/390/320) ===== */
+@media(max-width:820px){
+ .mobilebrand{gap:7px;margin-bottom:8px;align-items:center}
+ .mobilebrand .brandmark{width:32px;height:32px;font-size:17px;flex:0 0 auto}
+ .mobilebrand .logo{font-size:18px;line-height:1.25;white-space:nowrap}
+ .mobilebrand .tagline{font-size:7.5px;letter-spacing:.1em;white-space:nowrap;line-height:1.4}
+ .accountbtn,.gearbtn,.bellbtn{width:40px!important;height:40px!important;min-width:40px;min-height:40px;padding:0;flex:0 0 auto}
+ .accountbtn svg.duo,.gearbtn svg.duo,.bellbtn svg.duo{width:19px;height:19px}
+ body[data-role="cashier"] .staffbtn,body[data-role="tailor"] .staffbtn{width:auto!important;height:40px;min-height:40px}
+ .syncdot{width:10px;height:10px;border-radius:50%;background:#2E7D4F;flex:0 0 auto;padding:0!important;margin-left:auto;font-size:0!important;box-shadow:0 0 0 3px rgba(46,125,79,.16)}
+ .syncdot.warn{background:#D97706;box-shadow:0 0 0 3px rgba(217,119,6,.16)}
+ .syncdot.err{background:#B42318;box-shadow:0 0 0 3px rgba(180,35,24,.16)}
+ .syncdot.busy{background:#7A8B80;box-shadow:0 0 0 3px rgba(122,139,128,.18)}
+ h1,.pagehead h1,.poshead h1{font-size:19px;line-height:1.45;padding:2px 0}
+ .secthead h2,.sect>h2{font-size:16px;line-height:1.5}
+ .section h2,.modal .section h2{font-size:15px}
+ .sum{padding:9px 11px;min-height:0}
+ .sum .sv{font-size:16px;line-height:1.45}
+ .lrow,.grow{min-height:52px;padding:9px 11px}
+ .setrow,.setgrow{min-height:52px;padding-top:7px;padding-bottom:7px}
+ .setic{width:36px!important;height:36px!important;flex:0 0 auto}
+ .setic svg.duo{width:18px;height:18px}
+ .actionbtn{min-height:48px;padding:7px 11px;font-size:14px}
+ .actionbtn>svg.duo{width:18px;height:18px}
+ .seg button{min-height:40px}
+ .chip,.fchip,.catbtn{min-height:38px}
+ .tile .thumb{max-height:138px}
+ .vardetail .varphoto,.varphoto{max-height:190px}
+ .varchip{min-height:44px}
+ .closebtn{width:40px!important;height:40px!important;min-width:40px;min-height:40px;aspect-ratio:1;padding:0!important;display:inline-flex;align-items:center;justify-content:center;line-height:1;flex:0 0 auto}
+ .modal h2{padding-right:48px}
+ .modal{scroll-padding-bottom:84px}
+ .modal form{scroll-padding-bottom:84px}
+ .formactions{border-top:1px solid var(--line);box-shadow:0 -6px 14px rgba(22,59,45,.07)}
+ .formactions .btn{white-space:nowrap;font-size:14.5px}
+ .sizecell input{height:42px!important;min-height:42px!important;font-size:16px!important}
+ .stepbtn{width:42px;min-height:44px}
+ .paymethod{min-height:62px}
+ .paymethod svg.duo{width:20px;height:20px}
+ .preset{min-height:44px}
+ .loginhero .herosub{white-space:nowrap}
+ .loginlang .chip{min-height:38px}
+ input,select,textarea{font-size:16px}
+}
+@media(max-width:360px){
+ .mobilebrand .tagline{display:none}
+ .mobilebrand .logo{font-size:17px}
+ .formactions .btn{font-size:13.5px;padding-left:8px;padding-right:8px}
+ .tile .thumb{max-height:124px}
+}
+
+/* ===== v59 owner Settings gear pill (always visible for Owner) ===== */
+.gearlabel{font-size:12.5px;line-height:1.5;white-space:nowrap;font-weight:700}
+body[data-role="owner"] .mobilebrand .gearbtn,body:not([data-role]) .mobilebrand .gearbtn{display:inline-flex;order:4;margin-left:0;width:auto!important;padding:0 10px;gap:5px;align-items:center;color:var(--primary);background:var(--primary-soft);border:1.5px solid #9DBBA9;border-radius:9px}
+body[data-role="cashier"] .mobilebrand .gearbtn,body[data-role="tailor"] .mobilebrand .gearbtn{display:none!important}
+@media(max-width:380px){.gearlabel{font-size:12px}body[data-role="owner"] .mobilebrand .gearbtn{padding:0 8px}}
+@media(max-width:340px){.gearlabel{display:none}body[data-role="owner"] .mobilebrand .gearbtn{width:40px!important;padding:0;justify-content:center}}
+
+/* ===== v59 icon-first header (user 21:01: signs/icons over text) ===== */
+.mobilebrand .gearbtn,.mobilebrand .staffbtn,.mobilebrand .bellbtn{width:44px!important;height:44px!important;min-width:44px;min-height:44px;padding:0!important;justify-content:center;border-radius:11px}
+body[data-role="owner"] .mobilebrand .gearbtn{width:44px!important;color:var(--primary);background:var(--primary-soft);border:1.5px solid #9DBBA9}
+body[data-role="cashier"] .mobilebrand .staffbtn,body[data-role="tailor"] .mobilebrand .staffbtn{width:44px!important;color:var(--primary);background:var(--primary-soft);border:1.5px solid #9DBBA9}
+.mobilebrand .gearbtn svg.duo,.mobilebrand .staffbtn svg.duo,.mobilebrand .bellbtn svg.duo{width:21px;height:21px}

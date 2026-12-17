@@ -71,9 +71,9 @@ function orderDetail(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
  openModal(`<h2>${o.no} — ${esc(custName(o.customerId))}</h2>
  <p>${statusBadge(o)} ${payBadge(o)} ${isOverdue(o)?`<span class="badge red">Overdue</span>`:""}</p>
  <p style="font-size:14px;color:var(--muted)">Fitting ${fmtDate(o.fittingDate)} · ယူရက် ${fmtDate(o.deliveryDate)} · Quotation ${o.approved?"အတည်ပြုပြီး":"မပြုရသေး"}</p>
- <div class="section"><h2>အထည်များ + Design Spec</h2>${o.garments.map(g=>`<div class="garmentbox"><b>${esc(g.type)}</b> — ${money(g.fee)}<br>
+ <div class="section"><h2>အထည်များ + Design Spec</h2>${o.garments.map(g=>{g.spec=g.spec||{};return `<div class="garmentbox"><b>${esc(g.type)}</b> — ${money(g.fee)}<br>
  <small>လည်ပင်း ${esc(g.spec.neckline)} · လက် ${esc(g.spec.sleeve)} · ကော်လာ ${esc(g.spec.collar)} · အတွင်းခံ ${esc(g.spec.lining)} · အိတ်ကပ် ${esc(g.spec.pockets)} · ${esc(g.spec.closure)}<br>
- ပိတ်စ ${g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ"}${fabricCharge(g)>0?` <span class="fabriccharge">· ပိတ်စဖိုး ${money(fabricCharge(g))}</span>`:""}${g.spec.note?" · "+esc(g.spec.note):""}</small></div>`).join("")}</div>
+ ပိတ်စ ${g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ"}${fabricCharge(g)>0?` <span class="fabriccharge">· ပိတ်စဖိုး ${money(fabricCharge(g))}</span>`:""}${g.spec.note?" · "+esc(g.spec.note):""}</small></div>`}).join("")}</div>
  <div class="section"><h2>ကိုယ်တိုင်း Snapshot (လက်မ)</h2><p style="font-size:14px">${MEASURE_FIELDS.filter(([k])=>snap[k]).map(([k,t])=>`${t} ${snap[k]}"`).join(" · ")||"မရှိပါ"}</p></div>
  <div class="section"><h2>ငွေစာရင်း</h2>
  <div class="totalrow"><span>စုစုပေါင်း</span><b>${money(o.total)}</b></div>

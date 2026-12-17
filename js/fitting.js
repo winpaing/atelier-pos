@@ -75,6 +75,7 @@ function fitCompleteForm(id){const f=db.fittings.find(x=>x.id===id);if(!f)return
  ${fld("ရလဒ်",`<select name="result"><option>အဆင်ပြေ — ပြီးပြီ</option>
   <option>ပြင်ဆင်ရန် လို</option><option>နောက်တစ်ကြိမ် စမ်းရန်</option></select>`)}
  ${fld("ပြင်ဆင်ချက် (alteration မှတ်တမ်းထဲ ထည့်မယ်)",`<input type="text" name="note" placeholder="ဥပမာ — ခါး ၁ လက်မ သီ">`)}
+ ${(typeof myRole==="function"&&myRole()==="tailor")?"":fld("ပြင်ဆင်ခ ("+curSym()+")",`<input type="number" name="altFee" inputmode="numeric" min="0" value="0">`)}
  ${fld("နောက် Fitting ရက် (လိုရင်)",`<input type="date" name="nextDate">`)}
  <button class="btn gold" style="width:100%">သိမ်းမယ်</button></form>`)}
 function fitComplete(e,id){e.preventDefault();const fd=new FormData(e.target);
@@ -83,8 +84,13 @@ function fitComplete(e,id){e.preventDefault();const fd=new FormData(e.target);
  const o=db.orders.find(x=>x.id===f.orderId),note=(fd.get("note")||"").trim();
  if(o){o.alterations=o.alterations||[];
   /* append-only round, never overwrite previous rounds */
-  o.alterations.push({id:uid(),date:today(),round:o.alterations.length+1,
+  const altFee=(typeof myRole==="function"&&myRole()==="tailor")?0:Math.max(0,parseFloat(fd.get("altFee"))||0);
+  o.alterations.push({id:uid(),date:today(),round:o.alterations.length+1,fee:altFee,
    note:(note||f.result)+" (Fitting "+fmtDate(f.date)+")"});
+  if(altFee>0){const oldT=o.total;o.total+=altFee;o.revisions=o.revisions||[];
+   o.revisions.push({at:new Date().toISOString(),by:(typeof sbProfile!=="undefined"&&sbProfile&&sbProfile.display_name)||ROLES[role].name,note:"ပြင်ဆင်ခ +"+money(altFee),oldTotal:oldT,newTotal:o.total});
+   o.paymentStatus=o.paid>=o.total?"paid":o.paid>0?"deposit":"unpaid";
+   audit("ALTERATION_FEE",o.no+" "+money(altFee)+" total "+money(oldT)+"→"+money(o.total))}
   if(fd.get("result")==="ပြင်ဆင်ရန် လို")o.status="Alteration";
   else if(fd.get("result").startsWith("အဆင်ပြေ"))o.status="QC"}
  const nd=fd.get("nextDate");
@@ -230,7 +236,7 @@ printOrderSlip=function(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
   .sort((a,b)=>a.date.localeCompare(b.date))[0];
  slipModal("Order Slip "+o.no,slipHtml({no:o.no,title:"အပ်ထည် SLIP / PICKUP SLIP",
   customer:custName(o.customerId),
-  lines:o.garments.flatMap(g=>[[g.type+" · ချုပ်ခ",money(g.fee)],...(fabricCharge(g)>0?[["ပိတ်စဖိုး ("+fmtFabric(g.fabricMeters)+")",money(fabricCharge(g))]]:[])]),
+  lines:[...o.garments.flatMap(g=>[[g.type+" · ချုပ်ခ",money(g.fee)],...(fabricCharge(g)>0?[["ပိတ်စဖိုး ("+fmtFabric(g.fabricMeters)+")",money(fabricCharge(g))]]:[])]),...(o.alterations||[]).filter(a=>+a.fee>0).map(a=>["ပြင်ဆင်ခ · "+(a.note||""),money(a.fee)])],
   total:o.total,paid:o.paid,method:(o.payments&&o.payments.length)?o.payments[o.payments.length-1].method:"",
   extra:`<div class="slip-meta"><span>Fitting</span><span><b>${nextFit?fmtDate(nextFit.date)+" "+esc(nextFit.time||""):fmtDate(o.fittingDate)}</b></span></div>
    <div class="slip-meta"><span>လာယူရက်</span><span><b>${fmtDate(o.deliveryDate)}</b></span></div>`}),"order")};

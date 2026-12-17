@@ -10,7 +10,7 @@ const ROLE_VIEWS={
   tailor:["dashboard","orders","customers","settings"]
 };
 const ROLE_LABEL={owner:"Owner",cashier:"Cashier",tailor:"Tailor"};
-const myRole=()=> (window.sbProfile&&sbProfile.role)||role||"owner";
+const myRole=()=> ((typeof sbProfile!=="undefined"&&sbProfile&&sbProfile.role)||role||"owner");
 const canView=v=> (ROLE_VIEWS[myRole()]||ROLE_VIEWS.owner).includes(v);
 
 /* ---------- navigation gating ---------- */
@@ -46,6 +46,12 @@ function staffAccount(){
 }
 function applyRoleUI(){
   const r=myRole();
+  document.body.dataset.role=r;
+  /* header: Owner always sees Settings gear pill; staff see Account pill only */
+  const gear=document.querySelector(".mobilebrand .gearbtn");
+  const staff=document.querySelector(".mobilebrand .staffbtn");
+  if(gear)gear.style.display=(r==="owner")?"inline-flex":"none";
+  if(staff)staff.style.display=(r==="owner")?"none":"inline-flex";
   /* nav: only this role's tabs */
   $$("#nav .navbtn").forEach(b=>{
     const m=/go\('(\w+)'\)/.exec(b.getAttribute("onclick")||"");
