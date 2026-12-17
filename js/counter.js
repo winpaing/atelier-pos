@@ -43,17 +43,33 @@ function openCartDrawer(){
  <div class="drawerlines">${cartLinesHTML()}</div><div class="drawerfoot">${cartFootHTML(true)}</div></div>`);
  const wrap=document.querySelector(".modalwrap"),modal=document.querySelector(".modal");
  if(wrap)wrap.classList.add("sheetwrap");if(modal)modal.classList.add("sheet")}
+let varPick=null;
 function tapProduct(pid){
  const p=db.products.find(x=>x.id===pid);if(!p)return;
  const avail=p.variants.map((v,i)=>({...v,i})).filter(v=>varAvail(p,v)>0);
  if(!avail.length)return;
  if(avail.length===1)return addVariant(pid,avail[0].i);
+ varPick={pid,qtys:{}};renderVarPick()}
+function varQty(vi,d){const p=db.products.find(x=>x.id===varPick.pid),v=p.variants[vi];
+ const max=varAvail(p,v)-(cart.find(i=>i.pid===p.id&&i.size===v.size&&i.color===v.color)?.qty||0);
+ varPick.qtys[vi]=Math.max(0,Math.min(max,(varPick.qtys[vi]||0)+d));renderVarPick()}
+function renderVarPick(){const p=db.products.find(x=>x.id===varPick.pid);if(!p)return;
+ const tot=Object.values(varPick.qtys).reduce((a,b)=>a+b,0);
+ const amt=p.variants.reduce((a,v,i)=>a+(varPick.qtys[i]||0)*varPrice(p,v),0);
  openModal(`<div class="varhead"><span class="varthumb">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" onerror="this.remove()">`:IC.shirt}</span>
  <span class="varheadmain"><b>${esc(p.name)}</b><small>${esc(p.category||"")} · ${money(p.price)}</small></span></div>
- <div class="vargrid">${p.variants.map((v,i)=>`<button class="varchip ${varAvail(p,v)<=0?"out":varAvail(p,v)<=2?"low":""}" ${varAvail(p,v)<=0?"disabled":""} onclick="addVariant('${pid}',${i})" aria-label="${esc(v.size)} ${esc(v.color)}">
- <b>${esc(v.size)}</b><small>${esc(v.color)}</small><span>${varAvail(p,v)>0?"ကျန် "+varAvail(p,v):"ကုန်ပြီ"} · ${money(varPrice(p,v))}</span></button>`).join("")}</div>`);
+ <div class="varrows">${p.variants.map((v,i)=>{const av=varAvail(p,v),q=varPick.qtys[i]||0;return `<div class="varrow ${av<=0?"out":q?"sel":""}">
+  <span class="varrowmain"><b>${esc(v.size)}</b> <small>${esc(v.color)}</small><br><span class="${av<=0?"redtext":av<=2?"ambertext":""}">${av>0?"ကျန် "+av:"ကုန်ပြီ"}</span> · ${money(varPrice(p,v))}</span>
+  <span class="qtyctl big"><button ${q<=0?"disabled":""} onclick="varQty(${i},-1)" aria-label="လျှော့">${IC.minus}</button><span class="q">${q}</span>
+  <button ${av<=0||q>=av?"disabled":""} onclick="varQty(${i},1)" aria-label="တိုး">${IC.plus}</button></span></div>`}).join("")}</div>
+ <button class="btn gold paybtn" ${tot?"":"disabled"} onclick="addPicked()">ခြင်းတောင်း ထည့်မယ် · ${tot} ထည် · ${money(amt)}</button>`);
  const wrap=document.querySelector(".modalwrap"),modal=document.querySelector(".modal");
  if(wrap)wrap.classList.add("sheetwrap");if(modal)modal.classList.add("sheet")}
+function addPicked(){const p=db.products.find(x=>x.id===varPick.pid);if(!p)return;let n=0;
+ p.variants.forEach((v,i)=>{let q=varPick.qtys[i]||0;if(!q)return;
+  const ex=cart.find(x=>x.pid===p.id&&x.size===v.size&&x.color===v.color);
+  if(ex)ex.qty+=q;else cart.push({pid:p.id,name:p.name,size:v.size,color:v.color,price:varPrice(p,v),qty:q});n+=q});
+ lastAddedPid=p.id;lastAddedAt=Date.now();varPick=null;closeModal();vPOS();toast(p.name+" "+n+" ထည် ထည့်ပြီး")}
 function addVariant(pid,vi){
  const p=db.products.find(x=>x.id===pid),v=p.variants[vi];if(!v||varAvail(p,v)<=0)return;
  const ex=cart.find(i=>i.pid===pid&&i.size===v.size&&i.color===v.color);

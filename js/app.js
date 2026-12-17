@@ -401,11 +401,11 @@ function renderPF(){const el=document.getElementById("pfbody");if(!el)return;
  <div class="field"><label>အရောင်</label>
   <input type="text" placeholder="ဥပမာ အနက်" value="${esc(pf.color||"")}" oninput="pf.color=this.value"></div>
  <div class="field"><label>Size အလိုက် လက်ကျန်</label>
-  <div class="sizematrix">${PF_SIZES.map(s=>`<div class="sizecell ${pf.sizes[s]>0?"has":""}"><span>${s}</span>
-   <input type="number" inputmode="numeric" min="0" value="${pf.sizes[s]||""}" placeholder="လက်ကျန် 0"
-    oninput="pf.sizes['${s}']=+this.value||0;this.closest('.sizecell').classList.toggle('has',+this.value>0);pfTotal()" aria-label="${s} လက်ကျန်">
-   <input class="sizeprice" type="number" inputmode="numeric" min="0" value="${pf.prices[s]||""}" placeholder="ဈေး = အခြေခံ"
-    oninput="pf.prices['${s}']=+this.value||0" aria-label="${s} ဈေး"></div>`).join("")}</div>
+  <div class="sizematrix">${PF_SIZES.map(s=>`<div class="sizecell ${pf.sizes[s]>0?"has":""}"><span class="szname">${s}</span>
+   <label class="szlab">အရေအတွက်<input type="number" inputmode="numeric" min="0" value="${pf.sizes[s]||""}" placeholder="0"
+    oninput="pf.sizes['${s}']=+this.value||0;this.closest('.sizecell').classList.toggle('has',+this.value>0);pfTotal()" aria-label="${s} အရေအတွက်"></label>
+   <label class="szlab">ဈေး (${curSym()})<input class="sizeprice" type="number" inputmode="numeric" min="0" value="${pf.prices[s]||""}" placeholder="အခြေခံ"
+    oninput="pf.prices['${s}']=+this.value||0" aria-label="${s} ဈေး"></label></div>`).join("")}</div>
   <div class="sizetotal" id="pf_total"></div>
   <p class="hint">ဥပမာ S 5, XL 1။ Size ဈေး မတူရင် အောက်ကွက်မှာ ထည့်ပါ (ဥပမာ 2XL ပိုဈေးကြီး) — မထည့်ရင် အခြေခံဈေးပဲ သုံးမယ်။</p></div>
  <div class="field"><label>အရောင် အခြား (ရှိရင်)</label>
