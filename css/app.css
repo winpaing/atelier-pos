@@ -1397,3 +1397,13 @@ button.dcell{cursor:pointer}button.dcell:active{background:var(--primary-soft)}
 .pagehead{margin-bottom:10px}
 h1,.pagehead h1{line-height:1.3}
 .dcell{padding:10px 12px}
+
+/* v40 all-tabs spacing audit */
+.dashsum{margin-bottom:10px;gap:6px}
+.calmbar,.onboard{margin-bottom:10px;padding:9px 12px}
+.grouphead{margin:12px 0 6px}
+.chiprow,.filterrow{gap:6px;margin-bottom:8px}
+.modal .mbody{padding-top:10px}
+.field,.formrow{margin-bottom:10px}
+label{margin-bottom:3px}
+.stat{padding:10px}
