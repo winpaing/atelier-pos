@@ -42,12 +42,11 @@ Email/password sign-in also works alongside Google.
 
 ## App
 
-Local-first PWA: works offline/demo on one device; when staff sign in,
+Login-required PWA (Google or email via Supabase Auth). After first login, cached session works offline; signed-in staff
 core data syncs to Supabase (products, customers, measurements, orders,
 sales, payments, refunds, stock, cash sessions, audit log).
 
-Demo PINs (device lock only): Owner/Designer `1111` · Tailor `2222` ·
-Cashier `3333`. Production auth = Supabase Auth + RLS.
+Staff roles come from Supabase `pos_staff_profiles` (owner/tailor/cashier) — no PIN login.
 
 Features: actionable dashboard, fast POS (keyboard shortcuts), payment
 verification (PromptPay/bank), tax invoice, refunds/returns, cash drawer

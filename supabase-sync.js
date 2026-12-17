@@ -1,7 +1,7 @@
 /* Atelier POS — Supabase auth + sync layer.
-   Local-first: the app always works offline/demo. When a staff member is
-   signed in, core entities sync to the pos_* tables (RLS shop-scoped).
-   Publishable key is public by design; RLS is the security boundary. */
+   Login required (Google or email). Signed-in staff sync core entities
+   to the pos_* tables (RLS shop-scoped); cached session/profile allow
+   offline work after first login. Publishable key is public by design. */
 "use strict";
 const SB_URL="https://tvmfszkhdcgvqlbwptuk.supabase.co";
 const SB_KEY="sb_publishable_BSHZImCwQHKZEL8I93W05w_1HDb1IK4";
@@ -23,11 +23,11 @@ const dateOrNull=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?d:null;
 
 let sbInited=false;
 function sbInit(){ if(sbInited)return; sbInited=true;
-  if(!window.supabase){ /* CDN fallback, then demo mode */
+  if(!window.supabase){ /* CDN fallback */
     const sc=document.createElement("script");
     sc.src="https://unpkg.com/@supabase/supabase-js@2";
     sc.onload=()=>{sbInited=false;sbInit()};
-    sc.onerror=()=>sbRenderBox();
+    sc.onerror=()=>sbGate("Supabase library တင်မရပါ — internet စစ်ပြီး refresh လုပ်ပါ");
     document.head.appendChild(sc); sbRenderBox(); return}
   sb=window.supabase.createClient(SB_URL,SB_KEY);
   sb.auth.onAuthStateChange((_e,session)=>{sbUser=session?session.user:null;sbAfterAuth()});
@@ -38,22 +38,69 @@ function sbInit(){ if(sbInited)return; sbInited=true;
   save=function(){prevSave(); if(sbUser&&sbProfile&&sbMeta.initializedShopId===sbProfile.shop_id){
     sbMeta.pending=true;sbSaveMeta();clearTimeout(sbTimer);sbTimer=setTimeout(()=>sbSync(false),4000);sbRenderBox();}};
 }
+
+const GOOGLE_SVG='<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
+function sbGate(err){
+  const root=document.getElementById("loginroot"); if(!root)return;
+  if(sbUser&&sbProfile){document.body.classList.add("authed");root.innerHTML="";return}
+  document.body.classList.remove("authed");
+  if(sbUser&&!sbProfile){ /* signed in, needs shop setup */
+    root.innerHTML=`<div class="logincard"><div class="brandmark">A</div>
+     <h1>ဆိုင် Setup</h1><div class="sub">${esc(sbUser.email||"")} နဲ့ ဝင်ထားတယ်။ ဆိုင်ပိုင်ရှင် (owner) အဖြစ် ဆိုင် ဖန်တီးပါ — တစ်ကြိမ်ပဲ လုပ်ရတယ်။</div>
+     ${err?`<div class="loginerr">${esc(err)}</div>`:""}
+     <form onsubmit="return sbBootstrap(event)">
+      <div class="field"><label>ဆိုင်နာမည်</label><input name="shop" value="${esc((db.settings&&db.settings.shopName)||"Atelier Fashion Studio")}" required></div>
+      <div class="field"><label>သင့်နာမည် (Owner)</label><input name="name" value="${esc((sbUser.email||"").split("@")[0])}" required></div>
+      <button class="btn gold">ဆိုင် ဖန်တီးပြီး စမယ်</button></form>
+     <button class="btn ghost" style="margin-top:10px" onclick="sbSignOut()">Sign out</button></div>`;
+    return}
+  root.innerHTML=`<div class="logincard"><div class="brandmark">A</div>
+   <h1>Atelier POS</h1><div class="sub">Fashion Studio Management<br>ဆက်သုံးရန် sign in ဝင်ပါ</div>
+   ${err?`<div class="loginerr">${esc(err)}</div>`:""}
+   <button class="googlebtn" onclick="sbGoogleAuth()">${GOOGLE_SVG}Google နဲ့ Sign in ဝင်မယ်</button>
+   <div class="ordiv">သို့မဟုတ် Email</div>
+   <form onsubmit="return sbDoAuth(event)">
+    <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email" inputmode="email"></div>
+    <div class="field"><label>Password (အနည်းဆုံး ၆ လုံး)</label><input type="password" name="password" required minlength="6" autocomplete="current-password"></div>
+    <button class="btn gold" name="mode" value="in">Sign in</button>
+    <button class="btn ghost" style="margin-top:10px" name="mode" value="up" formnovalidate>Account အသစ် ဖွင့်မယ်</button>
+   </form>
+   <p style="font-size:12.5px;color:var(--muted);margin-top:16px;text-align:center"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a></p></div>`;
+}
+function sbAccount(){
+  if(!sbUser)return sbGate();
+  openModal(`<h2>Account</h2>
+   <p style="font-size:14.5px"><b>${esc((sbProfile&&sbProfile.display_name)||"")}</b> · ${esc(sbProfile?sbProfile.role:"")}<br>
+   <span style="color:var(--muted)">${esc(sbUser.email||"")}</span></p>
+   <p style="font-size:13.5px;color:var(--muted);margin:10px 0">${sbStatusText()}</p>
+   ${sbProfile?`<button class="btn gold" style="width:100%;margin-bottom:10px" onclick="sbSync(true);closeModal()">အခု Sync လုပ်မယ်</button>`
+     :`<button class="btn gold" style="width:100%;margin-bottom:10px" onclick="closeModal();sbGate()">ဆိုင် Setup လုပ်မယ်</button>`}
+   <button class="btn ghost" style="width:100%" onclick="closeModal();sbSignOut()">Sign out</button>`);
+}
 async function sbAfterAuth(){
   sbProfile=null;sbShop=null;
   if(sbUser&&sb){
-    const {data,error}=await sb.from("pos_staff_profiles").select("*").eq("auth_user_id",sbUser.id).eq("is_active",true).limit(1);
-    if(!error&&data&&data.length){sbProfile=data[0];
-      const sh=await sb.from("pos_shops").select("*").eq("id",sbProfile.shop_id).single();
-      if(!sh.error)sbShop=sh.data;
-      role=sbProfile.role;localStorage.setItem("posRole",role);
-      if(sbMeta.initializedShopId===sbProfile.shop_id&&sbMeta.pending)sbSync(false);
+    try{
+      const {data,error}=await sb.from("pos_staff_profiles").select("*").eq("auth_user_id",sbUser.id).eq("is_active",true).limit(1);
+      if(error)throw error;
+      if(data&&data.length){sbProfile=data[0];
+        const sh=await sb.from("pos_shops").select("*").eq("id",sbProfile.shop_id).single();
+        if(!sh.error)sbShop=sh.data;
+        localStorage.setItem("posCachedProfile",JSON.stringify({profile:sbProfile,shop:sbShop,uid:sbUser.id}));
+      }else localStorage.removeItem("posCachedProfile");
+    }catch(e){ /* offline: use cached profile for this user */
+      try{const c=JSON.parse(localStorage.getItem("posCachedProfile")||"null");
+        if(c&&c.uid===sbUser.id){sbProfile=c.profile;sbShop=c.shop}}catch(_){}
     }
+    if(sbProfile){role=sbProfile.role;
+      if(sbMeta.initializedShopId!==sbProfile.shop_id)sbSync(false);
+      else if(sbMeta.pending)sbSync(false);}
   }
-  sbRenderBox(); if(view==="settings")render(); else renderNav();
+  sbGate(); sbRenderBox(); render();
 }
 function sbStatusText(){
   if(!sb)return"Supabase library မရသေးပါ";
-  if(!sbUser)return"Demo mode (local data သာ) — cloud sync အတွက် sign in ဝင်ပါ";
+  if(!sbUser)return"Sign in မဝင်ရသေးပါ";
   if(!sbProfile)return"Sign in ဝင်ပြီး — ဆိုင် setup မပြီးသေးပါ";
   return `Cloud ချိတ်ပြီး · ${sbShop?esc(sbShop.name):""} · ${sbProfile.role}`+
     (sbMeta.lastSync?` · နောက်ဆုံး sync ${new Date(sbMeta.lastSync).toLocaleString("en-GB")}`:" · sync မလုပ်ရသေး")+
@@ -70,20 +117,7 @@ function sbRenderBox(){
      <button onclick="sbSignOut()">Sign out</button>`
     :`<button onclick="sbAuthForm()">Staff Sign in</button>`}`;
 }
-function sbAuthForm(){
-  openModal(`<h2>Staff Sign in — Cloud Sync</h2>
-  <p style="font-size:14px;color:var(--muted)">ပထမဆုံး owner account အသစ် ဖွင့်ရင် Email + password နဲ့ <b>Account ဖွင့်မယ်</b> ကို နှိပ်ပါ။ Email အတည်ပြုရန် link ပို့လာရင် အရင် နှိပ်ပြီး ပြန် sign in ဝင်ပါ။</p>
-  <button class="btn ghost" style="width:100%;padding:12px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:10px" onclick="sbGoogleAuth()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Google နဲ့ Sign in ဝင်မယ်</button>
-  <div style="display:flex;align-items:center;gap:10px;margin:4px 0 12px;color:var(--muted);font-size:12px"><span style="flex:1;border-top:1px solid var(--line,#ddd)"></span>သို့မဟုတ် Email<span style="flex:1;border-top:1px solid var(--line,#ddd)"></span></div>
-  <form onsubmit="return sbDoAuth(event)">
-   <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email"></div>
-   <div class="field"><label>Password (အနည်းဆုံး ၆ လုံး)</label><input type="password" name="password" required minlength="6" autocomplete="current-password"></div>
-   <div style="display:flex;gap:10px;margin-top:12px">
-    <button class="btn gold" style="flex:1" name="mode" value="in">Sign in</button>
-    <button class="btn ghost" style="flex:1" name="mode" value="up" formnovalidate>Account ဖွင့်မယ်</button></div>
-  </form>
-  <p style="font-size:13px;color:var(--muted);margin-top:10px">Sign in မဝင်ဘဲ ဆက်သုံးရင် Demo mode (ဒီ device ထဲက data သာ) ဖြစ်နေမယ်။</p>`);
-}
+function sbAuthForm(){sbGate()}
 async function sbGoogleAuth(){
   if(!sb)return toast("Supabase မချိတ်ရသေးပါ");
   const {error}=await sb.auth.signInWithOAuth({provider:"google",
@@ -94,10 +128,10 @@ async function sbDoAuth(e){e.preventDefault();const f=new FormData(e.target);
   const email=f.get("email").trim(),password=f.get("password"),mode=e.submitter?e.submitter.value:"in";
   const fn=mode==="up"?sb.auth.signUp({email,password}):sb.auth.signInWithPassword({email,password});
   const {data,error}=await fn;
-  if(error)return toast("မရပါ: "+error.message),false;
+  if(error)return sbGate("မရပါ: "+error.message),false;
   if(mode==="up"&&!data.session){toast("Account ဖွင့်ပြီး — email ထဲက အတည်ပြု link နှိပ်ပြီး sign in ဝင်ပါ");closeModal();return false}
   toast("Sign in ဝင်ပြီးပါပြီ");closeModal();return false}
-async function sbSignOut(){await sb.auth.signOut();sbUser=null;sbProfile=null;sbShop=null;sbRenderBox();render();toast("Sign out ပြီးပါပြီ — demo/local mode")}
+async function sbSignOut(){await sb.auth.signOut();sbUser=null;sbProfile=null;sbShop=null;localStorage.removeItem("posCachedProfile");sbGate();sbRenderBox();toast("Sign out ပြီးပါပြီ")}
 function sbBootstrapForm(){
   openModal(`<h2>ဆိုင် Setup (ပထမအကြိမ်)</h2>
   <p style="font-size:14px;color:var(--muted)">ဒီ account ကို ဆိုင်ပိုင်ရှင် (owner) အဖြစ် သတ်မှတ်ပြီး ဆိုင် ဖန်တီးမယ်။ တစ်ကြိမ်ပဲ လုပ်ရတယ်။</p>
@@ -316,12 +350,13 @@ async function sbSync(manual){
   sbBusy=true;sbRenderBox();
   try{
     if(sbMeta.initializedShopId!==sbProfile.shop_id){
-      /* first sync for this shop: cloud wins if it has data; if empty,
-         do NOT auto-upload demo seed — user presses the upload button */
+      /* first sync: cloud wins if it has data; empty cloud + empty local
+         initializes clean; real local data uploads only via button */
       const pulled=await sbPull();
-      if(pulled){sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=false;
+      const localEmpty=!db.products.length&&!db.customers.length&&!db.orders.length&&!db.sales.length;
+      if(pulled||localEmpty){sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=false;
         sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbSaveMeta();
-        toast("Cloud data ဆွဲယူပြီးပါပြီ");render()}
+        if(pulled)toast("Cloud data ဆွဲယူပြီးပါပြီ");render()}
       else if(manual)toast("Cloud အလွတ်ဖြစ်နေတယ် — Settings မှာ local data တင်ရန် button နှိပ်ပါ");
     }else{
       await sbPush(); await sbPull();
@@ -336,7 +371,7 @@ async function sbSync(manual){
 }
 async function sbUploadLocal(){
   if(!sbProfile)return toast("အရင် sign in + setup လုပ်ပါ");
-  if(!confirm("လက်ရှိ local data (demo seed ပါနိုင်တယ်) ကို cloud ဆိုင်ထဲ တင်မလား?"))return;
+  if(!confirm("လက်ရှိ local data ကို cloud ဆိုင်ထဲ တင်မလား?"))return;
   sbBusy=true;
   try{await sbPush();sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=false;
     sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbSaveMeta();
@@ -355,7 +390,7 @@ vSettings=function(){_vSettings();
    Sign in ဝင်ထားရင် product/customer/order/sale/payment/refund/stock/cash/audit တွေ cloud နဲ့ sync လုပ်မယ်။ Offline ဖြစ်ရင် queue ထဲ စောင့်ပြီး internet ပြန်ရရင် အလိုအလျောက် တင်မယ်။</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
    ${sbUser?`${sbProfile?`<button class="btn gold" onclick="sbSync(true)">အခု Sync</button>
-     <button class="btn ghost" onclick="sbUploadLocal()">Local data ကို Cloud တင်မယ် (seed)</button>`
+     <button class="btn ghost" onclick="sbUploadLocal()">Local data ကို Cloud တင်မယ်</button>`
      :`<button class="btn gold" onclick="sbBootstrapForm()">ဆိုင် Setup</button>`}
      <button class="btn ghost" onclick="sbSignOut()">Sign out (${esc(sbUser.email||"")})</button>`
     :`<button class="btn gold" onclick="sbAuthForm()">Staff Sign in / Account ဖွင့်</button>`}
