@@ -60,6 +60,22 @@ const SB_COLUMNS={
  pos_payments:"id shop_id client_txn_id order_id sale_id cash_session_id amount method status bank_ref note received_by verified_by verified_at paid_at".split(" "),
  pos_refunds:"id shop_id client_txn_id order_id sale_id payment_id amount method reason status restock requested_by approved_by approved_at processed_by processed_at note".split(" "),
  pos_audit_log:"id shop_id actor_staff_id actor_auth_user_id action table_name record_id old_values new_values reason created_at".split(" ")};
+/* UUID-validate ONLY real PK/FK columns (schema audit). Text identity
+   fields line_id/promptpay_id/tax_id/client_txn_id/sku/barcode/bank_ref
+   are NOT UUIDs — validating them quarantined every customer with a
+   LINE ID (v70 bug: "pos_customers BADFK: line_id not UUID/null"). */
+const SB_UUID_FIELDS=new Set(("id shop_id customer_id measurement_id product_id variant_id fabric_id garment_id order_id sale_id payment_id cash_session_id cashier_id staff_id tailor_id assigned_tailor_id actor_staff_id actor_auth_user_id auth_user_id record_id ref_id created_by opened_by closed_by received_by verified_by requested_by approved_by processed_by invited_by qc_checked_by voided_by uploaded_by").split(" "));
+const SB_TEXT_ID_FIELDS=new Set(["line_id","promptpay_id","tax_id","national_id","facebook_id","external_id","client_txn_id"]);
+function sbRequeueTextIdQuarantine(){
+  if(!Array.isArray(sbMeta.quarantine)||!sbMeta.quarantine.length)return;
+  const before=sbMeta.quarantine.length;
+  sbMeta.quarantine=sbMeta.quarantine.filter(q=>{
+    const code=q.error&&q.error.code,msg=String((q.error&&q.error.message)||"");
+    if(code==="BADFK"&&[...SB_TEXT_ID_FIELDS].some(f=>msg.startsWith(f+" ")))return false;
+    if(code==="BLOCKED")return false; /* dependents retry; re-quarantine if still blocked */
+    return true});
+  if(sbMeta.quarantine.length!==before)sbSaveMeta();
+}
 let sbFailed={},sbBadOrders=new Set(),sbBadSales=new Set();
 function sbCleanRow(table,row){
   const cols=SB_COLUMNS[table]; if(!cols)return{...row};
@@ -586,7 +602,7 @@ async function sbUpsert(table,rows,opts={},refs=[]){
       sbCollect(table,e,row.id);sbQuarantine(table,row,e);failed.push(row.id);continue}
     let badFk=null;
     for(const[k,v]of Object.entries(row))
-      if(/(_id)$/.test(k)&&v!=null&&k!=="client_txn_id"&&!isUuid(v))badFk=k;
+      if(SB_UUID_FIELDS.has(k)&&v!=null&&!isUuid(v))badFk=k;
     if(badFk){const e={code:"BADFK",message:badFk+" not UUID/null"};
       sbCollect(table,e,row.id);sbQuarantine(table,row,e);failed.push(row.id);continue}
     const blocked=refs.find(([pt,field])=>row[field]&&sbFailed[pt]&&sbFailed[pt].has(row[field]));
@@ -652,6 +668,7 @@ async function sbPush(){
 }
 async function sbPushInner(){
   sbPushErrors=[];sbFailed={};
+  sbRequeueTextIdQuarantine();
   sbSanitize();
   const shop=sbProfile.shop_id, staff=sbProfile.id, isTailor=sbProfile.role==="tailor", isOwner=sbProfile.role==="owner", isCashier=sbProfile.role==="cashier";
   /* RLS-scoped push: each role only writes what DB allows (see staff-invites.sql §7) */
@@ -1159,14 +1176,14 @@ function sbHealthHtml(){
   const counts={};ob.forEach(x=>counts[x.state]=(counts[x.state]||0)+1);
   const errs=(sbMeta.failed||[]).slice(0,5);
   if(!q.length&&!errs.length)return `<p style="font-size:13px;color:var(--muted)">
-    Sync Health v70 · quarantine 0 · synced ${counts.synced||0}</p>`;
+    Sync Health v71 · quarantine 0 · synced ${counts.synced||0}</p>`;
   const rows=q.slice(0,5).map(x=>`<div style="font-size:12px;word-break:break-word">
     ⚠ ${esc(x.table)} ${esc(String(x.id).slice(0,8))} · ${esc(x.error.code||"")}
     ${esc(x.error.message||"")}${x.error.details?" · "+esc(x.error.details):""}
     ${x.error.hint?" · "+esc(x.error.hint):""}
     ${x.blocked_by_parent?" · blocked_by_parent "+esc(x.blocked_by_parent):""}</div>`).join("");
   return `<details style="margin:8px 0"><summary style="color:#b91c1c;font-size:13px">
-    Sync Health v70 · quarantine ${q.length} · ${esc(JSON.stringify(counts))}</summary>
+    Sync Health v71 · quarantine ${q.length} · ${esc(JSON.stringify(counts))}</summary>
     ${rows}</details>`;
 }
 /* settings card */
