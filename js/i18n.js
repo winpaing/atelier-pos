@@ -113,16 +113,22 @@ function translateDOM(root){
   const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
   for(const n of nodes){
    const p=n.parentElement;if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest("[data-notr]"))continue;
-   if(/[\u1000-\u109f]/.test(n.nodeValue))n.nodeValue=trText(n.nodeValue);
+   if(/[\u1000-\u109f]/.test(n.nodeValue)){const v=trText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}
   }
   document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>{
    ["placeholder","aria-label","title"].forEach(a=>{
-    const v=el.getAttribute(a);if(v&&/[\u1000-\u109f]/.test(v))el.setAttribute(a,trText(v));
+    const v=el.getAttribute(a);if(v&&/[\u1000-\u109f]/.test(v)){const nv=trText(v);if(nv!==v)el.setAttribute(a,nv)}
    });
   });
  }finally{_trBusy=false}
 }
-const _mo=new MutationObserver(()=>{clearTimeout(window._trT);window._trT=setTimeout(()=>translateDOM(),30)});
+let _trQueued=false;
+const _mo=new MutationObserver(()=>{
+ if(lang==="my"||_trBusy||_trQueued)return;_trQueued=true;
+ queueMicrotask(()=>{_trQueued=false;if(lang==="my")return;
+  _mo.disconnect();try{translateDOM()}finally{
+   if(lang!=="my")_mo.observe(document.body,{childList:true,subtree:true})}});
+});
 function applyLang(){
  document.documentElement.lang=lang==="my"?"my":lang;
  const _sl=document.querySelector(".staffbtnlabel");

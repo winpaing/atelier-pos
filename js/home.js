@@ -10,11 +10,14 @@ const NAV13=[
 renderNav=function(){
  const nav=$("#nav");if(!nav)return;
  let nb=document.getElementById("neworderbtn");
- if(!nb){nb=document.createElement("button");nb.id="neworderbtn";nb.className="neworderbtn";
+ if(!nb){nb=document.createElement("button");nb.id="neworderbtn";nb.type="button";nb.className="neworderbtn";
   nb.innerHTML=IC.plus+"<span>အော်ဒါအသစ်</span>";nb.onclick=()=>orderForm();nav.before(nb)}
- nav.innerHTML=NAV13.map(([v,t,ic,cls])=>
-  `<button class="navbtn ${cls} ${view===v?"active":""}" onclick="go('${v}')" aria-label="${t}">${ic}<span class="navfull">${t}</span><span class="navshort">${t}</span></button>`).join("");
- const rb=$("#rolebox");if(rb)rb.innerHTML="";
+ if(!nav.children.length){
+  nav.innerHTML=NAV13.map(([v,t,ic,cls])=>
+   `<button type="button" data-view="${v}" class="navbtn ${cls}" onclick="go('${v}')" aria-label="${t}">${ic}<span class="navfull">${t}</span><span class="navshort">${t}</span></button>`).join("");
+  const rb=$("#rolebox");if(rb&&rb.innerHTML)rb.innerHTML="";
+ }
+ nav.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
 };
 /* status chips: new gray, cutting/sewing forest-soft, fitting amber, ready green, delivered gray, overdue red */
 function statusChip(o){

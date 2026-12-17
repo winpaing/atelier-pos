@@ -52,9 +52,11 @@ function renderHeaderAction(){
   const brand=document.querySelector(".mobilebrand");if(!brand)return;
   const r=myRole();
   document.body.dataset.role=r;
+  const existing=document.getElementById("headAction");
+  if(existing&&existing.dataset.role===r)return;
   brand.querySelectorAll(".gearbtn,.staffbtn,#headAction").forEach(b=>b.remove());
   const b=document.createElement("button");
-  b.id="headAction";b.type="button";
+  b.id="headAction";b.type="button";b.dataset.role=r;
   b.className="accountbtn "+(r==="owner"?"gearbtn":"staffbtn");
   b.setAttribute("aria-label",r==="owner"?"ဆက်တင်":"အကောင့်");
   b.title=r==="owner"?"ဆက်တင်":"အကောင့်";
@@ -70,7 +72,7 @@ function applyRoleUI(){
   /* nav: only this role's tabs */
   $$("#nav .navbtn").forEach(b=>{
     const m=/go\('(\w+)'\)/.exec(b.getAttribute("onclick")||"");
-    if(m&&(!canView(m[1])||(m[1]==="settings"&&r!=="owner")))b.remove();
+    if(m)b.style.display=(!canView(m[1])||(m[1]==="settings"&&r!=="owner"))?"none":"";
   });
   const nb=document.getElementById("neworderbtn");
   if(nb)nb.style.display=(r==="tailor")?"none":"";

@@ -129,7 +129,9 @@ function notifList(){
 function notifEnabled(){return db.settings&&db.settings.reminders!==false}
 function updateBell(){
  const n=notifEnabled()?notifList().length:0;
- document.querySelectorAll(".notifbadge").forEach(b=>{b.textContent=n;b.style.display=n?"flex":"none"})}
+ document.querySelectorAll(".notifbadge").forEach(b=>{
+  if(b.textContent!==String(n))b.textContent=n;
+  const d=n?"flex":"none";if(b.style.display!==d)b.style.display=d})}
 function ensureBell(){
  const brand=document.querySelector(".mobilebrand");
  if(brand&&!brand.querySelector(".bellbtn")){

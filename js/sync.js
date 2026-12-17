@@ -537,17 +537,19 @@ function sbSyncDetail(){
 function sbRenderBox(){
   let dot=document.getElementById("syncdot");
   if(!dot){const mb=document.querySelector(".mobilebrand");if(mb){dot=document.createElement("span");dot.id="syncdot";dot.className="syncdot";mb.insertBefore(dot,mb.querySelector(".bellbtn")||mb.querySelector(".gearbtn"))}}
-  if(dot){dot.textContent="";dot.className="syncdot"+(sbBusy?" busy":sbMeta.lastError?" err":sbMeta.pending?" warn":"");
-   dot.title=sbStatusText();dot.setAttribute("aria-label",sbStatusText())}
+  if(dot){const cls="syncdot"+(sbBusy?" busy":sbMeta.lastError?" err":sbMeta.pending?" warn":"");
+   if(dot.className!==cls)dot.className=cls;
+   const st=sbStatusText();if(dot.title!==st){dot.title=st;dot.setAttribute("aria-label",st)}}
   let el=document.getElementById("sbBox");
   if(!el){el=document.createElement("div");el.id="sbBox";el.className="rolebox";
     const rb=document.getElementById("rolebox"); if(rb)rb.after(el); else return;}
-  el.innerHTML=`<span style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#a3937d">Cloud Sync</span>
+  const _boxHtml=`<span style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#a3937d">Cloud Sync</span>
    <div style="font-size:13px;margin:4px 0">${sbStatusText()}</div>
    ${sbUser?`<div style="font-size:12px;color:#a3937d">${esc(sbUser.email||"")}</div>
      ${sbProfile?`<button onclick="sbSync(true)">Sync</button>`:`<button onclick="sbBootstrapForm()">ဆိုင် Setup</button>`}
      <button onclick="sbSignOut()">ထွက်မယ်</button>`
     :`<button onclick="sbAuthForm()">Sign in</button>`}`;
+  if(el.innerHTML!==_boxHtml)el.innerHTML=_boxHtml;
 }
 function sbAuthForm(){sbGate()}
 async function sbGoogleAuth(){
@@ -1236,11 +1238,11 @@ async function sbSync(manual){
         sbMeta.nextRetry=Date.now()+delay;sbSaveMeta();
         clearTimeout(sbTimer);sbTimer=setTimeout(()=>sbSync(false),delay);
         if(manual)toast("Sync တချို့ မရပါ: "+sbMeta.lastError);
-        render();
+        if(view!=="settings")render();
       }else{
-        await sbPull();
+        const _pulled=await sbPull();
         sbMeta.failed=[];sbMeta.pending=false;sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbMeta.failCount=0;sbMeta.nextRetry=0;sbSaveMeta();
-        if(manual)toast("Sync ပြီးပါပြီ ✓"); render();
+        if(manual)toast("Sync ပြီးပါပြီ ✓"); if(_pulled&&view!=="settings")render();
       }
     }
   }catch(err){
@@ -1272,14 +1274,14 @@ function sbHealthHtml(){
   const counts={};ob.forEach(x=>counts[x.state]=(counts[x.state]||0)+1);
   const errs=(sbMeta.failed||[]).slice(0,5);
   if(!q.length&&!errs.length)return `<p style="font-size:13px;color:var(--muted)">
-    Sync Health v72 · quarantine 0 · synced ${counts.synced||0}</p>`;
+    Sync Health v74 · quarantine 0 · synced ${counts.synced||0}</p>`;
   const rows=q.slice(0,5).map(x=>`<div style="font-size:12px;word-break:break-word">
     ⚠ ${esc(x.table)} ${esc(String(x.id).slice(0,8))} · ${esc(x.error.code||"")}
     ${esc(x.error.message||"")}${x.error.details?" · "+esc(x.error.details):""}
     ${x.error.hint?" · "+esc(x.error.hint):""}
     ${x.blocked_by_parent?" · blocked_by_parent "+esc(x.blocked_by_parent):""}</div>`).join("");
   return `<details style="margin:8px 0"><summary style="color:#b91c1c;font-size:13px">
-    Sync Health v72 · quarantine ${q.length} · ${esc(JSON.stringify(counts))}</summary>
+    Sync Health v74 · quarantine ${q.length} · ${esc(JSON.stringify(counts))}</summary>
     ${rows}</details>`;
 }
 /* settings card */

@@ -1,8 +1,8 @@
 function exportData(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.download="atelier-pos-backup-"+today()+".json";a.click();toast("Backup ထုတ်ပြီး")}
 function clearLocalData(){if(confirm("ဒီ device က local data အကုန် ရှင်းမလား? Cloud data မပျက်ပါ၊ ပြန် sync ဆွဲယူမယ်။")){localStorage.removeItem("posFashionV1");localStorage.removeItem("posSyncMeta");location.reload()}}
 /* ---------- Modal / PIN ---------- */
-function openModal(html){$("#modalroot").innerHTML=`<div class="modalwrap" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="closebtn" onclick="closeModal()">✕</button>${html}</div></div>`;enhanceTables($("#modalroot"))}
-function closeModal(){$("#modalroot").innerHTML=""}
+function openModal(html){const _mr=$("#modalroot");const _mh=`<div class="modalwrap" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="closebtn" onclick="closeModal()">✕</button>${html}</div></div>`;if(_mr.innerHTML===_mh)return;_mr.innerHTML=_mh;enhanceTables(_mr)}
+function closeModal(){const r=$("#modalroot");if(r.innerHTML)r.innerHTML=""}
 /* ===== Production upgrade layer ===== */
 const LANG_KEY="posLang";let lang=localStorage.getItem(LANG_KEY)||"my";
 const I18N={dashboard:["Dashboard","แดชบอร์ด"],pos:["အရောင်းကောင်တာ","ขายหน้าร้าน"],orders:["အပ်ထည် Orders","ออเดอร์ตัดเย็บ"],customers:["Customers","ลูกค้า"],products:["Products / Stock","สินค้า / สต็อก"],reports:["Reports","รายงาน"],settings:["Settings","ตั้งค่า"]};
@@ -617,7 +617,7 @@ const parseNum=s=>{const v=parseFloat(mmToAscii(s).replace(/,/g,""));return isNa
 const fmtThousands=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
 function isNumInput(el){return el&&el.tagName==="INPUT"&&(el.dataset.num==="1"||el.type==="number"||el.inputMode==="numeric"||el.inputMode==="decimal")}
 function convertNumInputs(root){(root||document).querySelectorAll('input[type="number"]').forEach(el=>{
- el.dataset.num="1";el.inputMode=(el.step&&el.step!=="1")?"decimal":"numeric";el.type="text";el.autocomplete="off"})}
+ if(el.dataset.num==="1")return;el.dataset.num="1";el.inputMode=(el.step&&el.step!=="1")?"decimal":"numeric";el.type="text";el.autocomplete="off"})}
 convertNumInputs(document);
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)convertNumInputs(n)})))
  .observe(document.body,{childList:true,subtree:true});

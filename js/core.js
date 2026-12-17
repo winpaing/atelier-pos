@@ -76,14 +76,46 @@ function save(){localStorage.setItem("posFashionV1",JSON.stringify(db))}
 let view="dashboard", role="owner", cart=[], payMethod="Cash", searchQ="", orderFilter="all";
 const custName=id=>(db.customers.find(c=>c.id===id)||{}).name||"-";
 const isOverdue=o=>!["Delivered","Cancelled"].includes(o.status)&&o.deliveryDate<today();
-function toast(msg){$("#toastroot").innerHTML=`<div class="toast">${esc(msg)}</div>`;setTimeout(()=>$("#toastroot").innerHTML="",2600)}
+let _toastT=null;function toast(msg){const r=$("#toastroot"),h=`<div class="toast">${esc(msg)}</div>`;if(r.innerHTML!==h)r.innerHTML=h;clearTimeout(_toastT);_toastT=setTimeout(()=>{r.innerHTML=""},2600)}
 function renderNav(){
  $("#nav").innerHTML=NAV.map(([v,t])=>`<button class="navbtn ${view===v?"active":""}" onclick="go('${v}')">${ICONS[v]}<span class="navfull">${t}</span><span class="navshort">${{dashboard:"Home",pos:"POS",orders:"Orders",customers:"Customers",products:"Stock",reports:"Reports",settings:"Settings"}[v]}</span></button>`).join("");
  $("#rolebox").innerHTML=`<span class="ownerlabel">Owner</span><br><b>${esc((window.sbProfile&&sbProfile.display_name)||"Owner")}</b>`;
 }
-function go(v){view=v;searchQ="";render()}
+let _scrollTopNext=false,_rendering=false,_renderDirty=false;
+function go(v){if(v===view&&$("#main").children.length)return;view=v;searchQ="";_scrollTopNext=true;render()}
 function enhanceTables(root){(root||document).querySelectorAll("table").forEach(t=>{const heads=[...t.querySelectorAll("tr:first-child th")].map(h=>h.textContent.trim());t.querySelectorAll("tr:not(:first-child)").forEach(tr=>[...tr.children].forEach((td,i)=>{if(heads[i])td.dataset.label=heads[i]}))})}
-function render(){renderNav();({dashboard:vDashboard,pos:vPOS,orders:vOrders,customers:vCustomers,products:vProducts,reports:vReports,settings:vSettings}[view])();enhanceTables();window.scrollTo(0,0)}
+function render(){
+ if(_rendering){_renderDirty=true;return}
+ _rendering=true;
+ try{
+  const y=window.scrollY;
+  renderNav();
+  ({dashboard:vDashboard,pos:vPOS,orders:vOrders,customers:vCustomers,products:vProducts,reports:vReports,settings:vSettings}[view])();
+  enhanceTables();
+  if(_scrollTopNext){_scrollTopNext=false;window.scrollTo(0,0)}
+  else if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y);
+ }finally{_rendering=false}
+ if(_renderDirty){_renderDirty=false;render()}
+}
+/* v74 anti-flicker: #main swaps preserve scroll + search focus, so chip/search
+   rerenders do not collapse the page or blink. Shell/nav/header live outside. */
+(function(){
+ const main=document.getElementById("main");if(!main)return;
+ const desc=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");
+ Object.defineProperty(main,"innerHTML",{
+  get(){return desc.get.call(main)},
+  set(html){
+   if(desc.get.call(main)===html)return;
+   const y=window.scrollY,ae=document.activeElement;
+   const wasSearch=ae&&main.contains(ae)&&ae.tagName==="INPUT"&&(ae.type==="search"||ae.closest(".searchrow,.possearch"));
+   const sel=wasSearch?[ae.selectionStart,ae.selectionEnd]:null;
+   desc.set.call(main,html);
+   if(!_scrollTopNext&&Math.abs(window.scrollY-y)>1)window.scrollTo(0,y);
+   if(wasSearch){const el=main.querySelector(".searchrow input,.possearch input,input[type=search]");
+    if(el&&document.activeElement!==el){el.focus({preventScroll:true});
+     try{el.setSelectionRange(sel[0],sel[1])}catch(e){}}}
+  }});
+})();
 function head(title,sub,btn=""){return `<div class="topbar"><div><h1>${title}</h1></div>${btn}</div>`}
 function statusBadge(o){const cls=o.status==="Ready"||o.status==="Delivered"?"green":o.status==="Cancelled"?"red":o.status==="On Hold"||o.status==="Rework"?"amber":"blue";return `<span class="badge ${cls}">${STATUS_MM[o.status]} · ${o.status}</span>`}
 function payBadge(o){const cls=o.paymentStatus==="paid"?"green":o.paymentStatus==="deposit"?"amber":"red";return `<span class="badge ${cls}">${PAY_MM[o.paymentStatus]}</span>`}
