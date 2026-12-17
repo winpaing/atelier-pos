@@ -1512,3 +1512,16 @@ h1,h2,h3,.pagehead h1,.modal h2{line-height:1.3}
 .staffadd .rolesel{width:100%;height:42px;min-height:42px}
 .staffadd .btn{height:42px;min-height:42px;width:100%;border-radius:10px;font-size:14.5px}
 @media(max-width:380px){.staffadd{grid-template-columns:1fr 1fr}.staffgroup .rolesel{width:96px}}
+
+/* v50 profit + pdf tables/font */
+.pdfreport,.zprint{font-family:"Noto Sans Myanmar","Noto Sans Thai",Inter,system-ui,sans-serif}
+.pdftbl{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pdftbl thead th{background:var(--primary-soft,#E5EFEA);color:var(--ink);border-bottom:2px solid var(--line);white-space:nowrap}
+.pdftbl tbody tr:nth-child(even){background:#F7F8F7}
+.pdftbl td{line-height:1.65;padding:7px 8px}
+@media print{
+ .pdftbl thead{display:table-header-group}
+ .pdftbl tr{page-break-inside:avoid}
+ .pdfreport h3{page-break-after:avoid}
+ .pdfreport,.zprint{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

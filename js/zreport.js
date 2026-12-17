@@ -29,10 +29,23 @@ function zData(from,to){
  const lowStock=stockRows.filter(r=>r.stock>0&&r.stock<=3);
  const outStock=stockRows.filter(r=>r.stock<=0);
  const stockValue=stockRows.reduce((a,r)=>a+r.value,0);
+ /* profit: RTW COGS from product cost; tailoring from delivered orders */
+ let cogs=0,costMissing=0;
+ sales.forEach(sale=>(sale.items||[]).forEach(i=>{
+  const prod=(db.products||[]).find(x=>x.id===i.productId||x.name===i.name);
+  const c=+(i.cost??(prod?prod.cost:0))||0;
+  if(!c)costMissing+=i.qty;cogs+=c*i.qty}));
+ const orderCost=delivered.reduce((a,o)=>a+(o.garments||[]).reduce((x,g)=>x+(g.materialCost||0)+(g.labourCost||0),0),0);
+ const orderRevenue=delivered.reduce((a,o)=>a+(o.total||0),0);
+ const salesProfit=salesGross-refundAmt-cogs;
+ const orderProfit=orderRevenue-orderCost;
+ const grossProfit=salesProfit+orderProfit;
+ const profitBase=(salesGross-refundAmt)+orderRevenue;
+ const margin=profitBase?Math.round(grossProfit/profitBase*1000)/10:0;
  const stockQty=stockRows.reduce((a,r)=>a+Math.max(0,r.stock),0);
  return{from,to,sales,refunds,pays,byMethod,salesGross,refundAmt,orderPay,
   net:salesGross-refundAmt+orderPay,cashNet,newOrders,delivered,
-  receivables,outstanding,topList,stockRows,lowStock,outStock,stockValue,stockQty};
+  receivables,outstanding,topList,stockRows,lowStock,outStock,stockValue,stockQty,cogs,costMissing,orderCost,orderRevenue,salesProfit,orderProfit,grossProfit,margin};
 }
 function zRowsHTML(d){
  const row=(l,v,cls="")=>`<div class="totalrow ${cls}"><span>${l}</span><span>${v}</span></div>`;
@@ -40,6 +53,13 @@ function zRowsHTML(d){
  +row("အပ်ထည် ငွေလက်ခံ (စရံ+ကျန်ငွေ)",money(d.orderPay))
  +row("ငွေပြန်အမ်း ("+d.refunds.length+" ကြိမ်)","− "+money(d.refundAmt))
  +row("စုစုပေါင်း ဝင်ငွေ (net)",money(d.net),"grand")
+ +row("အသင့်ချုပ် ကုန်ကျစရိတ် (COGS)","− "+money(d.cogs))
+ +row("အသင့်ချုပ် အမြတ်",money(d.salesProfit))
+ +row("အပ်ပြီး အော်ဒါ ဝင်ငွေ ("+d.delivered.length+" ခု)",money(d.orderRevenue))
+ +row("အပ်ထည် ကုန်ကျ (ပိတ်စ+လုပ်ခ)","− "+money(d.orderCost))
+ +row("အပ်ထည် အမြတ်",money(d.orderProfit))
+ +row("အကြမ်းဖျင်း အမြတ် စုစုပေါင်း ("+d.margin+"%)",money(d.grossProfit),"grand")
+ +(d.costMissing?row("⚠ ကုန်ကျစရိတ် မထည့်ရသေး",d.costMissing+" ထည်"):"")
  +Object.entries(d.byMethod).map(([m,v])=>row("· "+esc(m),money(v))).join("")
  +row("အော်ဒါအသစ်",d.newOrders.length+" ခု")
  +row("ရရန်ကျန်ငွေ စုစုပေါင်း",money(d.outstanding));
@@ -74,7 +94,7 @@ function doDailyClose(e){e.preventDefault();const f=new FormData(e.target);
   openingFloat:float,expected,counted,variance:counted-expected,note:f.get("note")||"",
   salesGross:d.salesGross,orderPay:d.orderPay,refundAmt:d.refundAmt,net:d.net,
   byMethod:d.byMethod,saleCount:d.sales.length,newOrders:d.newOrders.length,
-  outstanding:d.outstanding};
+  outstanding:d.outstanding,cogs:d.cogs,salesProfit:d.salesProfit,orderProfit:d.orderProfit,grossProfit:d.grossProfit,margin:d.margin};
  db.dayCloses=(db.dayCloses||[]).filter(c=>c.date!==t);
  db.dayCloses.unshift(rec);
  if(session){session.expected=expected;session.counted=counted;
@@ -104,7 +124,7 @@ function zPrint(rec,d){
  <p style="font-size:13px;color:var(--muted);line-height:1.7">ပိတ်သူ: ${esc(rec.by||"")} ·
  ${new Date(rec.closedAt).toLocaleString("en-GB")}</p></div>
  <div style="display:flex;gap:8px;margin-top:14px">
- <button class="btn ghost" style="flex:1" onclick="window.print()">Print / PDF</button>
+ <button class="btn ghost" style="flex:1" onclick="printReport()">Print / PDF</button>
  <button class="btn gold" style="flex:1" onclick="closeModal();render()">ပြီးပြီ</button></div>`);
 }
 function pdfReport(range){
@@ -112,8 +132,7 @@ function pdfReport(range){
  const days=range==="today"?1:range==="week"?7:30;
  const from=offsetDate(-(days-1)),to=today(),d=zData(from,to);
  const label=range==="today"?"ဒီနေ့":range==="week"?"၇ ရက်":"၃၀ ရက်";
- const tbl=(heads,rows)=>`<table class="pdftbl"><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr>
-  ${rows.join("")||`<tr><td colspan="${heads.length}">မရှိပါ</td></tr>`}</table>`;
+ const tbl=(heads,rows)=>`<table class="pdftbl"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")||`<tr><td colspan="${heads.length}">မရှိပါ</td></tr>`}</tbody></table>`;
  const html=`<div class="pdfreport">
  <div class="pdfhead"><div class="slip-shop">${esc(db.settings.shopName||"Atelier Fashion Studio")}</div>
  ${db.settings.address?`<div class="slip-sub">${esc(db.settings.address)}</div>`:""}
@@ -152,7 +171,7 @@ function pdfReport(range){
   `<button class="${range===v?"sel":""}" onclick="pdfReport('${v}')">${t}</button>`).join("")}</div>
  ${html}
  <div style="display:flex;gap:8px;margin-top:14px">
- <button class="btn gold" style="flex:1" onclick="window.print()">PDF သိမ်းမယ် / Print</button>
+ <button class="btn gold" style="flex:1" onclick="printReport()">PDF သိမ်းမယ် / Print</button>
  <button class="btn ghost" style="flex:1" onclick="closeModal()">ပိတ်မယ်</button></div>
  <p style="font-size:12.5px;color:var(--muted);line-height:1.7">Print နှိပ်ပြီး “Save as PDF” ရွေးပါ။</p>`);
 }
@@ -174,3 +193,5 @@ vReports=function(){_vReports48();
    <span class="gsub"><span>net ${money(c.net)} · ကွာခြားချက် ${money(c.variance)}</span></span></span>
    <span class="gamt">${money(c.counted)}</span></div>`).join("")));
 };
+
+async function printReport(){try{await document.fonts.load('700 14px "Noto Sans Myanmar"');await document.fonts.ready}catch(e){}window.print()}
