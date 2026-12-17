@@ -167,7 +167,7 @@ function orderRow(o,tag){return `<button class="lrow" onclick="orderDetail('${o.
  <span class="chev">${IC.chevR}</span></button>`}
 function sect(title,rows,cls=""){if(!rows)return"";return `<div class="sect"><h2 class="${cls}">${title}</h2><div class="lcard">${rows}</div></div>`}
 function searchRow(ph,fn){return `<div class="searchrow">${IC.search}<input placeholder="${ph}" value="${esc(searchQ)}" oninput="searchQ=this.value;${fn}();const el=document.querySelector('.searchrow input');el.focus();el.setSelectionRange(el.value.length,el.value.length)"></div>`}
-function pageHead(title,sub,btn=""){return `<div class="pagehead"><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:""}</div>${btn}</div>`}
+function pageHead(title,sub,btn=""){return `<div class="pagehead"><div><h1>${title}</h1></div>${btn}</div>`}
 
 /* ---------- Home ---------- */
 vDashboard=function(){

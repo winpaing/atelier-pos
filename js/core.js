@@ -68,7 +68,7 @@ function renderNav(){
 function go(v){view=v;searchQ="";render()}
 function enhanceTables(root){(root||document).querySelectorAll("table").forEach(t=>{const heads=[...t.querySelectorAll("tr:first-child th")].map(h=>h.textContent.trim());t.querySelectorAll("tr:not(:first-child)").forEach(tr=>[...tr.children].forEach((td,i)=>{if(heads[i])td.dataset.label=heads[i]}))})}
 function render(){renderNav();({dashboard:vDashboard,pos:vPOS,orders:vOrders,customers:vCustomers,products:vProducts,reports:vReports,settings:vSettings}[view])();enhanceTables();window.scrollTo(0,0)}
-function head(title,sub,btn=""){return `<div class="topbar"><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:""}</div>${btn}</div>`}
+function head(title,sub,btn=""){return `<div class="topbar"><div><h1>${title}</h1></div>${btn}</div>`}
 function statusBadge(o){const cls=o.status==="Ready"||o.status==="Delivered"?"green":o.status==="Cancelled"?"red":o.status==="On Hold"||o.status==="Rework"?"amber":"blue";return `<span class="badge ${cls}">${STATUS_MM[o.status]} · ${o.status}</span>`}
 function payBadge(o){const cls=o.paymentStatus==="paid"?"green":o.paymentStatus==="deposit"?"amber":"red";return `<span class="badge ${cls}">${PAY_MM[o.paymentStatus]}</span>`}
 
