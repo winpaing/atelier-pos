@@ -73,7 +73,7 @@ const TR={
 "ပိတ်စ ယူနစ်":["หน่วยผ้า","Fabric unit"],"ပိတ်စ ပမာဏ":["ปริมาณผ้า","Fabric qty"],
 "ဝန်ထမ်း":["พนักงาน","Staff"],"ဖိတ်မယ်":["เชิญ","Invite"],"ဖိတ်ထားဆဲ":["เชิญแล้ว","Invited"],
 "ဖိတ်ပြီး — ဒီ email နဲ့ sign in ဝင်ရင် ဆိုင်ထဲ ရောက်မယ်":["เชิญแล้ว — เข้าสู่ระบบด้วยอีเมลนี้","Invited — sign in with this email to join"],
-"ခွင့်မရှိပါ":["ไม่มีสิทธิ์","No permission"],"Role ပြောင်းပြီး":["เปลี่ยนบทบาทแล้ว","Role changed"],
+"အကောင့်":["บัญชี","Account"],"ထွက်မယ်":["ออกจากระบบ","Log out"],"ခွင့်မရှိပါ":["ไม่มีสิทธิ์","No permission"],"Role ပြောင်းပြီး":["เปลี่ยนบทบาทแล้ว","Role changed"],
 "ဖယ်ပြီး":["ลบแล้ว","Removed"],"ဖိတ်စာ ဖျက်ပြီး":["ยกเลิกคำเชิญแล้ว","Invite cancelled"],
 "ဒီ email က ဝန်ထမ်း ဖြစ်ပြီးသား":["อีเมลนี้เป็นพนักงานแล้ว","Already staff"],
 "Password မေ့သွားလား?":["ลืมรหัสผ่าน?","Forgot password?"],
@@ -120,6 +120,10 @@ function translateDOM(root){
 const _mo=new MutationObserver(()=>{clearTimeout(window._trT);window._trT=setTimeout(()=>translateDOM(),30)});
 function applyLang(){
  document.documentElement.lang=lang==="my"?"my":lang;
+ const _sl=document.querySelector(".staffbtnlabel");
+ if(_sl)_sl.textContent=lang==="th"?"บัญชี":lang==="en"?"Account":"အကောင့်";
+ const _sb=document.querySelector(".staffbtn");
+ if(_sb){const t=lang==="th"?"บัญชี":lang==="en"?"Account":"အကောင့်";_sb.setAttribute("aria-label",t);_sb.title=t}
  _mo.disconnect();
  if(lang!=="my"){translateDOM();_mo.observe(document.body,{childList:true,subtree:true})}
 }

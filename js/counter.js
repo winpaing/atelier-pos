@@ -425,7 +425,7 @@ vSettings=function(){const s=db.settings;
  <div class="setrow"><span class="lmain"><span class="ltitle">ဘာသာစကား</span></span>
   <button class="btn small ${lang==="my"?"gold":"ghost"}" onclick="setLang('my')">မြန်မာ</button>
   <button class="btn small ${lang==="th"?"gold":"ghost"}" onclick="setLang('th')">ไทย</button></div>
- <button class="btn ghost" style="width:100%;margin-top:12px" onclick="sbSignOut()">Sign out</button></div>
+ <button class="btn ghost" style="width:100%;margin-top:12px" onclick="sbSignOut()">ထွက်မယ်</button></div>
  <div class="setcard"><h2>Data Backup</h2>
  
  <div style="display:flex;gap:10px;flex-wrap:wrap">

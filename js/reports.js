@@ -84,7 +84,7 @@ vSettings=function(){const s=db.settings;
    row(IC.user,esc(profile),esc(email),"window.sbAccount&&sbAccount()")
   +row(IC.refresh,"Cloud Sync",esc(syncTxt.replace(/<[^>]*>/g,"")),"window.sbSync&&sbSync(true)")
   +row(IC.globe,"ဘာသာစကား",lang==="my"?"မြန်မာ":lang==="th"?"ไทย":"English","langPicker()")
-  +row(IC.logout,"Sign out","","window.sbSignOut&&sbSignOut()","danger"))}</div>
+  +row(IC.logout,"ထွက်မယ်","","window.sbSignOut&&sbSignOut()","danger"))}</div>
  <div class="setgroup"><h2>Data</h2>${glist(
    row(IC.download,"Backup Export","JSON","exportData()")
   +`<label class="setgrow" style="cursor:pointer"><span class="setic">${IC.upload}</span>

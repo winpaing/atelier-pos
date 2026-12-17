@@ -1642,3 +1642,19 @@ details.more>summary{min-height:42px;display:flex;align-items:center;
 .seg{border:1.5px solid #C7D6CC}
 .seg button{cursor:pointer;font-weight:700}
 .seg button.sel{border:1px solid #B9CDC2}
+
+/* ===== v57 staff-only account/logout (Cashier/Tailor) ===== */
+.staffbtn{display:none}
+body[data-role="cashier"] .staffbtn,body[data-role="tailor"] .staffbtn{display:inline-flex;order:5;margin-left:0;width:auto;padding:0 10px;gap:5px;align-items:center;color:var(--primary);background:var(--primary-soft);border:1.5px solid #9DBBA9;border-radius:9px;font-weight:700}
+body[data-role="cashier"] .gearbtn,body[data-role="tailor"] .gearbtn{display:none}
+.staffbtn svg.duo{width:17px;height:17px;flex:0 0 auto}
+.staffbtnlabel{font-size:12.5px;line-height:1.5;white-space:nowrap}
+.staffacct{display:flex;gap:12px;align-items:center;padding:6px 2px 14px}
+.staffavatar{width:46px;height:46px;font-size:19px;flex:0 0 auto}
+.staffacctmeta{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1.5}
+.staffacctmeta b{font-size:16px}
+.staffacctmeta span{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.rolepill{align-self:flex-start;background:var(--primary-soft);color:var(--primary);border:1px solid #9DBBA9;border-radius:999px;padding:1px 9px;font-size:12px!important;font-weight:700}
+.stafflogout{width:100%;min-height:50px;margin-top:14px;gap:8px;background:#B42318;border-color:#B42318;color:#fff;align-items:center;justify-content:center}
+.stafflogout svg.duo{width:19px;height:19px}
+@media(max-width:380px){.staffbtn{padding:0 8px}.staffbtnlabel{font-size:12px}}

@@ -66,7 +66,7 @@ function sbGate(err){
      <div class="loginerr" role="alert">${esc(sbInviteBlock)}</div>
      <p class="sub" style="margin-top:10px">ဆိုင် အသစ် မဖွင့်ပါနဲ့ — ဖိတ်ထားတဲ့ ဆိုင်ထဲ ဝင်ဖို့ ပြန်ကြိုးစားပါ။ မရသေးရင် Owner ကို ဒီ error ပြပါ။</p>
      <button class="btn gold" ${busy?"disabled aria-busy=true":""} onclick="sbRetryClaim()">${busy?"စစ်ဆေးနေတယ်…":"ပြန်ကြိုးစားမယ်"}</button>
-     <button class="btn ghost" style="margin-top:12px" ${busy?"disabled":""} onclick="sbSignOut()">Sign out</button></div></section></div>`;
+     <button class="btn ghost" style="margin-top:12px" ${busy?"disabled":""} onclick="sbSignOut()">ထွက်မယ်</button></div></section></div>`;
     return}
   if(sbUser&&!sbProfile){
     root.innerHTML=`<div class="loginshell">${hero}<section class="loginpanel"><div class="inner">
@@ -77,7 +77,7 @@ function sbGate(err){
       <div class="lfield"><label for="sb-name">သင့်နာမည်</label><input id="sb-name" name="name" value="${esc((sbUser.email||"").split("@")[0])}" required ${busy?"disabled":""}></div>
       <button class="btn gold" ${busy?"disabled aria-busy=true":""}>${busy?"စစ်ဆေးနေတယ်…":"စမယ်"}</button></form>
      <p class="sub" style="margin-top:10px">ဝန်ထမ်း ဖိတ်ထားရင် ဒီ email နဲ့ပဲ ဝင်ပါ — ဆိုင် အသစ် မဖွင့်ပါနဲ့။ မဝင်ရသေးရင် Owner ကို staff SQL run ခိုင်းပါ။</p>
-     <button class="btn ghost" style="margin-top:12px" ${busy?"disabled":""} onclick="sbSignOut()">Sign out</button></div></section></div>`;
+     <button class="btn ghost" style="margin-top:12px" ${busy?"disabled":""} onclick="sbSignOut()">ထွက်မယ်</button></div></section></div>`;
     return}
   root.innerHTML=`<div class="loginshell">${hero}<section class="loginpanel"><div class="inner">
    <h1>Sign in</h1>
@@ -101,7 +101,7 @@ function sbAccount(){
    <p style="font-size:13.5px;color:var(--muted);margin:10px 0">${sbStatusText()}</p>
    ${sbProfile?`<button class="btn gold" style="width:100%;margin-bottom:10px" onclick="sbSync(true);closeModal()">Sync</button>`
      :`<button class="btn gold" style="width:100%;margin-bottom:10px" onclick="closeModal();sbGate()">ဆိုင် Setup</button>`}
-   <button class="btn ghost" style="width:100%" onclick="closeModal();sbSignOut()">Sign out</button>`);
+   <button class="btn ghost" style="width:100%" onclick="closeModal();sbSignOut()">ထွက်မယ်</button>`);
 }
 async function sbAfterAuth(){
   /* Serialize: onAuthStateChange + getSession both fire on load. Two
@@ -193,7 +193,7 @@ function sbRenderBox(){
    <div style="font-size:13px;margin:4px 0">${sbStatusText()}</div>
    ${sbUser?`<div style="font-size:12px;color:#a3937d">${esc(sbUser.email||"")}</div>
      ${sbProfile?`<button onclick="sbSync(true)">Sync</button>`:`<button onclick="sbBootstrapForm()">ဆိုင် Setup</button>`}
-     <button onclick="sbSignOut()">Sign out</button>`
+     <button onclick="sbSignOut()">ထွက်မယ်</button>`
     :`<button onclick="sbAuthForm()">Sign in</button>`}`;
 }
 function sbAuthForm(){sbGate()}
@@ -233,6 +233,11 @@ async function sbDoAuth(e){e.preventDefault();if(sbAuthBusy)return false;
       sbGate();return false}
     toast("Sign in ဝင်ပြီး");return false;
   }catch(err){sbAuthBusy="";sbGate("မရပါ: "+(err.message||err));return false}}
+function confirmLogout(){
+ const cur=(typeof lang!=="undefined"&&lang)||"my";
+ const msg=cur==="th"?"ออกจากระบบใช่ไหม?":cur==="en"?"Log out?":"ထွက်မှာ သေချာလား?";
+ if(confirm(msg))sbSignOut();
+}
 async function sbSignOut(){
  if(sbMeta.pending&&!confirm("Sync မပြီးသေးတဲ့ data ရှိတယ်။ Sign out လုပ်ရင် ဒီ device က local data ရှင်းမယ် — ဆက်လုပ်မလား?"))return;
  try{await sb.auth.signOut()}catch(_){}
@@ -595,7 +600,7 @@ vSettings=function(){_vSettings();
    ${sbUser?`${sbProfile?`<button class="btn gold" onclick="sbSync(true)">အခု Sync</button>
      <button class="btn ghost" onclick="sbUploadLocal()">Local data ကို Cloud တင်မယ်</button>`
      :`<button class="btn gold" onclick="sbBootstrapForm()">ဆိုင် Setup</button>`}
-     <button class="btn ghost" onclick="sbSignOut()">Sign out (${esc(sbUser.email||"")})</button>`
+     <button class="btn ghost" onclick="sbSignOut()">ထွက်မယ် (${esc(sbUser.email||"")})</button>`
     :`<button class="btn gold" onclick="sbAuthForm()">Sign in / Account ဖွင့်</button>`}
    </div>`;
   grid.prepend(card);

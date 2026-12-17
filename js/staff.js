@@ -28,6 +28,22 @@ render=function(){
   _renderStaff();
   applyRoleUI();
 };
+function staffAccount(){
+  const profile=(typeof sbProfile!=="undefined"&&sbProfile&&sbProfile.display_name)||"";
+  const email=(typeof sbUser!=="undefined"&&sbUser&&sbUser.email)||"";
+  const r=myRole();
+  openModal(`<h2>အကောင့်</h2>
+   <div class="staffacct">
+    <span class="avatar staffavatar">${esc((profile||"?").trim()[0]||"?")}</span>
+    <div class="staffacctmeta"><b>${esc(profile)}</b>
+    <span>${esc(email)}</span>
+    <span class="rolepill">${ROLE_LABEL[r]||r}</span></div>
+   </div>
+   <button class="setgrow" onclick="langPicker()">
+    <span class="setic">${IC.globe}</span><span class="slab">ဘာသာစကား</span>
+    <span class="sval">${lang==="my"?"မြန်မာ":lang==="th"?"ไทย":"English"}</span><span class="chev">${IC.chevR}</span></button>
+   <button class="btn stafflogout" onclick="closeModal();confirmLogout()">${IC.logout}<span>ထွက်မယ်</span></button>`);
+}
 function applyRoleUI(){
   const r=myRole();
   /* nav: only this role's tabs */
@@ -163,7 +179,7 @@ vSettings=function(){
      <div class="setgroup"><h2>Account</h2>${glist(
        row(IC.user,esc(profile),esc(email)+" · "+ROLE_LABEL[myRole()],"window.sbAccount&&sbAccount()")
       +row(IC.globe,"ဘာသာစကား",lang==="my"?"မြန်မာ":lang==="th"?"ไทย":"English","langPicker()")
-      +row(IC.logout,"Sign out","","window.sbSignOut&&sbSignOut()","danger"))}</div>`;
+      +row(IC.logout,"ထွက်မယ်","","window.sbSignOut&&sbSignOut()","danger"))}</div>`;
     return;
   }
   _vSettingsStaff();
