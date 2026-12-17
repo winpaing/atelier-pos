@@ -94,7 +94,7 @@ function addVariant(pid,vi){
  const ex=cart.find(i=>i.pid===pid&&i.size===v.size&&i.color===v.color);
  if(ex){if(ex.qty>=varAvail(p,v))return toast("လက်ကျန် မလုံလောက်ပါ");ex.qty++}
  else cart.push({pid,name:p.name,size:v.size,color:v.color,price:varPrice(p,v),qty:1});
- lastAddedPid=pid;lastAddedAt=Date.now();closeModal();vPOS();toast(p.name+" ("+v.size+"/"+v.color+") ထည့်ပြီး");const _hlPid=pid,_hlAt=lastAddedAt;setTimeout(()=>{if(lastAddedPid!==_hlPid||lastAddedAt!==_hlAt)return;const t=document.querySelector(".tile.justadded");if(t)t.classList.remove("justadded")},1600)}
+ lastAddedPid=pid;lastAddedAt=Date.now();closeModal();vPOS();toast(p.name+" ("+v.size+"/"+v.color+") ထည့်ပြီး");const _hlPid=pid,_hlAt=lastAddedAt;setTimeout(()=>{if(lastAddedPid!==_hlPid||lastAddedAt!==_hlAt)return;lastAddedPid=null;const t=document.querySelector(".tile.justadded");if(t)t.classList.remove("justadded")},1600)}
 const _cartQty10=cartQty;
 cartQty=function(idx,d){
  const i=cart[idx];if(!i)return;
@@ -155,10 +155,11 @@ renderPaySheet=function(total){_renderPaySheet10(total);
 const _checkout10=checkout;
 checkout=function(){
  const sub=cartSubtotal(),disc=Math.min(cartDiscount,sub),before=db.sales.length;
- _checkout10();
- if(db.sales.length>before){const sale=db.sales[0];
-  if(disc>0){sale.subtotal=sub;sale.discount=disc;sale.total=sub-disc;audit("DISCOUNT",sale.no+" −"+money(disc));save();showReceipt(sale)}
-  cartDiscount=0;cartDiscountOn=false}};
+ try{_checkout10();
+  if(db.sales.length>before){const sale=db.sales[0];
+   if(disc>0){sale.subtotal=sub;sale.discount=disc;sale.total=sub-disc;audit("DISCOUNT",sale.no+" −"+money(disc));save();showReceipt(sale)}
+   cartDiscount=0;cartDiscountOn=false}}
+ finally{checkoutBusy=false}};
 
 
 /* ===== v12: simple + useful tabs (Home/Orders/Customers/Stock/Reports/Settings) ===== */

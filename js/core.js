@@ -82,13 +82,25 @@ const custName=id=>(db.customers.find(c=>c.id===id)||{}).name||"-";
 const isOverdue=o=>!["Delivered","Cancelled"].includes(o.status)&&o.deliveryDate<today();
 let _toastT=null;function toast(msg){const r=$("#toastroot"),h=`<div class="toast">${esc(msg)}</div>`;if(r.innerHTML!==h)r.innerHTML=h;clearTimeout(_toastT);_toastT=setTimeout(()=>{r.innerHTML=""},2600)}
 function renderNav(){
- $("#nav").innerHTML=NAV.map(([v,t])=>`<button class="navbtn ${view===v?"active":""}" onclick="go('${v}')">${ICONS[v]}<span class="navfull">${t}</span><span class="navshort">${{dashboard:"Home",pos:"POS",orders:"Orders",customers:"Customers",products:"Stock",reports:"Reports",settings:"Settings"}[v]}</span></button>`).join("");
- $("#rolebox").innerHTML=`<span class="ownerlabel">Owner</span><br><b>${esc((window.sbProfile&&sbProfile.display_name)||"Owner")}</b>`;
+ const navHtml=NAV.map(([v,t])=>`<button class="navbtn ${view===v?"active":""}" onclick="go('${v}')">${ICONS[v]}<span class="navfull">${t}</span><span class="navshort">${{dashboard:"Home",pos:"POS",orders:"Orders",customers:"Customers",products:"Stock",reports:"Reports",settings:"Settings"}[v]}</span></button>`).join("");
+ if($("#nav").innerHTML!==navHtml)$("#nav").innerHTML=navHtml;
+ const roleHtml=`<span class="ownerlabel">Owner</span><br><b>${esc((window.sbProfile&&sbProfile.display_name)||"Owner")}</b>`;
+ if($("#rolebox").innerHTML!==roleHtml)$("#rolebox").innerHTML=roleHtml;
 }
 let _scrollTopNext=false,_rendering=false,_renderDirty=false;
+/* Mid-tap guard: a background render (sync/search) between pointerdown
+   and click replaces the tapped node and the click is lost / screen
+   blinks. Queue renders while a pointer is down; flush after click. */
+let _ptrDown=false,_renderQueued=false;
+document.addEventListener("pointerdown",()=>{_ptrDown=true},true);
+const _ptrUp=()=>{if(!_ptrDown)return;_ptrDown=false;
+ if(_renderQueued){_renderQueued=false;setTimeout(()=>render(),0)}};
+document.addEventListener("pointerup",_ptrUp,true);
+document.addEventListener("pointercancel",_ptrUp,true);
 function go(v){if(v===view&&$("#main").children.length)return;view=v;searchQ="";_scrollTopNext=true;render()}
 function enhanceTables(root){(root||document).querySelectorAll("table").forEach(t=>{const heads=[...t.querySelectorAll("tr:first-child th")].map(h=>h.textContent.trim());t.querySelectorAll("tr:not(:first-child)").forEach(tr=>[...tr.children].forEach((td,i)=>{if(heads[i])td.dataset.label=heads[i]}))})}
 function render(){
+ if(_ptrDown){_renderQueued=true;return}
  if(_rendering){_renderDirty=true;return}
  _rendering=true;
  try{

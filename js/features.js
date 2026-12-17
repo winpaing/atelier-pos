@@ -134,11 +134,16 @@ function updateBell(){
   const d=n?"flex":"none";if(b.style.display!==d)b.style.display=d})}
 function ensureBell(){
  const brand=document.querySelector(".mobilebrand");
- if(brand&&!brand.querySelector(".bellbtn")){
-  const gear=brand.querySelector(".gearbtn");
-  const b=document.createElement("button");b.className="accountbtn bellbtn";b.setAttribute("aria-label","အသိပေးချက်");
-  b.innerHTML=`<svg class="duo" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" opacity=".20" stroke="none"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g></svg><span class="notifbadge"></span>`;
-  b.onclick=openNotifications;brand.insertBefore(b,gear)}
+ if(brand){
+  let b=brand.querySelector(".bellbtn");
+  if(!b){
+   b=document.createElement("button");b.type="button";b.className="accountbtn bellbtn";b.setAttribute("aria-label","အသိပေးချက်");
+   b.innerHTML=`<svg class="duo" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" opacity=".20" stroke="none"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g></svg><span class="notifbadge"></span>`;
+   b.onclick=openNotifications}
+  /* stable order: syncdot, bell, headAction/gear/staff */
+  const anchor=brand.querySelector("#headAction,.gearbtn,.staffbtn");
+  if(anchor&&b.nextElementSibling!==anchor)brand.insertBefore(b,anchor);
+  else if(!anchor&&brand.lastElementChild!==b)brand.appendChild(b)}
  updateBell()}
 function openNotifications(){
  const list=notifList();
@@ -168,6 +173,7 @@ function maybeBrowserNotify(force){
   {body:list.slice(0,3).map(n=>n.title).join("\n"),icon:"manifest.json"})}catch(e){}}
 const _render24=render;
 render=function(){try{_render24()}finally{ensureBell()}};
+ensureBell(); /* no 1500ms bell race: header is in DOM at script load */
 setTimeout(()=>{ensureBell();maybeBrowserNotify()},1500);
 
 /* ---- calendar / tasks ---- */

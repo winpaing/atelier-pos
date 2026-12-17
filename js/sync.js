@@ -70,7 +70,7 @@ const SB_TEXT_ID_FIELDS=new Set(["line_id","promptpay_id","tax_id","national_id"
    revalidated against the CURRENT validator on load + every push, or
    a fixed bug (v70 line_id BADFK) blocks records forever on the phone.
    Bump SB_REPAIR_VERSION whenever validation/repair rules change. */
-const SB_REPAIR_VERSION=72;
+const SB_REPAIR_VERSION=77;
 function sbBadFkField(row){
   for(const[k,v]of Object.entries(row||{}))
     if(SB_UUID_FIELDS.has(k)&&v!=null&&!isUuid(v))return k;
@@ -79,7 +79,8 @@ function sbBadFkField(row){
 const sbStaleSyncError=(table,code,msg)=>
   code==="BLOCKED"||
   (code==="BADFK"&&[...SB_TEXT_ID_FIELDS].some(f=>String(msg||"").startsWith(f+" ")))||
-  (table==="pos_payments"&&(code==="23505"||/client_txn_id/.test(String(msg||""))));
+  (table==="pos_payments"&&(code==="23505"||/client_txn_id/.test(String(msg||""))))||
+  (table==="pos_orders"&&(code==="23505"||/order_no/.test(String(msg||""))));
 function sbRevalidateQuarantine(){
   let changed=false;
   if(Array.isArray(sbMeta.quarantine)&&sbMeta.quarantine.length){
@@ -212,6 +213,7 @@ function sbStripPhotos(v){if(Array.isArray(v))return v.map(sbStripPhotos);
    missing names/ids, out-of-range numerics, invalid dates. Never deletes
    shop data; renumbers only later duplicates. */
 function sbSanitize(){
+  const _before=JSON.stringify(db);
   sbBadOrders=new Set();sbBadSales=new Set();
   ["products","fabrics","customers","orders","sales","refunds","refundRequests",
    "cashSessions","stockMoves","audit","deletedItems","fittings","tryons","reservations"]
@@ -281,6 +283,11 @@ function sbSanitize(){
   db.orders.forEach(o=>o.payments.forEach(x=>{
     if(x.clientTxnId&&seenTxn.has(x.clientTxnId))x.clientTxnId=x.clientTxnId+"-"+uid();
     if(x.clientTxnId)seenTxn.add(x.clientTxnId)}));
+  /* sanitize mutations persist immediately but do NOT bump localRev:
+     they are part of this sync, not a user edit during pull */
+  const changed=JSON.stringify(db)!==_before;
+  if(changed)try{localStorage.setItem("posFashionV1",JSON.stringify(db))}catch(e){}
+  return changed;
 }
 /* ---- custody / revisions / refund-request cloud mapping (no migration) ----
    Custody: customer_fabric_received/returned_meters columns (tailor view
@@ -368,7 +375,8 @@ function sbInit(){ if(sbInited)return; sbInited=true;
   sb.auth.onAuthStateChange((_e,session)=>{sbUser=session?session.user:null;sbAfterAuth()});
   sb.auth.getSession().then(({data})=>{sbUser=data.session?data.session.user:null;sbAfterAuth()});
   window.addEventListener("online",()=>{if(sbMeta.pending)sbSync(false)});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden&&sbMeta.pending)sbSync(false)});
+  document.addEventListener("visibilitychange",()=>{
+    if(sbMeta.pending&&(document.hidden||document.visibilityState==="visible"))sbSync(false)});
   setInterval(()=>{if(sbMeta.pending&&!sbBusy&&navigator.onLine&&Date.now()>=(sbMeta.nextRetry||0))sbSync(false)},30000);
   /* hook save(): queue a debounced push after any local change */
   const prevSave=save;
@@ -536,7 +544,11 @@ function sbSyncDetail(){
 }
 function sbRenderBox(){
   let dot=document.getElementById("syncdot");
-  if(!dot){const mb=document.querySelector(".mobilebrand");if(mb){dot=document.createElement("span");dot.id="syncdot";dot.className="syncdot";mb.insertBefore(dot,mb.querySelector(".bellbtn")||mb.querySelector(".gearbtn"))}}
+  {const mb=document.querySelector(".mobilebrand");
+   if(mb&&!dot){dot=document.createElement("span");dot.id="syncdot";dot.className="syncdot"}
+   if(mb&&dot){const anchor=mb.querySelector(".bellbtn,#headAction,.gearbtn,.staffbtn");
+     if(anchor&&dot.nextElementSibling!==anchor)mb.insertBefore(dot,anchor);
+     else if(!anchor&&mb.lastElementChild!==dot)mb.appendChild(dot)}}
   if(dot){const cls="syncdot"+(sbBusy?" busy":sbMeta.lastError?" err":sbMeta.pending?" warn":"");
    if(dot.className!==cls)dot.className=cls;
    const st=sbStatusText();if(dot.title!==st){dot.title=st;dot.setAttribute("aria-label",st)}}
@@ -883,6 +895,75 @@ async function sbPushInner(){
         if(q&&q.error&&q.error.code==="0ROWS")await sbUpsert("pos_fabrics",[fabRow(f)]);}
     }
   }
+  /* Order-number duplicate repair (like payments client_txn adopt):
+     fetch server orders first. Same id/content -> adopt synced.
+     Different order holding our order_no -> renumber local to next
+     free (old no kept in revision/audit), dependents requeue in this
+     same push because garments/payments are built after this block. */
+  if(isOwner||isCashier){
+    try{
+      const srv=await sb.from("pos_orders")
+        .select("id,order_no,client_txn_id,customer_id,total_amount,amount_paid,delivery_date,production_status")
+        .eq("shop_id",shop).limit(2000);
+      if(srv.error)sbCollect("pos_orders",srv.error);
+      else{
+        const rows=srv.data||[];
+        const byNo=new Map(rows.map(r=>[r.order_no,r]));
+        const numOf=no=>parseInt(String(no||"").replace(/^ORD-/,""))||0;
+        let mx=Math.max(db.counters.order||1000,
+          ...rows.map(r=>numOf(r.order_no)),...db.orders.map(o=>numOf(o.no)));
+        db.counters.order=mx; /* counter never resets below cloud max */
+        const used=new Set([...rows.map(r=>r.order_no),...db.orders.map(o=>o.no)]);
+        let changed=false;
+        const clearBlocked=orderId=>{
+          if(Array.isArray(sbMeta.quarantine)){
+            const before=sbMeta.quarantine.length;
+            sbMeta.quarantine=sbMeta.quarantine.filter(q=>
+              !(q.blocked_by_parent&&String(q.blocked_by_parent).includes(orderId)));
+            if(sbMeta.quarantine.length!==before)sbSaveMeta();}
+        };
+        for(const o of db.orders){
+          if(sbBadOrders.has(o.id))continue;
+          const hit=byNo.get(o.no); if(!hit)continue;
+          const myId=sbId("order",o.id);
+          if(hit.id===myId){sbClearQuarantine("pos_orders",[myId]);clearBlocked(myId);continue}
+          const sameContent=(o.clientTxnId&&hit.client_txn_id===o.clientTxnId)||
+            (hit.customer_id===custId(o.customerId)&&
+             Math.abs(num(hit.total_amount)-num(o.total))<0.01&&
+             Math.abs(num(hit.amount_paid)-num(o.paid))<0.01&&
+             (hit.delivery_date||"")===(o.deliveryDate||""));
+          if(sameContent){
+            const oldLocalId=o.id;
+            o.id=hit.id; changed=true;
+            (db.fittings||[]).forEach(f=>{if(f.orderId===oldLocalId)f.orderId=hit.id});
+            (db.refundRequests||[]).forEach(r=>{if(r.saleId===oldLocalId)r.saleId=hit.id});
+            o.revisions=Array.isArray(o.revisions)?o.revisions:[];
+            o.revisions.push({at:new Date().toISOString(),
+              by:(sbProfile&&sbProfile.display_name)||"sync",
+              note:"Cloud order "+o.no+" adopted (duplicate repair)",
+              oldTotal:o.total,newTotal:o.total});
+            sbClearQuarantine("pos_orders",[myId,hit.id]);clearBlocked(myId);clearBlocked(hit.id);
+          }else{
+            const oldNo=o.no;
+            do{mx++;o.no="ORD-"+mx}while(used.has(o.no));
+            used.add(o.no);db.counters.order=mx;changed=true;
+            (db.refunds||[]).forEach(r=>{if(r.type==="order"&&r.refNo===oldNo)r.refNo=o.no});
+            (db.refundRequests||[]).forEach(r=>{if(r.refNo===oldNo&&
+              (r.saleId===o.id||r.saleId===myId))r.refNo=o.no});
+            (db.fittings||[]).forEach(f=>{if(f.orderNo===oldNo)f.orderNo=o.no});
+            o.revisions=Array.isArray(o.revisions)?o.revisions:[];
+            o.revisions.push({at:new Date().toISOString(),
+              by:(sbProfile&&sbProfile.display_name)||"sync",
+              note:"Order no "+oldNo+" -> "+o.no+" (cloud duplicate)",
+              oldTotal:o.total,newTotal:o.total});
+            if(typeof audit==="function")audit("ORDER_RENUMBER",oldNo+" -> "+o.no);
+            sbClearQuarantine("pos_orders",[myId]);clearBlocked(myId);
+          }
+        }
+        if(changed)try{localStorage.setItem("posFashionV1",JSON.stringify(db))}catch(e){}
+      }
+    }catch(e){sbCollect("pos_orders",e)}
+  }
   if(isOwner||isCashier)await sbUpsert("pos_orders",db.orders.filter(o=>!sbBadOrders.has(o.id)).map(o=>({id:sbId("order",o.id),shop_id:shop,
     order_no:o.no,client_txn_id:o.clientTxnId||("local-"+o.id),customer_id:custId(o.customerId),
     measurement_snapshot:o.snapshot||{},production_status:SB_STATUS[o.status]||"new",
@@ -1082,8 +1163,11 @@ async function sbFetch(table){const {data,error}=await sb.from(table).select("*"
   .eq("shop_id",sbProfile.shop_id).limit(2000); if(error)throw new Error(table+": "+error.message); return data}
 async function sbFetchView(view,fallback){try{return await sbFetch(view)}
   catch(e){return sbFetch(fallback)}} /* fallback only until staff SQL is run */
-async function sbPull(){
-  const _revStart=(typeof localRev!=="undefined")?localRev:0;
+async function sbPull(expectedRev){
+  /* baseline = revision at sync start: edits during push OR pull abort
+     the overwrite; sanitize mutations don't bump localRev (see above) */
+  const _revStart=expectedRev!=null?expectedRev:
+    ((typeof localRev!=="undefined")?localRev:0);
   window.sbPullPreserved=false;
   const isTailor=sbProfile.role==="tailor", isOwner=sbProfile.role==="owner";
   /* staff read money/cost-free views; direct tables are owner-only in RLS */
@@ -1100,7 +1184,24 @@ async function sbPull(){
     ["pos_sales","pos_sale_items","pos_payments","pos_refunds","pos_cash_sessions"].map(sbFetch));
   try{moves=await sbFetch("pos_stock_moves")}catch(e){}
   if(sbProfile.role==="owner")try{audit=await sbFetch("pos_audit_log")}catch(e){}
-  const oldProdPhotos={};db.products.forEach(p=>{if(p.photo)oldProdPhotos[sbId("product",p.id)]=p.photo});
+  const oldProdPhotos={},oldProducts={},oldFabrics={},oldSales={},oldPayments={},oldMoves={},oldAuditById={};
+  db.products.forEach(p=>{oldProducts[sbId("product",p.id)]=p;
+    if(p.photo)oldProdPhotos[sbId("product",p.id)]=p.photo});
+  db.fabrics.forEach(f=>oldFabrics[sbId("fabric",f.id)]=f);
+  db.sales.forEach(x=>{oldSales[sbId("sale",x.id)]=x;if(x.clientTxnId)oldSales["txn:"+x.clientTxnId]=x});
+  db.orders.forEach(o=>(o.payments||[]).forEach(x=>oldPayments[sbId("payment",x.id)]=x));
+  db.stockMoves.forEach(m=>oldMoves[sbId("move",m.id)]=m);
+  (db.audit||[]).forEach(a=>oldAuditById[sbId("audit",a.id)]=a);
+  /* fabric reserved recomputed from active cloud orders, never 0 */
+  const reservedByFabric={};
+  garments.forEach(g=>{
+    const ord=orders.find(o=>o.id===g.order_id);
+    if(!ord||["delivered","cancelled"].includes(ord.production_status))return;
+    if(g.fabric_source==="customer"||!g.fabric_id)return;
+    const spec=g.design_spec||{},sf=spec._shopFabric||{};
+    const meters=num(g.fabric_meters)||num(sf.meters);
+    if(meters>0)reservedByFabric[g.fabric_id]=(reservedByFabric[g.fabric_id]||0)+meters;
+  });
   const oldPhotos={};db.orders.forEach(o=>o.garments.forEach(g=>{if(g.photos&&g.photos.length)oldPhotos[sbId("garment",g.id)]=g.photos}));
   /* preserve local-only custody/revisions/requests/audit (pre-v61 data or
      offline edits): merged into pulled db, then re-pushed by sbSync */
@@ -1136,11 +1237,31 @@ async function sbPull(){
       const _aud=["Men","Women","Child","Unisex"].includes(_d[0])?_d[0]:"";
       return {id:p.id,name:p.name,sku:p.sku||"",audience:_aud,
       category:(_aud&&_d[1])?_d[1]:(p.category==="accessories"?"Accessories":"Ready-made"),
-      price:num(p.base_price),cost:num(p.cost_price),archived:p.is_active===false,color:"#9d4e5a",photo:(p.photo_path&&/^(data:image\/|https:\/\/)/.test(p.photo_path))?p.photo_path:(oldProdPhotos[p.id]||""),
-      variants:Object.values(variants.filter(v=>v.product_id===p.id).reduce((m,v)=>{const k=v.size+"|"+v.color;const r={size:v.size,color:v.color,stock:num(v.stock_qty),price:v.price_override!=null?num(v.price_override):0};if(!m[k]||r.stock>m[k].stock)m[k]=r;return m},{}))}}),
+      price:num(p.base_price),cost:num(p.cost_price),archived:p.is_active===false,
+      color:(oldProducts[p.id]&&oldProducts[p.id].color)||"#9d4e5a",
+      lowStock:p.low_stock_threshold!=null?num(p.low_stock_threshold):
+        (oldProducts[p.id]&&oldProducts[p.id].lowStock),
+      photo:(p.photo_path&&/^(data:image\/|https:\/\/)/.test(p.photo_path))?p.photo_path:(oldProdPhotos[p.id]||""),
+      variants:Object.values(variants.filter(v=>v.product_id===p.id).reduce((m,v)=>{const k=v.size+"|"+v.color;
+        const r={size:v.size,color:v.color,stock:num(v.stock_qty),
+          price:v.price_override!=null?num(v.price_override):0,
+          cost:v.cost_override!=null?num(v.cost_override):undefined,
+          sku:v.sku||"",barcode:v.barcode||"",
+          lowStock:v.low_stock_threshold!=null?num(v.low_stock_threshold):undefined};
+        if(!m[k]||r.stock>m[k].stock)m[k]=r;return m},{}))}}),
     fabrics:fabrics.filter(f=>!tomb.has("fabric|"+f.id)).map(f=>({id:f.id,name:f.name,type:f.fabric_type||"",color:f.color||"",
-      meters:num(f.stock_meters),costPerMeter:num(f.cost_per_meter),archived:f.is_active===false,reserved:0})),
+      meters:num(f.stock_meters),costPerMeter:num(f.cost_per_meter),
+      pricePerMeter:f.price_per_meter!=null?num(f.price_per_meter):
+        (oldFabrics[f.id]&&oldFabrics[f.id].pricePerMeter),
+      supplier:f.supplier||(oldFabrics[f.id]&&oldFabrics[f.id].supplier)||"",
+      photo:(f.photo_path&&/^(data:image\/|https:\/\/)/.test(f.photo_path))?f.photo_path:
+        ((oldFabrics[f.id]&&oldFabrics[f.id].photo)||""),
+      lowStockMeters:f.low_stock_meters!=null?num(f.low_stock_meters):
+        (oldFabrics[f.id]&&oldFabrics[f.id].lowStockMeters),
+      sku:f.sku||(oldFabrics[f.id]&&oldFabrics[f.id].sku)||"",
+      archived:f.is_active===false,reserved:reservedByFabric[f.id]||0})),
     customers:customers.map(c=>({id:c.id,name:c.name,phone:c.phone||"",line:c.line_id||"",note:c.note||"",
+      email:c.email||"",address:c.address||"",
       vip:c.vip_level==="vip"?"VIP":c.vip_level==="vvip"?"VVIP":"",consentAt:c.pdpa_consent_at,
       measurements:measurements.filter(m=>m.customer_id===c.id)
         .sort((a,b)=>a.measured_at<b.measured_at?-1:1).map(m=>{
@@ -1172,13 +1293,28 @@ async function sbPull(){
       qc:(garments.find(g=>g.order_id===o.id)||{}).qc_checklist||{stitch:false,size:false,closure:false,clean:false,iron:false},
       payments:payments.filter(p=>p.order_id===o.id).map(p=>({id:p.id,clientTxnId:p.client_txn_id,
         amount:num(p.amount),method:SB_METHOD_REV[p.method]||"Cash",
-        date:(p.paid_at||"").slice(0,10),note:p.note||"",payRef:p.bank_ref||""}))})),
+        date:(p.paid_at||"").slice(0,10),note:p.note||"",payRef:p.bank_ref||"",
+        status:p.status||"verified",verified:p.status==="verified",
+        verifiedAt:p.verified_at||(oldPayments[p.id]&&oldPayments[p.id].verifiedAt)||null,
+        receivedBy:p.received_by||null,verifiedBy:p.verified_by||null}))})),
     sales:sales.map(s=>({id:s.id,clientTxnId:s.client_txn_id,no:s.sale_no,
       date:(s.sold_at||"").slice(0,10),at:s.sold_at,status:s.status,
       refunded:refunds.filter(r=>r.sale_id===s.id&&r.status==="completed").reduce((a,r)=>a+num(r.amount),0),
       items:items.filter(i=>i.sale_id===s.id).map(i=>({pid:i.product_id,name:i.name_snapshot,
         size:i.size_snapshot,color:i.color_snapshot,qty:i.qty,price:num(i.unit_price)})),
-      total:num(s.total_amount),subtotal:num(s.subtotal),discount:num(s.discount_amount),method:SB_METHOD_REV[s.payment_method]||"Cash",cashier:""})),
+      total:num(s.total_amount),subtotal:num(s.subtotal),discount:num(s.discount_amount),
+      method:SB_METHOD_REV[s.payment_method]||"Cash",
+      cashier:(oldSales[s.id]&&oldSales[s.id].cashier)||
+        (s.client_txn_id&&oldSales["txn:"+s.client_txn_id]&&oldSales["txn:"+s.client_txn_id].cashier)||
+        (sbProfile&&s.cashier_id===sbProfile.id?
+          (sbProfile.display_name||sbProfile.role||""):""),
+      cashierId:s.cashier_id||null,
+      buyerName:(oldSales[s.id]&&oldSales[s.id].buyerName)||
+        String(s.note||"").replace(/^Buyer: /,"").split(" TaxID:")[0]||"",
+      payRef:(payments.find(p=>p.sale_id===s.id)||{}).bank_ref||
+        (oldSales[s.id]&&oldSales[s.id].payRef)||"",
+      verified:(()=>{const p=payments.find(x=>x.sale_id===s.id);
+        return p?p.status==="verified":!!(oldSales[s.id]&&oldSales[s.id].verified)})()})),
     /* only completed rows are real refunds; pending/rejected = requests */
     refunds:refunds.filter(r=>r.status==="completed").map(r=>{const o=orders.find(x=>x.id===r.order_id),s=sales.find(x=>x.id===r.sale_id);
       const meta=sbParseRefundNote(r.note);
@@ -1202,8 +1338,8 @@ async function sbPull(){
         const p=v?products.find(x=>x.id===v.product_id):null;
         const f=fabrics.find(x=>x.id===m.fabric_id);
         return{id:m.id,item:p?`${p.name} ${v.size}/${v.color}`:f?"ပိတ်စ "+f.name:"-",
-          change:num(m.qty_change),reason:m.note||m.reason,date:(m.created_at||"").slice(0,10),by:""}}),
-    audit:audit.length?audit.map(a=>({id:a.id,at:a.created_at,by:"",action:a.action,detail:a.reason||""})):oldAudit
+          change:num(m.qty_change),reason:m.note||m.reason,date:(m.created_at||"").slice(0,10),by:(oldMoves[m.id]&&oldMoves[m.id].by)||""}}),
+    audit:audit.length?audit.map(a=>({id:a.id,at:a.created_at,by:(oldAuditById[a.id]&&oldAuditById[a.id].by)||"",action:a.action,detail:a.reason||""})):oldAudit
   };
   migrate();
   const maxNo=(arr,prefix)=>arr.reduce((mx,x)=>Math.max(mx,parseInt(String(x.no).replace(prefix,""))||0),0);
@@ -1216,18 +1352,25 @@ async function sbPull(){
   return true;
 }
 /* ---------- sync orchestration ---------- */
+function sbScheduleRetry(){
+  const wait=(sbMeta.nextRetry||0)-Date.now();
+  if(wait<=0)return;
+  clearTimeout(sbTimer);sbTimer=setTimeout(()=>sbSync(false),wait);
+}
 async function sbSync(manual){
   if(sbBusy||!sbUser||!sbProfile)return;
-  if(!manual&&Date.now()<(sbMeta.nextRetry||0))return;
+  if(!manual&&Date.now()<(sbMeta.nextRetry||0)){sbScheduleRetry();return}
   sbBusy=true;sbRenderBox();
   const _syncRev=(typeof localRev!=="undefined")?localRev:0;
   try{
     if(sbMeta.initializedShopId!==sbProfile.shop_id){
       /* first sync: cloud wins if it has data; empty cloud + empty local
          initializes clean; real local data uploads only via button */
-      const pulled=await sbPull();
+      const pulled=await sbPull(_syncRev);
       const localEmpty=!db.products.length&&!db.customers.length&&!db.orders.length&&!db.sales.length;
-      if(pulled||localEmpty){sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=!!window.sbPullPreserved;
+      if(pulled||localEmpty){sbMeta.initializedShopId=sbProfile.shop_id;
+        sbMeta.pending=!!window.sbPullPreserved||
+          (typeof localRev!=="undefined"&&localRev!==_syncRev);
         sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbSaveMeta();
         if(pulled)toast("Cloud data ဆွဲယူပြီးပါပြီ");render()}
       else if(manual)toast("Cloud အလွတ်ဖြစ်နေတယ် — Settings မှာ local data တင်ရန် button နှိပ်ပါ");
@@ -1246,7 +1389,7 @@ async function sbSync(manual){
         if(manual)toast("Sync တချို့ မရပါ: "+sbMeta.lastError);
         if(view!=="settings")render();
       }else{
-        const _pulled=await sbPull();
+        const _pulled=await sbPull(_syncRev);
         const _editedDuring=(typeof localRev!=="undefined"&&localRev!==_syncRev)||window.sbPullPreserved;
         sbMeta.failed=[];sbMeta.pending=!!_editedDuring;
         if(_editedDuring){clearTimeout(sbTimer);sbTimer=setTimeout(()=>sbSync(false),1500)}sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbMeta.failCount=0;sbMeta.nextRetry=0;sbSaveMeta();
@@ -1267,8 +1410,11 @@ async function sbUploadLocal(){
   if(!sbProfile)return toast("အရင် sign in + setup လုပ်ပါ");
   if(!confirm("လက်ရှိ local data ကို cloud ဆိုင်ထဲ တင်မလား?"))return;
   sbBusy=true;
+  const _upRev=(typeof localRev!=="undefined")?localRev:0;
   try{const errs=await sbPush();sbMeta.failed=(errs||[]).slice(0,50);
-    sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=!!(errs&&errs.length);
+    sbMeta.initializedShopId=sbProfile.shop_id;
+    sbMeta.pending=!!(errs&&errs.length)||
+      (typeof localRev!=="undefined"&&localRev!==_upRev);
     sbMeta.lastError=errs&&errs.length?errs.length+" ခု မတက်ပါ · "+errs[0].short:"";
     if(!(errs&&errs.length))sbMeta.lastSync=new Date().toISOString();
     sbSaveMeta();

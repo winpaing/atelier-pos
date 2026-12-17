@@ -6,12 +6,33 @@ function closeModal(){const r=$("#modalroot");if(r.innerHTML)r.innerHTML=""}
 /* ===== Production upgrade layer ===== */
 const LANG_KEY="posLang";let lang=localStorage.getItem(LANG_KEY)||"my";
 const I18N={dashboard:["Dashboard","แดชบอร์ด"],pos:["အရောင်းကောင်တာ","ขายหน้าร้าน"],orders:["အပ်ထည် Orders","ออเดอร์ตัดเย็บ"],customers:["Customers","ลูกค้า"],products:["Products / Stock","สินค้า / สต็อก"],reports:["Reports","รายงาน"],settings:["Settings","ตั้งค่า"]};
-function migrate(){db.audit=db.audit||[];db.refunds=db.refunds||[];db.refundRequests=db.refundRequests||[];db.cashSessions=db.cashSessions||[];
- db.settings=db.settings||{shopName:"Atelier Fashion Studio",address:"",promptpayId:""};
- db.counters=db.counters||{sale:2000+db.sales.length,order:1000+db.orders.length};
+function migrate(){
+ if(!db||typeof db!=="object")db=emptyDb();
+ const arr=k=>{db[k]=Array.isArray(db[k])?db[k].filter(x=>x&&typeof x==="object"):[]};
+ ["products","fabrics","customers","orders","sales","stockMoves","refunds",
+  "refundRequests","cashSessions","audit","deletedItems","fittings","tryons",
+  "reservations"].forEach(arr);
+ if(typeof role!=="undefined"&&!ROLES[role])role="owner";
+ db.settings=(db.settings&&typeof db.settings==="object")?db.settings:
+  {shopName:"Atelier Fashion Studio",address:"",promptpayId:""};
+ db.counters=(db.counters&&typeof db.counters==="object")?db.counters:
+  {sale:2000+db.sales.length,order:1000+db.orders.length};
+ db.customers.forEach(c=>{c.measurements=Array.isArray(c.measurements)?
+  c.measurements.filter(x=>x&&typeof x==="object"):[]});
+ db.products.forEach(p=>{p.variants=Array.isArray(p.variants)?
+  p.variants.filter(x=>x&&typeof x==="object"):[]});
  db.fabrics.forEach(f=>{if(f.reserved==null)f.reserved=0});
- db.orders.forEach(o=>{o.garments.forEach(g=>{g.photos=g.photos||[];g.materialCost=g.materialCost||0;g.labourCost=g.labourCost||0;g.fabricCharge=g.fabricCharge||0});o.payments.forEach(p=>p.clientTxnId=p.clientTxnId||uid())});
- db.sales.forEach(s=>{s.clientTxnId=s.clientTxnId||uid();s.refunded=s.refunded||0;s.status=s.status||"completed"});
+ db.orders.forEach(o=>{
+  o.garments=Array.isArray(o.garments)?o.garments.filter(x=>x&&typeof x==="object"):[];
+  o.garments.forEach(g=>{g.photos=Array.isArray(g.photos)?g.photos:[];
+   g.spec=(g.spec&&typeof g.spec==="object")?g.spec:{};
+   g.materialCost=g.materialCost||0;g.labourCost=g.labourCost||0;g.fabricCharge=g.fabricCharge||0});
+  o.payments=Array.isArray(o.payments)?o.payments.filter(x=>x&&typeof x==="object"):[];
+  o.payments.forEach(p=>p.clientTxnId=p.clientTxnId||uid());
+  o.alterations=Array.isArray(o.alterations)?o.alterations:[];
+  o.revisions=Array.isArray(o.revisions)?o.revisions:[]});
+ db.sales.forEach(s=>{s.items=Array.isArray(s.items)?s.items.filter(x=>x&&typeof x==="object"):[];
+  s.clientTxnId=s.clientTxnId||uid();s.refunded=s.refunded||0;s.status=s.status||"completed"});
 }
 migrate();
 const _save=save;
@@ -75,9 +96,11 @@ checkout=function(){
  if(checkoutBusy||!cart.length)return;
  if(payMethod!=="Cash"){const ref=(document.getElementById("payRef")||{}).value?.trim();
   if(!ref||!document.getElementById("payVerified")?.checked)return toast("Payment reference + ငွေဝင်ပြီး အမှန်ခြစ်ပါ")}
- for(const i of cart){const p=db.products.find(x=>x.id===i.pid);const v=p.variants.find(x=>x.size===i.size&&x.color===i.color);
+ for(const i of cart){const p=db.products.find(x=>x.id===i.pid);
+  const v=p&&(p.variants||[]).find(x=>x.size===i.size&&x.color===i.color);
   if(!v||v.stock<i.qty)return toast("Stock မလုံလောက်: "+i.name)}
  checkoutBusy=true;
+ try{
  const total=cart.reduce((a,i)=>a+i.price*i.qty,0);
  const no="R-"+(++db.counters.sale);
  const sale={id:uid(),clientTxnId:txnId(),no,date:today(),at:new Date().toISOString(),status:"completed",refunded:0,
@@ -87,8 +110,9 @@ checkout=function(){
   cashier:ROLES[role].name};
  cart.forEach(i=>{const p=db.products.find(x=>x.id===i.pid);const v=p.variants.find(x=>x.size===i.size&&x.color===i.color);
   v.stock-=i.qty;db.stockMoves.unshift({id:uid(),item:`${p.name} ${i.size}/${i.color}`,change:-i.qty,reason:"ရောင်းချ "+no,date:today(),by:ROLES[role].name})});
- db.sales.unshift(sale);audit("SALE",no+" "+money(total)+" "+payMethod);cart=[];save();checkoutBusy=false;
+ db.sales.unshift(sale);audit("SALE",no+" "+money(total)+" "+payMethod);cart=[];save();
  showReceipt(sale);toast("ရောင်းပြီး "+no);
+ }finally{checkoutBusy=false} /* save/receipt throw must never block Charge */
 };
 showReceipt=function(s){
  openModal(`<h2>ဘောင်ချာ ${s.no}</h2><div class="receipt">${esc(db.settings.shopName)}
@@ -616,10 +640,23 @@ const mmToAscii=s=>String(s??"").replace(/[၀-၉]/g,c=>MM_DIGITS.indexOf(c));
 const parseNum=s=>{const v=parseFloat(mmToAscii(s).replace(/,/g,""));return isNaN(v)?0:v};
 const fmtThousands=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
 function isNumInput(el){return el&&el.tagName==="INPUT"&&(el.dataset.num==="1"||el.type==="number"||el.inputMode==="numeric"||el.inputMode==="decimal")}
-function convertNumInputs(root){(root||document).querySelectorAll('input[type="number"]').forEach(el=>{
- if(el.dataset.num==="1")return;el.dataset.num="1";el.inputMode=(el.step&&el.step!=="1")?"decimal":"numeric";el.type="text";el.autocomplete="off"})}
+function convertNumInputs(root){
+ const list=root&&root.tagName==="INPUT"&&root.type==="number"?[root]:
+  (root||document).querySelectorAll?[...(root||document).querySelectorAll('input[type="number"]')]:[];
+ list.forEach(el=>{if(el.dataset.num==="1")return;
+  const mode=(el.step&&el.step!=="1")?"decimal":"numeric";
+  el.dataset.num="1";if(el.inputMode!==mode)el.inputMode=mode;
+  el.type="text";if(el.autocomplete!=="off")el.autocomplete="off"})}
 convertNumInputs(document);
-new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)convertNumInputs(n)})))
+const _numQueue=new Set();let _numQueued=false;
+new MutationObserver(ms=>{
+ for(const m of ms)for(const n of m.addedNodes){
+  if(n.nodeType!==1)continue;
+  if(n.tagName==="INPUT"&&n.type==="number")_numQueue.add(n);
+  else if(n.querySelector&&n.querySelector('input[type="number"]'))_numQueue.add(n);}
+ if(!_numQueue.size||_numQueued)return;_numQueued=true;
+ queueMicrotask(()=>{_numQueued=false;const roots=[..._numQueue];_numQueue.clear();
+  roots.forEach(r=>{if(r.isConnected)convertNumInputs(r)})})})
  .observe(document.body,{childList:true,subtree:true});
 document.addEventListener("input",e=>{const el=e.target;if(!isNumInput(el))return;
  const clean=mmToAscii(el.value).replace(/,/g,"").replace(/[^0-9.]/g,"").replace(/(\..*)\./g,"$1");
@@ -793,10 +830,10 @@ function updChange(total){const cg=document.getElementById("cashGiven"),out=docu
 function confirmPay(){if(payBusy||checkoutBusy)return;
  const btn=document.getElementById("payConfirm");
  payBusy=true;if(btn){btn.disabled=true;btn.textContent="လုပ်နေတယ်…"}
- const before=db.sales.length;checkout();
- payBusy=false;
- if(db.sales.length===before&&btn&&document.body.contains(btn)){
-  btn.disabled=false;btn.textContent="အတည်ပြု · "+money(cart.reduce((a,i)=>a+i.price*i.qty,0))}}
+ const before=db.sales.length;
+ try{checkout()}finally{payBusy=false;checkoutBusy=false;
+  if(db.sales.length===before&&btn&&document.body.contains(btn)){
+   btn.disabled=false;btn.textContent="အတည်ပြု · "+money(cart.reduce((a,i)=>a+i.price*i.qty,0))}}}
 
 
 /* ===== v10 professional POS counter ===== */

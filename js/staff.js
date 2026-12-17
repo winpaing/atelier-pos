@@ -53,7 +53,10 @@ function renderHeaderAction(){
   const r=myRole();
   document.body.dataset.role=r;
   const existing=document.getElementById("headAction");
-  if(existing&&existing.dataset.role===r)return;
+  if(existing&&existing.dataset.role===r){
+    if(brand.lastElementChild!==existing)brand.appendChild(existing);
+    if(typeof ensureBell==="function")ensureBell();
+    return}
   brand.querySelectorAll(".gearbtn,.staffbtn,#headAction").forEach(b=>b.remove());
   const b=document.createElement("button");
   b.id="headAction";b.type="button";b.dataset.role=r;
@@ -64,6 +67,7 @@ function renderHeaderAction(){
   b.onclick=r==="owner"?()=>go("settings"):()=>staffAccount();
   b.style.cssText="display:inline-flex!important;order:5;margin-left:0;flex:0 0 44px;width:44px;height:44px;overflow:hidden;align-items:center;justify-content:center";
   brand.appendChild(b);
+  if(typeof ensureBell==="function")ensureBell();
 }
 function applyRoleUI(){
   const r=myRole();

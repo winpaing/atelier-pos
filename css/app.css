@@ -1831,3 +1831,12 @@ input::placeholder,textarea::placeholder{font-family:var(--font);line-height:1.6
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{transition:none!important;animation:none!important}
 }
+
+/* v77: touch devices wider than 820px must not keep sticky hover transforms */
+@media(hover:none),(pointer:coarse){
+ .btn:hover,.product:hover,.ocard:hover,.googlebtn:hover,.tile:hover{
+  transform:none!important;box-shadow:none!important}
+}
+.mobilebrand .syncdot{order:2}
+.mobilebrand .bellbtn{order:4;margin-left:0;flex:0 0 auto}
+.mobilebrand #headAction{order:5}
