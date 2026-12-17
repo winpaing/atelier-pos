@@ -935,6 +935,19 @@ svg.duo{flex-shrink:0}
 .cthumb svg.duo{width:22px;height:22px;color:var(--primary)}
 .qtyctl button svg.duo,.cremove svg.duo,.posclear svg.duo,.step48 button svg.duo{width:20px;height:20px}
 .sidebar .navbtn{color:rgba(255,255,255,.72)} .sidebar .navbtn.active{color:#fff}
+
+/* ===== v17 Counter Spec v2 (forest tokens, duotone icons) ===== */
+:root{--primary:#163B2D;--primary-hover:#20513D;--primary-soft:#E3EFE6;--bg:#FAF8F3;--ink:#24231F;--muted:#6E6A61;--line:#E4DFD5;--surface2:#F0F6F1}
+.tile .thumb{aspect-ratio:4/3;background:#F0F6F1}
+.tile .thumb img{width:100%;height:100%;object-fit:cover}
+@media(max-width:640px){.posgrid{grid-template-columns:repeat(2,1fr);gap:12px}}
+.cartbar{padding:8px!important;gap:8px}
+.cbleft{flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;text-align:left;min-height:56px;padding:4px 8px}
+.cbleft svg.duo{width:24px;height:24px}
+.cbcharge{min-height:56px;padding:0 22px;border:0;border-radius:10px;background:#fff;color:#163B2D;font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px}
+.cbcharge svg.duo{width:20px;height:20px}
+.cats .chip{min-height:44px}
+.cats .chip.sel{background:#E3EFE6;color:#163B2D;border-color:#163B2D}
 </style>
 </head>
 <body>
@@ -2148,9 +2161,9 @@ vPOS=function(){
    <div class="cartfoot">${cartFootHTML(false)}</div>
   </aside>
  </div>
- ${cart.length?`<button class="cartbar" onclick="openCartDrawer()">${IC.bag}
-  <span class="cbmain"><span class="cbcount">${count} ထည်</span><br><span class="cbtotal">${money(cartTotal())}</span></span>
-  <span class="cbgo">ခြင်းတောင်း ကြည့်မည် ${IC.chevR}</span></button>`:""}`;
+ ${cart.length?`<div class="cartbar"><button class="cbleft" onclick="openCartDrawer()" aria-label="ခြင်းတောင်း">${IC.bag}
+  <span class="cbmain"><span class="cbcount">${count} ထည်</span><br><span class="cbtotal">${money(cartTotal())}</span></span></button>
+  <button class="cbcharge" onclick="openPaySheet()">${IC.wallet} ငွေရှင်းမယ်</button></div>`:""}`;
  const s=document.querySelector(".possearch input");
  if(s&&document.activeElement!==s&&!searchQ&&window.innerWidth>820)s.focus()};
 /* payment sheet + checkout honour discount */
