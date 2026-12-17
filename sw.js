@@ -1,4 +1,4 @@
-const C="atelier-pos-v18";
+const C="atelier-pos-v19";
 const ASSETS=["./","./index.html","./css/app.css","./js/icons.js","./js/core.js","./js/orders-helpers.js","./js/app.js","./js/counter.js","./js/home.js","./js/orders.js","./js/customers.js","./js/stock.js","./js/reports.js","./js/sync.js","./manifest.json","./supabase-js.min.js"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>clients.claim())));
