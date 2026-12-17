@@ -78,6 +78,12 @@ const TR={
 "ပြန်ကြိုးစားမယ်":["ลองอีกครั้ง","Try again"],"စမယ်":["เริ่ม","Start"],
 "Email အရင် မှန်အောင် ထည့်ပါ":["กรอกอีเมลให้ถูกต้องก่อน","Enter a valid email first"],
 "Password အနည်းဆုံး ၈ လုံး ထားပါ":["รหัสผ่านอย่างน้อย 8 ตัว","Password must be at least 8 characters"],
+"ဒီနေ့ အော်ဒါ":["ออเดอร์วันนี้","Orders today"],"နောက်ဆုံး အော်ဒါ":["ออเดอร์ล่าสุด","Recent orders"],
+"အားလုံး ကြည့်":["ดูทั้งหมด","View all"],"မနက်ဖြန် ယူ":["รับพรุ่งนี้","Due tomorrow"],
+"မနက်ဖြန် Fitting":["ลองพรุ่งนี้","Fitting tomorrow"],"ဒီနေ့ Fitting":["ลองวันนี้","Fitting today"],
+"ဒီနေ့ လုပ်စရာ မရှိပါ":["วันนี้ไม่มีงานค้าง","Nothing due today"],"ဆိုင် စတင်ရန်":["เริ่มต้นร้าน","Get started"],
+"+ ပစ္စည်း":["+ สินค้า","+ Product"],"+ ဖောက်သည်":["+ ลูกค้า","+ Customer"],"+ အော်ဒါ":["+ ออเดอร์","+ Order"],
+
 };
 const TRKEYS=Object.keys(TR).sort((a,b)=>b.length-a.length);
 function trText(s){

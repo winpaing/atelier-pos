@@ -38,48 +38,78 @@ function orderRow13(o,acts){
   ${acts?`<span class="rowacts">${phone}${ready}</span>`:`<span class="chev">${IC.chevR}</span>`}</div>`;
 }
 const glist=rows=>rows?`<div class="glist">${rows}</div>`:"";
-function sect13(title,rows,cls=""){if(!rows)return"";
- return `<div class="sect"><h2 class="${cls}">${title}</h2>${glist(rows)}</div>`}
+function sect13(title,rows,cls="",link=""){if(!rows)return"";
+ return `<div class="sect"><div class="secthead"><h2 class="${cls}">${title}</h2>${link}</div>${glist(rows)}</div>`}
+const sectLink=onclick=>`<button class="sectlink" onclick="${onclick}">အားလုံး ကြည့် ${IC.chevR}</button>`;
 const bkkDateLabel=()=>new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Bangkok",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
 
 /* ---------- Home ---------- */
 vDashboard=function(){
- const t=today(),active=activeOrders();
- const overdue=active.filter(isOverdue).sort((a,b)=>(a.deliveryDate||"").localeCompare(b.deliveryDate||""));
- const fittings=active.filter(o=>o.fittingDate===t&&!isOverdue(o));
- const dueToday=active.filter(o=>o.deliveryDate===t&&!isOverdue(o)&&o.fittingDate!==t);
+ const t=today(),tm=offsetDate(1),active=activeOrders();
+ const role=(typeof myRole==="function")?myRole():"owner";
+ const byDue=(a,b)=>(a.deliveryDate||"").localeCompare(b.deliveryDate||"");
+ const overdue=active.filter(isOverdue).sort(byDue);
+ const fittings=active.filter(o=>o.fittingDate===t&&!isOverdue(o)).sort(byDue);
+ const fitTmr=active.filter(o=>o.fittingDate===tm&&!isOverdue(o)).sort(byDue);
+ const dueToday=active.filter(o=>o.deliveryDate===t&&!isOverdue(o)).sort(byDue);
+ const dueTmr=active.filter(o=>o.deliveryDate===tm&&!isOverdue(o)).sort(byDue);
+ const balDue=active.filter(o=>balOf(o)>0).sort(byDue);
+ const balTotal=balDue.reduce((a,o)=>a+balOf(o),0);
  const lowP=db.products.flatMap(p=>p.variants.map((v,i)=>({p,v,i}))).filter(x=>x.v.stock<=2);
  const lowF=db.fabrics.filter(f=>f.meters-(f.reserved||0)<3);
  const salesNet=db.sales.filter(s=>s.date===t).reduce((a,s)=>a+s.total-(s.refunded||0),0);
- const orderValue=db.orders.filter(o=>o.createdAt===t&&o.status!=="Cancelled").reduce((a,o)=>a+o.total,0);
+ const newOrders=db.orders.filter(o=>o.createdAt===t&&o.status!=="Cancelled");
+ const orderValue=newOrders.reduce((a,o)=>a+o.total,0);
  const received=salesNet+db.orders.flatMap(o=>o.payments).filter(p=>p.date===t).reduce((a,p)=>a+p.amount,0)
   -db.refunds.filter(r=>r.date===t&&r.type==="order").reduce((a,r)=>a+r.amount,0);
+ const recent=[...db.orders].filter(o=>o.status!=="Cancelled")
+  .sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))||String(b.no).localeCompare(String(a.no))).slice(0,5);
  const isEmpty=!db.products.length&&!db.customers.length&&!db.orders.length;
- const nothing=!overdue.length&&!fittings.length&&!dueToday.length&&!lowP.length&&!lowF.length;
+ const nothing=!overdue.length&&!fittings.length&&!fitTmr.length&&!dueToday.length&&!dueTmr.length&&!balDue.length&&!lowP.length&&!lowF.length;
+ const cap=(list,n=5)=>list.slice(0,n);
+ const cell=(label,val,onclick,cls="")=>onclick
+  ?`<button class="dcell ${cls}" onclick="${onclick}"><span class="dlab">${label}</span><span class="dval">${val}</span></button>`
+  :`<div class="dcell ${cls}"><span class="dlab">${label}</span><span class="dval">${val}</span></div>`;
+ const summary=role==="tailor"
+  ?cell("လုပ်ဆောင်ဆဲ",active.length,"go('orders')")
+   +cell("ရက်ကျော်",overdue.length,"go('orders')",overdue.length?"warn":"")
+   +cell("ဒီနေ့ Fitting",fittings.length,"go('orders')")
+   +cell("ဒီနေ့ ယူ",dueToday.length,"go('orders')")
+  :cell("ဒီနေ့ ရောင်းရငွေ",money(salesNet+orderValue),role==="owner"?"go('reports')":"")
+   +cell("လက်ခံငွေ",money(received),role==="owner"?"go('reports')":"")
+   +cell("ဒီနေ့ အော်ဒါ",newOrders.length,"go('orders')")
+   +cell("လုပ်ဆောင်ဆဲ",active.length,"go('orders')");
  $("#main").innerHTML=pageHead("ပင်မ",bkkDateLabel())+`
  <div class="qa13">
   <button class="btn gold qa-primary" onclick="orderForm()">${IC.plus}<span>အော်ဒါအသစ်</span></button>
   <button class="btn qa-outline" onclick="go('pos')">${ICONS.pos}<span>အရောင်း</span></button>
  </div>
- ${isEmpty?`<div class="empty">
- <button class="btn gold" onclick="productForm()">+ ပစ္စည်း ထည့်မယ်</button><button class="btn ghost" onclick="customerForm()">+ ဖောက်သည် ထည့်မယ်</button></div>`:""}
- ${sect13(`ရက်ကျော် <span class="cnt">${overdue.length}</span>`,overdue.map(o=>orderRow13(o,true)).join(""),"red")}
- ${sect13(`Fitting <span class="cnt">${fittings.length}</span>`,fittings.map(o=>orderRow13(o,true)).join(""))}
- ${sect13(`ဒီနေ့ ယူ <span class="cnt">${dueToday.length}</span>`,dueToday.map(o=>orderRow13(o,true)).join(""))}
+ <div class="dashsum">${summary}</div>
+ ${isEmpty?`<div class="onboard">
+   <div class="onboard-t">ဆိုင် စတင်ရန်</div>
+   <div class="onboard-row">
+    <button class="btn ghost" onclick="productForm()">+ ပစ္စည်း</button>
+    <button class="btn ghost" onclick="customerForm()">+ ဖောက်သည်</button>
+    <button class="btn ghost" onclick="orderForm()">+ အော်ဒါ</button>
+   </div></div>`:""}
+ ${sect13(`ရက်ကျော် <span class="cnt">${overdue.length}</span>`,cap(overdue).map(o=>orderRow13(o,true)).join(""),"red",overdue.length>5?sectLink("go('orders')"):"")}
+ ${sect13(`ဒီနေ့ Fitting <span class="cnt">${fittings.length}</span>`,cap(fittings).map(o=>orderRow13(o,true)).join(""))}
+ ${sect13(`မနက်ဖြန် Fitting <span class="cnt">${fitTmr.length}</span>`,cap(fitTmr).map(o=>orderRow13(o,false)).join(""))}
+ ${sect13(`ဒီနေ့ ယူ <span class="cnt">${dueToday.length}</span>`,cap(dueToday).map(o=>orderRow13(o,true)).join(""))}
+ ${sect13(`မနက်ဖြန် ယူ <span class="cnt">${dueTmr.length}</span>`,cap(dueTmr).map(o=>orderRow13(o,false)).join(""))}
+ ${role!=="tailor"?sect13(`ကျန်ငွေ <span class="cnt">${balDue.length}</span> <span class="sectamt">${money(balTotal)}</span>`,
+   cap(balDue).map(o=>orderRow13(o,false)).join(""),"",balDue.length>5?sectLink("go('orders')"):""):""}
  ${sect13(`လက်ကျန်နည်း <span class="cnt">${lowP.length+lowF.length}</span>`,
-   lowP.map(x=>`<button class="grow" onclick="stockTab='ready';go('products')"><span class="gmain"><span class="gtitle">${esc(x.p.name)}</span>
+   cap(lowP).map(x=>`<button class="grow" onclick="stockTab='ready';go('products')"><span class="gmain"><span class="gtitle">${esc(x.p.name)}</span>
     <span class="gsub"><span>${esc(x.v.size)} / ${esc(x.v.color)}</span></span></span>
     <span class="gright"><span class="gamt" ${x.v.stock<=0?'style="color:var(--red)"':""}>ကျန် ${x.v.stock}</span></span><span class="chev">${IC.chevR}</span></button>`).join("")
-  +lowF.map(f=>`<button class="grow" onclick="stockTab='fabric';go('products')"><span class="gmain"><span class="gtitle">အထည်စ ${esc(f.name)}</span>
+  +cap(lowF).map(f=>`<button class="grow" onclick="stockTab='fabric';go('products')"><span class="gmain"><span class="gtitle">အထည်စ ${esc(f.name)}</span>
     <span class="gsub"><span>${esc(f.color||"")}</span></span></span>
-    <span class="gright"><span class="gamt">ကျန် ${fmtFabric(f.meters-(f.reserved||0))}</span></span><span class="chev">${IC.chevR}</span></button>`).join(""))}
- ${!isEmpty&&nothing?`<div class="empty">မရှိပါ</div>`:""}
- <button class="salesstrip" onclick="go('reports')" aria-label="အစီရင်ခံစာ ကြည့်ရန်">
-  <span class="ss"><span class="ssl">ဒီနေ့ ရောင်းရငွေ</span><span class="ssv">${money(salesNet+orderValue)}</span></span>
-  <span class="ss"><span class="ssl">လက်ခံငွေ</span><span class="ssv">${money(received)}</span></span>
- </button>`;
+    <span class="gright"><span class="gamt">ကျန် ${fmtFabric(f.meters-(f.reserved||0))}</span></span><span class="chev">${IC.chevR}</span></button>`).join(""),
+   "",(lowP.length+lowF.length)>5?sectLink("go('products')"):"")}
+ ${!isEmpty&&nothing?`<div class="calmbar">ဒီနေ့ လုပ်စရာ မရှိပါ</div>`:""}
+ ${recent.length?sect13(`နောက်ဆုံး အော်ဒါ`,recent.map(o=>orderRow13(o,false)).join(""),"",sectLink("go('orders')")):""}`;
 };
-
 /* ---------- Orders ---------- */
 let ordSeg="doing",ordQuick="";
 const ORD_SEGS=[["doing","လုပ်ဆောင်ဆဲ"],["pickup","လာယူရန်"],["done","အပ်ပြီး"]];
