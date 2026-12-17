@@ -1377,3 +1377,23 @@ button.dcell{cursor:pointer}button.dcell:active{background:var(--primary-soft)}
 .redtext{color:#C62828;font-weight:800}.ambertext{color:#B45309;font-weight:800}
 .qtyctl.big button{width:40px;height:40px}
 .qtyctl.big .q{min-width:28px;text-align:center;font-size:17px;font-weight:800}
+
+/* ===== v39 compact spacing audit: round plus, no mile gaps ===== */
+.tile .tbody{padding:7px 10px 8px;gap:0}
+.tile .tname{min-height:0;line-height:1.35}
+.tile .tmeta{line-height:1.35;margin-top:1px}
+.tile .trow{padding-top:4px;margin-top:2px}
+.tile .addbtn{width:36px;height:36px;flex-basis:36px;border-radius:50%}
+.tile .thumb{max-height:112px}
+@media(max-width:820px){.tile .thumb{max-height:104px}}
+/* other pages: tighten list/card/section spacing */
+.lrow,.grow{padding-top:9px;padding-bottom:9px}
+.ltitle,.gtitle{line-height:1.4}
+.lsub,.gsub,.lmeta,.gmeta{line-height:1.4}
+.card{padding:12px}
+.section,.modal .section{margin-top:14px}
+.setgroup{margin-bottom:14px}
+.salesstrip{margin-bottom:14px}
+.pagehead{margin-bottom:10px}
+h1,.pagehead h1{line-height:1.3}
+.dcell{padding:10px 12px}
