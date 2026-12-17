@@ -45,11 +45,10 @@ function tapProduct(pid){
  const avail=p.variants.map((v,i)=>({...v,i})).filter(v=>v.stock>0);
  if(!avail.length)return;
  if(avail.length===1)return addVariant(pid,avail[0].i);
- openModal(`${p.photo?`<img class="varphoto" src="${esc(p.photo)}" alt="${esc(p.name)}" onerror="this.remove()">`:""}<h2>${esc(p.name)}</h2>
- <div class="varlist">${p.variants.map((v,i)=>`<button class="varopt" ${v.stock<=0?"disabled":""} onclick="addVariant('${pid}',${i})">
- <span class="vmain"><span class="vname">${esc(v.size)} / ${esc(v.color)}</span><br>
- <span class="vstock">${v.stock>0?"လက်ကျန် "+v.stock+" ထည်":"ကုန်ပြီ"}</span></span>
- <span class="vprice">${money(p.price)}</span>${IC.chevR}</button>`).join("")}</div>`);
+ openModal(`<div class="varhead"><span class="varthumb">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" onerror="this.remove()">`:IC.shirt}</span>
+ <span class="varheadmain"><b>${esc(p.name)}</b><small>${esc(p.category||"")} · ${money(p.price)}</small></span></div>
+ <div class="vargrid">${p.variants.map((v,i)=>`<button class="varchip ${v.stock<=0?"out":v.stock<=2?"low":""}" ${v.stock<=0?"disabled":""} onclick="addVariant('${pid}',${i})" aria-label="${esc(v.size)} ${esc(v.color)}">
+ <b>${esc(v.size)}</b><small>${esc(v.color)}</small><span>${v.stock>0?"ကျန် "+v.stock:"ကုန်ပြီ"}</span></button>`).join("")}</div>`);
  const wrap=document.querySelector(".modalwrap"),modal=document.querySelector(".modal");
  if(wrap)wrap.classList.add("sheetwrap");if(modal)modal.classList.add("sheet")}
 function addVariant(pid,vi){
