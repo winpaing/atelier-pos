@@ -6,14 +6,14 @@ function tileHTML(p){
  const stock=p.variants.reduce((a,v)=>a+v.stock,0);
  const badge=stock<=0?`<span class="stockbadge out">ကုန်ပြီ</span>`:stock<=3?`<span class="stockbadge low">ကျန် ${stock} ထည်</span>`:"";
  return `<button class="tile ${stock<=0?"out":""} ${p.id===lastAddedPid&&Date.now()-lastAddedAt<1600?"justadded":""}" ${stock<=0?"disabled":""} onclick="tapProduct('${p.id}')" aria-label="${esc(p.name)}">
- <span class="thumb">${p.photo?`<img src="${esc(p.photo)}" alt="">`:IC.shirt}${badge}</span>
+ <span class="thumb">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="eager" onerror="this.remove()">`:IC.shirt}${badge}</span>
  <span class="tbody"><span class="tname">${esc(p.name)}</span>
  <span class="tmeta">${esc(p.category||"")} · ${esc(p.sku||"")}</span>
  <span class="trow"><span class="tprice">${money(p.price)}</span><span class="addbtn">${IC.plus}</span></span></span></button>`}
 function cartLinesHTML(){
  if(!cart.length)return `<div class="cartempty">${IC.bag}<b>အလွတ်</b></div>`;
  return cart.map((i,idx)=>{const p=prodOf(i);return `<div class="cline">
- <span class="cthumb">${p&&p.photo?`<img src="${esc(p.photo)}" alt="">`:IC.shirt}</span>
+ <span class="cthumb">${p&&p.photo?`<img src="${esc(p.photo)}" alt="" onerror="this.remove()">`:IC.shirt}</span>
  <div><div class="cname">${esc(i.name)}</div><div class="cmeta">${esc(i.size)} / ${esc(i.color)}</div>
  <div class="cunit">${money(i.price)} × ${i.qty}</div></div>
  <div class="cright"><span class="clinetotal">${money(i.price*i.qty)}</span>
@@ -45,7 +45,7 @@ function tapProduct(pid){
  const avail=p.variants.map((v,i)=>({...v,i})).filter(v=>v.stock>0);
  if(!avail.length)return;
  if(avail.length===1)return addVariant(pid,avail[0].i);
- openModal(`<h2>${esc(p.name)}</h2>
+ openModal(`${p.photo?`<img class="varphoto" src="${esc(p.photo)}" alt="${esc(p.name)}" onerror="this.remove()">`:""}<h2>${esc(p.name)}</h2>
  <div class="varlist">${p.variants.map((v,i)=>`<button class="varopt" ${v.stock<=0?"disabled":""} onclick="addVariant('${pid}',${i})">
  <span class="vmain"><span class="vname">${esc(v.size)} / ${esc(v.color)}</span><br>
  <span class="vstock">${v.stock>0?"လက်ကျန် "+v.stock+" ထည်":"ကုန်ပြီ"}</span></span>

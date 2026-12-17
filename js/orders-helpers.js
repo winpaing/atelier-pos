@@ -98,8 +98,10 @@ function orderDetail(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
  ${STATUSES.map(s=>`<button class="btn small ${o.status===s?"gold":"ghost"}" onclick="setStatus('${o.id}','${s}')">${STATUS_MM[s]}</button>`).join("")}</div></div>
  <div class="section"><h2>Fitting / Alteration မှတ်တမ်း</h2>
  ${o.alterations.map(a=>`<p style="font-size:14px">• ${fmtDate(a.date)} — ${esc(a.note)}</p>`).join("")||`<p style="color:var(--muted);font-size:14px">မရှိပါ</p>`}
- <form onsubmit="return addAlteration(event,'${o.id}')" style="display:flex;gap:8px;margin-top:8px">
- <input type="text" name="note" placeholder="" required style="flex:1"><button class="btn ghost">ထည့်</button></form></div>
+ <form class="altform" onsubmit="return addAlteration(event,'${o.id}')">
+ <label>ပြင်ဆင်ချက် မှတ်တမ်း</label>
+ <textarea name="note" rows="2" placeholder="ဥပမာ — ခါး ၁ လက်မ သီ" required></textarea>
+ <button class="btn gold">မှတ်တမ်း ထည့်မယ်</button></form></div>
  <div class="section"><h2>QC Checklist</h2>
  ${[["stitch","ချုပ်ရိုး သပ်ရပ်"],["size","အတိုင်းအတာ ကိုယ်တိုင်းနဲ့ ကိုက်"],["closure","ဇစ်/ကြယ်သီး အလုပ်လုပ်"],["clean","အစွန်းအထင်း မရှိ"],["iron","မီးပူတိုက်ပြီး"]].map(([k,t])=>`<label class="checkrow"><input type="checkbox" ${o.qc[k]?"checked":""} onchange="setQC('${o.id}','${k}',this.checked)"> ${t}</label>`).join("")}
  </div>`);
