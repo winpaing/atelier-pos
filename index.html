@@ -405,6 +405,42 @@ label{letter-spacing:.02em}
  h1{font-size:27px}.product .ph{height:112px}
  .card{padding:18px}.stat .value{font-size:27px}
 }
+
+/* ===== v9 codex gaps: touch targets, line-height, steppers, pay sheet ===== */
+body{line-height:1.75}
+p,label,.fhelp,.ferr,.hint,.sub,td,th,.checkrow{line-height:1.7}
+h1,h2,h3{line-height:1.5}
+.btn{min-height:56px}
+.btn.gold{min-height:56px;font-size:16px}
+.btn.small{min-height:48px;padding:10px 16px}
+.chip,.chiprow .chip{min-height:48px;padding:10px 16px}
+.qtybtn{width:48px;height:48px}
+.closebtn{width:48px;height:48px}
+.accountbtn{width:48px;height:48px}
+.navbtn{min-height:56px}
+.custpick{min-height:56px}
+.paymethod{min-height:56px}
+.checkrow{min-height:48px}
+.checkrow input{width:24px;height:24px}
+details.more>summary{min-height:52px}
+input,select,textarea{min-height:52px}
+.stepper{display:flex;align-items:stretch;gap:6px}
+.stepper input{flex:1;text-align:center;font-size:16px;font-weight:600;min-width:0;padding:10px 2px}
+.stepbtn{width:48px;min-height:52px;flex-shrink:0;border-radius:14px;border:1.5px solid var(--line);background:var(--surface2);font-size:22px;font-weight:700;color:var(--gold-d);transition:all .14s}
+.stepbtn:active{transform:scale(.94);background:var(--gold-soft)}
+.draftbar{display:flex;gap:10px;align-items:center;background:var(--amber-bg);color:var(--amber);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px;font-weight:600}
+.draftbar button{margin-left:auto;flex-shrink:0}
+.duechips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.sheetwrap{align-items:flex-end!important}
+.sheet{border-radius:28px 28px 0 0!important;max-height:92dvh!important;height:auto!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important}
+.sheet::before{content:"";display:block;width:46px;height:5px;border-radius:99px;background:var(--line);margin:0 auto 16px}
+.paytotal{text-align:center;padding:8px 0 16px}
+.paytotal .amt{font-family:"Fraunces","Noto Sans Myanmar",serif;font-size:44px;font-weight:600;line-height:1.3}
+.presetrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.preset{min-height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font-size:16px;font-weight:700;transition:all .14s}
+.preset.sel{border-color:var(--gold);background:#fdf7ec;box-shadow:0 0 0 3px rgba(201,168,118,.25);color:var(--gold-d)}
+.changerow{display:flex;justify-content:space-between;align-items:center;background:var(--green-bg);color:var(--green);border-radius:14px;padding:14px 16px;font-size:17px;font-weight:700;margin:12px 0}
+@media(max-width:820px){.btn{min-height:56px}.btn.small{min-height:48px}.chip{min-height:48px}}
 </style>
 </head>
 <body>
@@ -1285,6 +1321,196 @@ vPOS=function(){_vPOS7();
    .map(v=>`<button type="button" class="chip" onclick="const c=document.getElementById('cashGiven');c.value=${v};c.dispatchEvent(new Event('input'))">${v===total?"အတိအကျ "+money(v):money(v)}</button>`).join("");
   cg.closest(".field").after(row);cg.inputMode="numeric"}
  const pr=document.getElementById("payRef");if(pr)pr.inputMode="numeric"};
+
+
+/* ===== v9 codex gaps ===== */
+/* --- 3. Burmese digits + thousands formatting --- */
+const MM_DIGITS="၀၁၂၃၄၅၆၇၈၉";
+const mmToAscii=s=>String(s??"").replace(/[၀-၉]/g,c=>MM_DIGITS.indexOf(c));
+const parseNum=s=>{const v=parseFloat(mmToAscii(s).replace(/,/g,""));return isNaN(v)?0:v};
+const fmtThousands=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+function isNumInput(el){return el&&el.tagName==="INPUT"&&(el.dataset.num==="1"||el.type==="number"||el.inputMode==="numeric"||el.inputMode==="decimal")}
+function convertNumInputs(root){(root||document).querySelectorAll('input[type="number"]').forEach(el=>{
+ el.dataset.num="1";el.inputMode=(el.step&&el.step!=="1")?"decimal":"numeric";el.type="text";el.autocomplete="off"})}
+convertNumInputs(document);
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)convertNumInputs(n)})))
+ .observe(document.body,{childList:true,subtree:true});
+document.addEventListener("input",e=>{const el=e.target;if(!isNumInput(el))return;
+ const clean=mmToAscii(el.value).replace(/,/g,"").replace(/[^0-9.]/g,"").replace(/(\..*)\./g,"$1");
+ if(clean!==el.value)el.value=clean},true);
+document.addEventListener("focusin",e=>{const el=e.target;if(isNumInput(el))el.value=mmToAscii(el.value).replace(/,/g,"")},true);
+document.addEventListener("focusout",e=>{const el=e.target;if(!isNumInput(el))return;
+ const v=parseNum(el.value);if(el.value.trim()!==""&&v>=1000&&Number.isInteger(v))el.value=fmtThousands(v)},true);
+function normalizeNumInputs(){document.querySelectorAll("input").forEach(el=>{if(isNumInput(el))el.value=mmToAscii(el.value).replace(/,/g,"")})}
+document.addEventListener("submit",normalizeNumInputs,true);
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".btn,.preset,.stepbtn"))normalizeNumInputs()},true);
+
+/* --- 1. Garment-specific measurement templates --- */
+[["thigh","ပေါင်"],["trouserLength","ဘောင်းဘီအရှည်"],["htameinLength","ထဘီအရှည်"]]
+ .forEach(([k,t])=>{if(!MEASURE_FIELDS.find(([x])=>x===k))MEASURE_FIELDS.push([k,t])});
+const MEASURE_TEMPLATES={
+ blouse:{label:"ရင်ဖုံး",fields:["shoulder","bust","waist","armhole","sleeve","wrist","neck","bodyLength","backWidth"]},
+ dress:{label:"ဂါဝန်",fields:["shoulder","bust","waist","hip","armhole","sleeve","wrist","dressLength","neck","backWidth"]},
+ htamein:{label:"ထဘီ",fields:["waist","hip","htameinLength"]},
+ trousers:{label:"ဘောင်းဘီ",fields:["waist","hip","thigh","trouserLength"]},
+ shirt:{label:"ရှပ်",fields:["neck","shoulder","bust","waist","sleeve","wrist","bodyLength","backWidth"]},
+ all:{label:"အားလုံး",fields:MEASURE_FIELDS.map(([k])=>k)}};
+let mf2=null;
+measureForm=function(cid,copyFrom){const c=db.customers.find(x=>x.id===cid);
+ const last=c.measurements[c.measurements.length-1]||{};
+ const src=copyFrom||last;
+ mf2={cid,last,template:src.template&&MEASURE_TEMPLATES[src.template]?src.template:"blouse",
+  sleeveless:!!src.sleeveless,vals:{}};
+ MEASURE_FIELDS.forEach(([k])=>{if(src[k])mf2.vals[k]=src[k]});
+ mfUnit=lastVals.unit||"inch";
+ openModal(`<h2>${esc(c.name)} — ကိုယ်တိုင်း</h2><div id="mfbody"></div>`);renderMF()};
+function mfFields(){let f=MEASURE_TEMPLATES[mf2.template].fields.slice();
+ if(mf2.sleeveless)f=f.filter(k=>k!=="sleeve"&&k!=="wrist");return f}
+function captureMF(){MEASURE_FIELDS.forEach(([k])=>{const el=document.getElementById("mf_"+k);
+ if(el){const v=parseNum(el.value);if(v>0)mf2.vals[k]=mfUnit==="cm"?Math.round(v/2.54*100)/100:v;else delete mf2.vals[k]}})}
+function mfDisp(k){const v=mf2.vals[k];if(!v)return"";return mfUnit==="cm"?(v*2.54).toFixed(1):v}
+renderMF=function(){const el=document.getElementById("mfbody");if(!el||!mf2)return;
+ const step=mfUnit==="cm"?0.5:0.25;
+ const inp=k=>{const t=(MEASURE_FIELDS.find(([x])=>x===k)||[])[1]||k;
+  return `<div class="field"><label>${t} (${mfUnit==="cm"?"cm":"လက်မ"})</label>
+  <div class="stepper"><button type="button" class="stepbtn" onclick="mfStep('${k}',-1)" aria-label="minus">−</button>
+  <input id="mf_${k}" data-num="1" type="text" inputmode="decimal" value="${mfDisp(k)}" placeholder="0">
+  <button type="button" class="stepbtn" onclick="mfStep('${k}',1)" aria-label="plus">+</button></div></div>`};
+ el.innerHTML=`<form onsubmit="return saveMeasure2(event)">
+ <div class="field"><label>အထည် အမျိုးအစား (template)</label>
+ <div class="chiprow">${Object.entries(MEASURE_TEMPLATES).map(([k,v])=>
+  `<button type="button" class="chip ${mf2.template===k?"sel":""}" onclick="mfSetTemplate('${k}')">${v.label}</button>`).join("")}</div></div>
+ <div class="field"><label>လက် ပုံစံ</label>${chipRow(["လက်ပါ","လက်မပါ"],mf2.sleeveless?"လက်မပါ":"လက်ပါ","mfSetSleeve")}</div>
+ <div class="field"><label>ယူနစ်</label>${chipRow(["inch","cm"],mfUnit,"mfSetUnit")}</div>
+ ${Object.keys(mf2.last).some(k=>MEASURE_FIELDS.find(([x])=>x===k))?
+  `<button type="button" class="btn ghost" style="width:100%;margin-bottom:14px" onclick="mfCopyPrev()">⧉ အရင် ကိုယ်တိုင်း ကူးမယ် (${fmtDate(mf2.last.date)})</button>`:""}
+ <div class="formgrid measures">${mfFields().map(inp).join("")}</div>
+ ${fld("မှတ်ချက်",`<input id="mf_note" type="text">`)}
+ <p class="fhelp">${MEASURE_TEMPLATES[mf2.template].label} အတွက် လိုတဲ့ ကိုယ်တိုင်းပဲ ပြထားတယ် · −/+ က ${step} စီ တိုး/လျှော့ · Version အသစ် သိမ်းမယ်။</p>
+ <div class="formactions"><button class="btn gold">ကိုယ်တိုင်း သိမ်းမယ်</button></div></form>`};
+function mfSetTemplate(t){captureMF();mf2.template=t;renderMF()}
+function mfSetSleeve(v){captureMF();mf2.sleeveless=v==="လက်မပါ";renderMF()}
+mfSetUnit=function(u){captureMF();mfUnit=u;remember("unit",u);renderMF()};
+function mfStep(k,dir){const el=document.getElementById("mf_"+k);if(!el)return;
+ const step=mfUnit==="cm"?0.5:0.25;let v=parseNum(el.value)+dir*step;if(v<0)v=0;
+ el.value=v?String(Math.round(v*100)/100):"";el.dispatchEvent(new Event("input",{bubbles:true}))}
+function mfCopyPrev(){mf2.vals={};MEASURE_FIELDS.forEach(([k])=>{if(mf2.last[k])mf2.vals[k]=mf2.last[k]});
+ if(mf2.last.template&&MEASURE_TEMPLATES[mf2.last.template])mf2.template=mf2.last.template;
+ mf2.sleeveless=!!mf2.last.sleeveless;renderMF();toast("အရင် ကိုယ်တိုင်း ကူးပြီးပြီ — ပြင်စရာရှိရင် ပြင်ပါ")}
+saveMeasure2=function(e){e.preventDefault();captureMF();
+ const c=db.customers.find(x=>x.id===mf2.cid);
+ const m={id:uid(),date:today(),unit:"inch",template:mf2.template,sleeveless:mf2.sleeveless,
+  note:document.getElementById("mf_note")?.value||""};
+ let any=false;mfFields().forEach(k=>{if(mf2.vals[k]>0){m[k]=mf2.vals[k];any=true}});
+ if(!any){toast("ကိုယ်တိုင်း တစ်ခုခု ထည့်ပါ");return false}
+ c.measurements.push(m);save();closeModal();render();toast("ကိုယ်တိုင်း သိမ်းပြီးပါပြီ");return false};
+measureHistory=function(cid){const c=db.customers.find(x=>x.id===cid);
+ openModal(`<h2>${esc(c.name)} — ကိုယ်တိုင်း History</h2>${c.measurements.map((m,i)=>({m,i})).reverse()
+ .map(({m,i})=>`<div class="garmentbox"><b>${fmtDate(m.date)}</b>${m.template?` <span class="badge">${(MEASURE_TEMPLATES[m.template]||{}).label||m.template}</span>`:""}${m.sleeveless?' <span class="badge amber">လက်မပါ</span>':""}
+ <br><small>${MEASURE_FIELDS.filter(([k])=>m[k]).map(([k,t])=>`${t} ${m[k]}"`).join(" · ")}</small>${m.note?`<br><small>${esc(m.note)}</small>`:""}
+ <br><button class="btn small ghost" style="margin-top:8px" onclick="measureForm('${cid}',db.customers.find(c=>c.id==='${cid}').measurements[${i}])">⧉ ဒီ version ကူးပြီး အသစ်လုပ်မယ်</button></div>`).join("")||"<p>မရှိပါ</p>"}`)};
+
+/* --- 2+4. Order draft autosave/recovery + due chips + fitting validation --- */
+const DRAFT_KEY="posOrderDraftV1";let draftTimer=null,suppressDraft=false;
+function saveDraft(){if(!ow||suppressDraft)return;clearTimeout(draftTimer);
+ draftTimer=setTimeout(()=>{try{localStorage.setItem(DRAFT_KEY,JSON.stringify({ow,savedAt:Date.now()}))}catch(e){}},250)}
+function clearDraft(){clearTimeout(draftTimer);localStorage.removeItem(DRAFT_KEY)}
+const _orderForm9=orderForm;
+orderForm=function(){let draft=null;
+ try{draft=JSON.parse(localStorage.getItem(DRAFT_KEY)||"null")}catch(e){}
+ if(draft&&draft.ow&&Date.now()-draft.savedAt<7*864e5&&!suppressDraft){
+  _orderForm9();ow=draft.ow;ow._resumed=true;renderOW();
+ }else{clearDraft();_orderForm9()}};
+function discardDraft(){clearDraft();suppressDraft=true;_orderForm9();suppressDraft=false;saveDraft();
+ toast("Draft ဖျက်ပြီး အသစ် စပြီ")}
+const _renderOW9=renderOW;
+renderOW=function(){_renderOW9();if(!ow)return;saveDraft();
+ const el=document.getElementById("owbody");if(!el)return;
+ if(ow._resumed&&!el.querySelector(".draftbar")){
+  el.insertAdjacentHTML("afterbegin",`<div class="draftbar">↩ မပြီးသေး draft ပြန်ဆက်ထားတယ်
+  <button type="button" class="btn small ghost" onclick="discardDraft()">အသစ်စမယ်</button></div>`)}
+ if(ow.step===3){
+  const dateInputs=el.querySelectorAll('input[type="date"]');
+  const del=dateInputs[0];
+  if(del&&!el.querySelector(".duechips")){
+   const row=document.createElement("div");row.className="duechips";
+   row.innerHTML=[3,7,14].map(n=>`<button type="button" class="chip ${ow.deliveryDate===offsetDate(n)?"sel":""}"
+    onclick="owDue(${n})">+${n} ရက် · ${fmtDate(offsetDate(n))}</button>`).join("");
+   del.closest(".field").appendChild(row)}}};
+function owDue(n){ow.deliveryDate=offsetDate(n);
+ if(!ow.fittingDate||ow.fittingDate>=ow.deliveryDate||ow.fittingDate<today())
+  ow.fittingDate=offsetDate(Math.max(1,n-2));
+ renderOW()}
+const _owNext9=owNext;
+owNext=function(){if(ow.step===3){
+  if(ow.deliveryDate<today())return toast("ယူရက် က အတိတ်ရက် ဖြစ်နေတယ် — ပြန်ရွေးပါ");
+  if(ow.fittingDate&&ow.fittingDate>ow.deliveryDate){
+   const d=document.querySelector("#owbody details.more");if(d)d.open=true;
+   return toast("Fitting ရက် က ယူရက် ထက် နောက်ကျနေတယ် — Fitting ကို ယူရက် မတိုင်ခင် ထားပါ")}}
+ _owNext9()};
+const _owSave9=owSave;
+owSave=function(){const before=db.orders.length;_owSave9();
+ if(db.orders.length>before)clearDraft()};
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("#owbody"))saveDraft()});
+document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("#owbody"))saveDraft()});
+
+/* --- 5. POS payment bottom sheet --- */
+let payBusy=false,payPreset=null;
+const _vPOS9=vPOS;
+vPOS=function(){_vPOS9();
+ const cartEl=document.querySelector(".cart");if(!cartEl)return;
+ [".paymethods",".qrbox","details.more",".kbdhint"].forEach(sel=>cartEl.querySelector(sel)?.remove());
+ ["cashGiven","payRef"].forEach(id=>document.getElementById(id)?.closest(".field")?.remove());
+ document.getElementById("payVerified")?.closest(".checkrow")?.remove();
+ document.getElementById("changeOut")?.closest(".totalrow")?.remove();
+ cartEl.querySelectorAll(".chiprow").forEach(r=>r.remove());
+ const btn=[...cartEl.querySelectorAll("button")].find(b=>(b.getAttribute("onclick")||"").includes("checkout()"));
+ if(btn){btn.setAttribute("onclick","openPaySheet()");btn.style.minHeight="60px"}}
+function cashPresets(total){const up=n=>Math.ceil(total/n)*n;
+ return [...new Set([total,up(100),up(500),up(1000),Math.ceil((total+500)/500)*500,Math.ceil((total+1000)/500)*500])]
+  .filter(v=>v>=total).sort((a,b)=>a-b).slice(0,4)}
+function openPaySheet(){if(!cart.length)return;
+ const total=cart.reduce((a,i)=>a+i.price*i.qty,0);payPreset=null;
+ openModal(`<div id="paysheet"></div>`);
+ const wrap=document.querySelector(".modalwrap"),modal=document.querySelector(".modal");
+ if(wrap)wrap.classList.add("sheetwrap");if(modal)modal.classList.add("sheet");
+ renderPaySheet(total)}
+function renderPaySheet(total){const el=document.getElementById("paysheet");if(!el)return;
+ const digital=payMethod!=="Cash";
+ el.innerHTML=`<h2>ငွေရှင်းရန်</h2>
+ <div class="paytotal"><div class="label" style="color:var(--muted)">ရှင်းရမယ့် ပမာဏ</div>
+ <div class="amt">${money(total)}</div>
+ <div class="fhelp">${cart.reduce((a,i)=>a+i.qty,0)} ထည် · ${cart.map(i=>esc(i.name)).join(", ")}</div></div>
+ <div class="paymethods" style="grid-template-columns:1fr 1fr 1fr">
+ ${["Cash","PromptPay","Bank Transfer"].map(m=>`<button type="button" class="paymethod ${payMethod===m?"sel":""}"
+  onclick="payMethod='${m}';renderPaySheet(${total})">${m==="Cash"?"ငွေသား":m}</button>`).join("")}</div>
+ ${!digital?`<div class="field"><label>လက်ခံငွေ</label>
+ <div class="presetrow">${cashPresets(total).map(v=>`<button type="button" class="preset ${payPreset===v?"sel":""}"
+  onclick="payPreset=${v};document.getElementById('cashGiven').value=${v};updChange(${total});renderPaySheetKeep(${total})">${v===total?"အတိအကျ ":""}${money(v)}</button>`).join("")}</div>
+ <input id="cashGiven" data-num="1" type="text" inputmode="numeric" placeholder="လက်ခံငွေ ထည့်ပါ (၁၂၅၀၀ လို့လည်း ရ)"
+  value="${payPreset||""}" oninput="payPreset=null;updChange(${total})"></div>
+ <div class="changerow"><span>အမ်းငွေ</span><span id="changeOut">${money(Math.max(0,(payPreset||0)-total))}</span></div>`
+ :`${payMethod==="PromptPay"?`<div class="qrbox">PromptPay QR<br>ငွေ တကယ်ဝင်တာ ဘဏ် app မှာ စစ်ပြီးမှ အတည်ပြုပါ</div>`:""}
+ <div class="field"><label>Payment reference / slip နောက်ဆုံး ၄ လုံး *</label>
+ <input id="payRef" type="text" inputmode="numeric" placeholder="ဘဏ် app မှာ စစ်ပြီး ထည့်ပါ"></div>
+ <label class="checkrow"><input type="checkbox" id="payVerified"> ငွေ တကယ်ဝင်တာ စစ်ပြီးပြီ *</label>`}
+ ${moreBox(fld("Tax invoice နာမည်",`<input type="text" id="buyerName" placeholder="Buyer name">`)+
+ fld("Tax ID",`<input type="text" id="buyerTaxId" placeholder="13 digits">`))}
+ <div class="formactions"><button type="button" class="btn ghost" onclick="closeModal();vPOS()">နောက်ပြန်</button>
+ <button type="button" class="btn gold" id="payConfirm" onclick="confirmPay()">အတည်ပြု · ${money(total)}</button></div>`;
+ convertNumInputs(el)}
+function renderPaySheetKeep(total){const cg=document.getElementById("cashGiven");
+ const v=cg?cg.value:"";renderPaySheet(total);
+ const cg2=document.getElementById("cashGiven");if(cg2&&v)cg2.value=v;updChange(total)}
+function updChange(total){const cg=document.getElementById("cashGiven"),out=document.getElementById("changeOut");
+ if(cg&&out)out.textContent=money(Math.max(0,parseNum(cg.value)-total))}
+function confirmPay(){if(payBusy||checkoutBusy)return;
+ const btn=document.getElementById("payConfirm");
+ payBusy=true;if(btn){btn.disabled=true;btn.textContent="လုပ်နေတယ်…"}
+ const before=db.sales.length;checkout();
+ payBusy=false;
+ if(db.sales.length===before&&btn&&document.body.contains(btn)){
+  btn.disabled=false;btn.textContent="အတည်ပြု · "+money(cart.reduce((a,i)=>a+i.price*i.qty,0))}}
 
 save();
 
