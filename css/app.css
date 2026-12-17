@@ -1194,3 +1194,27 @@ body[data-role="tailor"] .salesstrip{display:none}
  .slip{position:absolute;left:0;top:0;border:0;border-radius:0}
  .slip-80{width:72mm;max-width:72mm;padding:2mm}
  .slip-a5{width:148mm;max-width:148mm;padding:10mm}}
+
+/* v26 order payment box (mobile: amount was tiny pill, row messy) */
+.payhist{font-size:13px;color:var(--muted);margin:4px 0}
+.paybox{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface2,#F0F6F1);display:flex;flex-direction:column;gap:10px}
+.paylab{font-size:12.5px;font-weight:700;color:var(--muted);margin:0}
+.payamt{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:0 14px}
+.payamt span{font-size:20px;font-weight:700;color:var(--primary)}
+.payamt input{flex:1;min-width:0;width:100%;border:0!important;box-shadow:none!important;background:transparent;font-size:24px!important;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;min-height:56px;height:56px;padding:6px 0}
+.payamt:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(22,59,45,.16)}
+.payquick{display:flex;gap:8px;flex-wrap:wrap}
+.paychip{min-height:40px;padding:7px 14px;border-radius:999px;border:1px solid var(--primary);background:#fff;color:var(--primary);font-weight:700;font-size:13.5px}
+.paychip:active{background:var(--primary-soft)}
+.paymethods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.paybox .paymethod{min-height:48px;padding:10px 6px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:600;font-size:14px;text-align:center}
+.paybox .paymethod.sel{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.paygo{width:100%;min-height:54px;font-size:16px;font-weight:800}
+.modal .section{margin-top:20px}
+.modal .totalrow{padding:6px 0}
+@media(max-width:820px){
+ .paybox{padding:12px;gap:9px}
+ .payamt input{font-size:22px!important;min-height:54px;height:54px}
+ .paybox .paymethod{min-height:46px;font-size:13.5px}
+ .paygo{min-height:52px}
+}

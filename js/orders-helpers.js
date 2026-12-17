@@ -79,11 +79,21 @@ function orderDetail(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
  <div class="totalrow"><span>စုစုပေါင်း</span><b>${money(o.total)}</b></div>
  <div class="totalrow"><span>ရှင်းပြီး</span><span>${money(o.paid)}</span></div>
  <div class="totalrow grand"><span>ကျန်ငွေ</span><span>${money(o.total-o.paid)}</span></div>
- ${o.payments.map(p=>`<p style="font-size:13px;color:var(--muted)">${fmtDate(p.date)} · ${esc(p.method)} · ${money(p.amount)} ${esc(p.note||"")}</p>`).join("")}
- ${o.total-o.paid>0?`<form onsubmit="return addPayment(event,'${o.id}')" style="display:flex;gap:8px;margin-top:10px">
- <input type="number" name="amount" min="1" max="${o.total-o.paid}" value="${o.total-o.paid}" style="flex:1">
- <select name="method" style="width:auto"><option>Cash</option><option>PromptPay</option><option>Bank Transfer</option></select>
- <button class="btn gold">ငွေလက်ခံ</button></form>`:""}</div>
+ ${o.payments.map(p=>`<p class="payhist">${fmtDate(p.date)} · ${esc(p.method)} · ${money(p.amount)} ${esc(p.note||"")}</p>`).join("")}
+ ${o.total-o.paid>0?`<form class="paybox" onsubmit="return addPayment(event,'${o.id}')">
+ <label class="paylab">ပမာဏ (฿)</label>
+ <div class="payamt"><span>฿</span><input type="number" name="amount" inputmode="decimal" min="1" max="${o.total-o.paid}" value="${o.total-o.paid}"></div>
+ <div class="payquick">
+ <button type="button" class="paychip" onclick="paySetAmt(this,${o.total-o.paid})">ကျန်ငွေ ${money(o.total-o.paid)}</button>
+ <button type="button" class="paychip" onclick="paySetAmt(this,${Math.round((o.total-o.paid)/2)})">တစ်ဝက်</button>
+ </div>
+ <div class="paymethods">
+ <button type="button" class="paymethod sel" data-m="Cash" onclick="paySetMethod(this)">ငွေသား</button>
+ <button type="button" class="paymethod" data-m="PromptPay" onclick="paySetMethod(this)">PromptPay</button>
+ <button type="button" class="paymethod" data-m="Bank Transfer" onclick="paySetMethod(this)">ဘဏ်လွှဲ</button>
+ </div>
+ <input type="hidden" name="method" value="Cash">
+ <button class="btn gold paygo">လက်ခံငွေ</button></form>`:""}</div>
  <div class="section"><h2>Status ပြောင်းရန်</h2><div style="display:flex;gap:8px;flex-wrap:wrap">
  ${STATUSES.map(s=>`<button class="btn small ${o.status===s?"gold":"ghost"}" onclick="setStatus('${o.id}','${s}')">${STATUS_MM[s]}</button>`).join("")}</div></div>
  <div class="section"><h2>Fitting / Alteration မှတ်တမ်း</h2>
@@ -96,6 +106,8 @@ function orderDetail(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
 }
 function setStatus(id,s){const o=db.orders.find(x=>x.id===id);o.status=s;save();orderDetail(id);renderNav();toast(o.no+" → "+STATUS_MM[s])}
 function setQC(id,k,v){const o=db.orders.find(x=>x.id===id);o.qc[k]=v;save()}
+function paySetAmt(btn,v){const f=btn.closest("form");f.amount.value=v;f.amount.focus()}
+function paySetMethod(btn){const f=btn.closest("form");f.querySelectorAll(".paymethod").forEach(b=>b.classList.toggle("sel",b===btn));f.method.value=btn.dataset.m}
 function addPayment(e,id){e.preventDefault();const f=new FormData(e.target);const o=db.orders.find(x=>x.id===id);
  const amt=Math.min(+f.get("amount")||0,o.total-o.paid);if(amt<=0)return false;
  o.paid+=amt;o.payments.push({id:uid(),amount:amt,method:f.get("method"),date:today(),note:"ကျန်ငွေ"});
