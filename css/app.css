@@ -1129,3 +1129,11 @@ svg.duo{flex-shrink:0}
 }
 @media(max-width:820px){input:not([type=checkbox]):not([type=radio]),select,.search,.searchrow input,.possearch input{height:45px;min-height:45px}.float input{height:52px}.adjqty input{height:50px}.stepper input{height:45px}}
 @media(max-width:380px){.navbtn{font-size:10.5px}}
+
+/* staff roles */
+.rolesel{width:auto;min-height:40px;padding:6px 8px;border:1px solid var(--line,#DCE1DD);border-radius:10px;background:var(--surface,#fff);font:inherit;font-size:14px}
+.staffadd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.staffadd input{flex:1 1 140px;min-height:44px}
+.staffadd .btn{min-height:44px}
+.iconact.danger{color:var(--red,#B42318)}
+body[data-role="tailor"] .salesstrip{display:none}

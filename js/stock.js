@@ -3,8 +3,9 @@ function stockAdjustSheet(kind,id,vi){
  if(kind==="ready"){const p=db.products.find(x=>x.id===id);if(!p)return;const v=p.variants[vi];
   adjCtx={kind,id,vi,unit:"ထည်",step:1,cur:v.stock,title:p.name,sub:`${v.size} / ${v.color}`}}
  else{const f=db.fabrics.find(x=>x.id===id);if(!f)return;
-  adjCtx={kind,id,vi:0,unit:"m",step:0.5,cur:Math.round((f.meters-(f.reserved||0))*10)/10,
-   title:"အထည်စ "+f.name,sub:`${f.type||""} ${f.color||""}${f.reserved?` · reserve ${f.reserved}m`:""}`}}
+  adjCtx={kind,id,vi:0,unit:fuLabel(),step:fabricUnit()==="foot"?1:0.5,
+   cur:Math.round(mToFu(f.meters-(f.reserved||0))*100)/100,
+   title:"အထည်စ "+f.name,sub:`${f.type||""} ${f.color||""}${f.reserved?` · reserve ${fmtFabric(f.reserved)}`:""}`}}
  openModal(`<h2>လက်ကျန် ပြင်ရန်</h2>
   <p style="font-size:15px;margin-bottom:16px"><b>${esc(adjCtx.title)}</b><br>
   <span style="color:var(--muted)">${esc(adjCtx.sub)} · လက်ရှိ ${adjCtx.cur}${adjCtx.unit}</span></p>
@@ -46,10 +47,11 @@ function confirmAdj(){if(!adjCtx)return;
    reason:adjMode==="in"?"အဝင်":adjMode==="out"?"အထွက်":"လက်ကျန်ပြင်",date:today(),by:"Owner"});
   audit("STOCK_ADJUST",`${p.name} ${v.size}/${v.color} ${adjCtx.cur}→${v.stock}`)}
  else{const f=db.fabrics.find(x=>x.id===adjCtx.id);
-  f.meters=Math.max(0,Math.round((f.meters+delta)*10)/10);
-  db.stockMoves.unshift({id:uid(),item:"အထည်စ "+f.name,change:delta,
-   reason:adjMode==="in"?"အဝင်":adjMode==="out"?"အထွက်":"လက်ကျန်ပြင်",date:today(),by:"Owner"});
-  audit("FABRIC_ADJUST",`${f.name} ${adjCtx.cur}m→${nv}m`)}
+  const deltaM=Math.round(fuToM(delta)*1000)/1000;
+  f.meters=Math.max(0,Math.round((f.meters+deltaM)*1000)/1000);
+  db.stockMoves.unshift({id:uid(),item:"အထည်စ "+f.name,change:deltaM,
+   reason:adjMode==="in"?"အဝင်":adjMode==="out"?"အထွက်":"လက်ကျန်ပြင်",date:today(),by:ROLES[role].name});
+  audit("FABRIC_ADJUST",`${f.name} ${adjCtx.cur}${fuLabel()}→${nv}${fuLabel()}`)}
  save();closeModal();vProducts();toast("ပြင်ပြီး")}
 vProducts=function(){
  const q=searchQ.toLowerCase();
@@ -64,8 +66,8 @@ vProducts=function(){
   <button class="grow" onclick="stockAdjustSheet('fabric','${f.id}')">
    <span class="prodthumb">${IC.ruler}</span>
    <span class="gmain"><span class="gtitle">${esc(f.name)}</span>
-   <span class="gsub"><span>${esc(f.type||"")} · ${esc(f.color||"")}${f.reserved?` · reserve ${f.reserved}m`:""} · ${money(f.costPerMeter)}/m</span></span></span>
-   <span class="gright"><span class="gamt" ${avail<3?'style="color:var(--amber)"':""}>${avail.toFixed(1)}m</span>
+   <span class="gsub"><span>${esc(f.type||"")} · ${esc(f.color||"")}${f.reserved?` · reserve ${fmtFabric(f.reserved)}`:""} · ${fmtFabricCost(f.costPerMeter)}</span></span></span>
+   <span class="gright"><span class="gamt" ${avail<3?'style="color:var(--amber)"':""}>${fmtFabric(avail)}</span>
    <span class="gmeta">${avail<3?"လက်ကျန်နည်း":"လက်ကျန်"}</span></span><span class="chev">${IC.chevR}</span></button>`}).join("");
  const productRows=products.map(p=>{
   const total=p.variants.reduce((a,v)=>a+v.stock,0);

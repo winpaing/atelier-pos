@@ -1,0 +1,216 @@
+/* Atelier POS — staff roles: UI gating + Settings > ဝန်ထမ်း management.
+   Database enforcement lives in staff-invites.sql §7 (RLS + triggers);
+   this layer only shows each role its own screens/actions.
+   owner: all · cashier: POS/customers/orders/stock-view, no reports/settings
+   tailor: orders/customers/measurements, no POS money/reports/settings */
+"use strict";
+const ROLE_VIEWS={
+  owner:["dashboard","pos","orders","customers","products","reports","settings"],
+  cashier:["dashboard","pos","orders","customers","products","settings"],
+  tailor:["dashboard","orders","customers","settings"]
+};
+const ROLE_LABEL={owner:"Owner",cashier:"Cashier",tailor:"Tailor"};
+const myRole=()=> (window.sbProfile&&sbProfile.role)||role||"owner";
+const canView=v=> (ROLE_VIEWS[myRole()]||ROLE_VIEWS.owner).includes(v);
+
+/* ---------- navigation gating ---------- */
+const _goStaff=go;
+go=function(v){
+  if(!canView(v)){
+    toast("ခွင့်မရှိပါ"); v="dashboard";
+  }
+  _goStaff(v);
+};
+const _renderStaff=render;
+render=function(){
+  if(!canView(view))view="dashboard";
+  document.body.dataset.role=myRole();
+  _renderStaff();
+  applyRoleUI();
+};
+function applyRoleUI(){
+  const r=myRole();
+  /* nav: only this role's tabs */
+  $$("#nav .navbtn").forEach(b=>{
+    const m=/go\('(\w+)'\)/.exec(b.getAttribute("onclick")||"");
+    if(m&&(!canView(m[1])||(m[1]==="settings"&&r!=="owner")))b.remove();
+  });
+  const nb=document.getElementById("neworderbtn");
+  if(nb)nb.style.display=(r==="tailor")?"none":"";
+  if(r==="tailor"){
+    /* no money anywhere: sales strip, sell button, balances, owe box */
+    $$(".salesstrip,.owebox,.totalrow").forEach(el=>el.remove());
+    $$("button").forEach(b=>{
+      const oc=b.getAttribute("onclick")||"";
+      if(oc.includes("go('pos')")||oc.includes("orderForm"))b.remove();
+    });
+    $$(".gamt,.lamt").forEach(el=>el.remove());
+    $$(".gmeta,.lmeta").forEach(el=>{
+      if(/ကျန်ငွေ|ရှင်းပြီး/.test(el.textContent))el.remove();
+    });
+    $$(".fchip").forEach(el=>{
+      if(/ကျန်ငွေရှိ/.test(el.textContent))el.remove();
+    });
+  }
+  if(r==="cashier"){
+    $$("button").forEach(b=>{
+      const oc=b.getAttribute("onclick")||"";
+      if(b.classList.contains("salesstrip"))b.removeAttribute("onclick");
+      else if(oc.includes("go('reports')"))b.remove();
+    });
+  }
+  if(r!=="owner"){
+    /* stock/product creation + shop settings are owner-only */
+    $$("button").forEach(b=>{
+      const oc=b.getAttribute("onclick")||"";
+      if(/productForm|fabricForm|shopEditForm|exportData|importData|clearLocalData|auditList/.test(oc)
+         &&view!=="settings")b.remove();
+    });
+  }
+}
+/* scrub money from modals too (order detail / customer profile) */
+function scrubMoneyModal(){
+  if(myRole()==="tailor"){
+    const m=document.querySelector(".modal"); if(!m)return;
+    m.querySelectorAll(".owebox,.totalrow").forEach(el=>el.remove());
+    m.querySelectorAll("form").forEach(f=>{
+      if((f.getAttribute("onsubmit")||"").includes("addPayment"))f.remove();
+    });
+    const w=document.createTreeWalker(m,NodeFilter.SHOW_TEXT);
+    const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+    nodes.forEach(n=>{if(/฿/.test(n.nodeValue))
+      n.nodeValue=n.nodeValue.replace(/\s*—?\s*฿[\d,]+(\.\d+)?/g,"")});
+    m.querySelectorAll("button").forEach(b=>{
+      if((b.getAttribute("onclick")||"").includes("orderForm"))b.remove();
+    });
+  }
+}
+const _openModalStaff=openModal;
+openModal=function(html){_openModalStaff(html);scrubMoneyModal()};
+/* wrappers append money sections after openModal: scrub again */
+if(typeof orderDetail==="function"){const _od=orderDetail;
+  orderDetail=function(id){_od(id);scrubMoneyModal()}}
+if(typeof customerProfile==="function"){const _cp=customerProfile;
+  customerProfile=function(id){_cp(id);scrubMoneyModal()}}
+
+/* ---------- Settings > ဝန်ထမ်း (owner only) ---------- */
+let staffCache=null,staffErr="";
+const roleSelect=(cur,onchange,disabled="")=>
+ `<select class="rolesel" ${disabled} onchange="${onchange}">
+   ${["owner","cashier","tailor"].map(r=>
+     `<option value="${r}" ${r===cur?"selected":""}>${ROLE_LABEL[r]}</option>`).join("")}
+  </select>`;
+async function loadStaff(){
+  staffErr="";
+  if(typeof sb==="undefined"||!sb||!sbProfile){staffCache=null;return}
+  try{
+    const [p,i]=await Promise.all([
+      sb.from("pos_staff_profiles").select("*")
+        .eq("shop_id",sbProfile.shop_id).eq("is_active",true).order("created_at"),
+      sb.from("pos_staff_invites").select("*")
+        .eq("shop_id",sbProfile.shop_id).eq("status","pending").order("created_at")]);
+    if(p.error)throw p.error;
+    if(i.error)throw i.error;
+    staffCache={profiles:p.data||[],invites:i.data||[]};
+  }catch(e){staffCache=null;staffErr=e.message||String(e)}
+  if(view==="settings")render();
+}
+function staffSection(){
+  if(myRole()!=="owner")return "";
+  let body;
+  if(staffErr){
+    body=`<div class="grow"><span class="gmain">
+      <span class="gtitle">Staff SQL run ရမယ်</span>
+      <span class="gsub"><span>Supabase SQL Editor မှာ staff-invites.sql တစ်ကြိမ် run ပါ · ${esc(staffErr)}</span></span>
+      </span></div>`;
+  }else if(!staffCache){
+    body=`<div class="grow"><span class="gmain"><span class="gsub"><span>…</span></span></span></div>`;
+  }else{
+    const me=sbProfile&&sbProfile.id;
+    body=staffCache.profiles.map(p=>`<div class="grow">
+      <span class="avatar">${esc((p.display_name||"?").trim()[0]||"?")}</span>
+      <span class="gmain"><span class="gtitle">${esc(p.display_name)}${p.id===me?" (သင်)":""}</span>
+      <span class="gsub"><span>${esc(p.email||"")}</span></span></span>
+      ${roleSelect(p.role,`staffSetRole('${p.id}',this.value)`,p.id===me?"disabled":"")}
+      ${p.id===me?"":`<button class="iconact danger" aria-label="ဖယ်မယ်" onclick="staffRemove('${p.id}','${esc(p.display_name)}')">${IC.trash}</button>`}
+     </div>`).join("")
+    +staffCache.invites.map(i=>`<div class="grow">
+      <span class="avatar">✉</span>
+      <span class="gmain"><span class="gtitle">${esc(i.display_name||i.email)}</span>
+      <span class="gsub"><span>${esc(i.email)} · ဖိတ်ထားဆဲ</span></span></span>
+      ${roleSelect(i.role,`staffInviteRole('${i.id}',this.value)`)}
+      <button class="iconact danger" aria-label="ဖိတ်စာ ဖျက်" onclick="staffInviteCancel('${i.id}')">${IC.x}</button>
+     </div>`).join("");
+    if(!body)body=`<div class="grow"><span class="gmain"><span class="gsub"><span>မရှိပါ</span></span></span></div>`;
+  }
+  return `<div class="setgroup"><h2>ဝန်ထမ်း</h2>${glist(body)}
+   <form class="staffadd" onsubmit="return staffAdd(event)">
+    <input type="email" name="email" placeholder="Email" required inputmode="email" autocomplete="off">
+    <input type="text" name="name" placeholder="နာမည်">
+    ${roleSelect("cashier","")}
+    <button class="btn gold">ဖိတ်မယ်</button>
+   </form></div>`;
+}
+const _vSettingsStaff=vSettings;
+vSettings=function(){
+  if(myRole()!=="owner"){ /* limited: account/language/sign-out only */
+    const profile=(sbProfile&&sbProfile.display_name)||"";
+    const email=(window.sbUser&&sbUser.email)||"";
+    const row=(ic,label,val,onclick,cls="")=>`<button class="setgrow ${cls}" onclick="${onclick}">
+     <span class="setic">${ic}</span><span class="slab">${label}</span>
+     ${val?`<span class="sval">${val}</span>`:""}<span class="chev">${IC.chevR}</span></button>`;
+    $("#main").innerHTML=pageHead("ဆက်တင်","")+`
+     <div class="setgroup"><h2>Account</h2>${glist(
+       row(IC.user,esc(profile),esc(email)+" · "+ROLE_LABEL[myRole()],"window.sbAccount&&sbAccount()")
+      +row(IC.globe,"ဘာသာစကား",lang==="my"?"မြန်မာ":lang==="th"?"ไทย":"English","langPicker()")
+      +row(IC.logout,"Sign out","","window.sbSignOut&&sbSignOut()","danger"))}</div>`;
+    return;
+  }
+  _vSettingsStaff();
+  const main=$("#main"); if(!main)return;
+  main.insertAdjacentHTML("beforeend",staffSection());
+  if(!staffCache&&!staffErr)loadStaff();
+};
+async function staffAdd(e){
+  e.preventDefault();
+  const f=new FormData(e.target);
+  const email=String(f.get("email")||"").trim().toLowerCase();
+  const name=String(f.get("name")||"").trim();
+  const sel=e.target.querySelector(".rolesel");
+  const r=sel?sel.value:"cashier";
+  if(!email)return false;
+  if(staffCache&&staffCache.profiles.some(p=>(p.email||"").toLowerCase()===email))
+    return toast("ဒီ email က ဝန်ထမ်း ဖြစ်ပြီးသား"),false;
+  const {error}=await sb.from("pos_staff_invites").insert({
+    shop_id:sbProfile.shop_id,email,display_name:name||null,role:r,
+    invited_by:sbProfile.id});
+  if(error){toast("ဖိတ်မရပါ: "+error.message);return false}
+  audit("STAFF_INVITE",email+" "+r);save();
+  toast("ဖိတ်ပြီး — ဒီ email နဲ့ sign in ဝင်ရင် ဆိုင်ထဲ ရောက်မယ်");
+  staffCache=null;loadStaff();
+  return false;
+}
+async function staffSetRole(id,r){
+  const {error}=await sb.rpc("pos_staff_set_role",{p_staff_id:id,p_role:r});
+  if(error){toast("မရပါ: "+error.message);staffCache=null;loadStaff();return}
+  audit("STAFF_ROLE",id+" → "+r);save();toast("Role ပြောင်းပြီး");
+  staffCache=null;loadStaff();
+}
+async function staffRemove(id,name){
+  if(!confirm(name+" ကို ဖယ်မလား? Sign in ဝင်လို့ မရတော့ဘူး။"))return;
+  const {error}=await sb.rpc("pos_staff_remove",{p_staff_id:id});
+  if(error){toast("မရပါ: "+error.message);return}
+  audit("STAFF_REMOVE",name);save();toast("ဖယ်ပြီး");
+  staffCache=null;loadStaff();
+}
+async function staffInviteRole(id,r){
+  const {error}=await sb.from("pos_staff_invites").update({role:r}).eq("id",id);
+  if(error)toast("မရပါ: "+error.message);
+  staffCache=null;loadStaff();
+}
+async function staffInviteCancel(id){
+  const {error}=await sb.from("pos_staff_invites")
+    .update({status:"cancelled"}).eq("id",id);
+  if(error){toast("မရပါ: "+error.message);return}
+  toast("ဖိတ်စာ ဖျက်ပြီး");staffCache=null;loadStaff();
+}

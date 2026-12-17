@@ -486,7 +486,8 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
   ${g.type==="အခြား"?fld("အထည် နာမည်",`<input type="text" value="${esc(g.custom)}" oninput="ow.garments[${i}].custom=this.value" placeholder="">`):""}
   ${fld("ချုပ်ခ (฿)",`<input type="number" inputmode="numeric" min="0" value="${g.fee}" oninput="ow.garments[${i}].fee=+this.value||0;ow.deposit=null">`)}
   <div class="field"><label>ပိတ်စ</label>${chipRow(["ဆိုင်ပိတ်စ","Customer ပိတ်စ"],g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ",`owFabric(${i},`)}</div>
-  ${moreBox((g.fabricSource==="shop"&&db.fabrics.length?fld("ပိတ်စ ရွေးပါ",`<select onchange="ow.garments[${i}].fabricId=this.value">${db.fabrics.map(f=>`<option value="${f.id}" ${g.fabricId===f.id?"selected":""}>${esc(f.name)} (${f.meters}m)</option>`).join("")}</select>`):"")+
+  ${g.fabricSource==="shop"?fld("ပိတ်စ ပမာဏ ("+fuLabel()+")",`<input type="number" inputmode="decimal" step="0.25" min="0" value="${Math.round(mToFu(g.fabricMeters==null?fuToM(2):g.fabricMeters)*100)/100}" onchange="ow.garments[${i}].fabricMeters=fuToM(parseFloat(this.value)||0)">`):""}
+  ${moreBox((g.fabricSource==="shop"&&db.fabrics.length?fld("ပိတ်စ ရွေးပါ",`<select onchange="ow.garments[${i}].fabricId=this.value">${db.fabrics.map(f=>`<option value="${f.id}" ${g.fabricId===f.id?"selected":""}>${esc(f.name)} (${fmtFabric(f.meters)})</option>`).join("")}</select>`):"")+
    [["neckline","လည်ပင်း",["Round","V","Boat","Halter","Square","မပါ"]],
     ["sleeve","လက်",["လက်တို","လက်ရှည်","လက်ဖောင်း","လက်မပါ","လက်သုံးပုံ"]],
     ["collar","ကော်လာ",["မပါ","ကော်လာပါ","တရုတ်ကော်လာ","Shirt collar"]],
@@ -544,7 +545,7 @@ function owSave(){
   createdAt:today(),snapshot:JSON.parse(JSON.stringify(cust.measurements[cust.measurements.length-1]||{})),
   garments:ow.garments.map(g=>({id:uid(),type:g.type==="အခြား"?(g.custom||"အခြား"):g.type,fee:+g.fee||0,
    spec:{...g.spec,darts:"",length:""},fabricSource:g.fabricSource,fabricId:g.fabricSource==="shop"?g.fabricId:"",
-   fabricMeters:2,materialCost:0,labourCost:0,photos:[]})),
+   fabricMeters:g.fabricMeters==null?fuToM(2):g.fabricMeters,materialCost:0,labourCost:0,photos:[]})),
   alterations:[],qc:{stitch:false,size:false,closure:false,clean:false,iron:false},
   payments:deposit?[{id:uid(),amount:deposit,method:ow.payMethod,date:today(),note:"စရံ"}]:[]};
  db.orders.unshift(order);save();closeModal();view="orders";render();

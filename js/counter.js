@@ -296,16 +296,16 @@ function fabricForm(){openModal(`<h2>ပိတ်စ အသစ်</h2><form onsu
  ${fld("နာမည် *",`<input id="fb_name" type="text" placeholder="">`)}
  <div class="formgrid">${fld("အမျိုးအစား",`<input id="fb_type" type="text" placeholder="">`)}
  ${fld("အရောင်",`<input id="fb_color" type="text">`)}</div>
- <div class="formgrid">${fld("မီတာ *",`<input id="fb_meters" type="number" inputmode="decimal" step="0.5" min="0" value="10">`)}
- ${fld("တစ်မီတာ ကုန်ကျ (฿)",`<input id="fb_cost" type="number" inputmode="numeric" min="0" value="0">`)}</div>
+ <div class="formgrid">${fld(fuLabel()+" *",`<input id="fb_meters" type="number" inputmode="decimal" step="0.5" min="0" value="10">`)}
+ ${fld("တစ်"+fuLabel()+" ကုန်ကျ (฿)",`<input id="fb_cost" type="number" inputmode="numeric" min="0" value="0">`)}</div>
  <div class="formactions"><button class="btn gold">သိမ်းမယ်</button></div></form>`)}
 function saveFabric(e){e.preventDefault();
  const name=document.getElementById("fb_name").value.trim();
  if(!name)return setErr("fb_name","နာမည် ထည့်ပါ");
  db.fabrics.unshift({id:uid(),name,type:document.getElementById("fb_type").value.trim(),
   color:document.getElementById("fb_color").value.trim(),
-  meters:parseFloat(document.getElementById("fb_meters").value)||0,reserved:0,
-  costPerMeter:parseFloat(document.getElementById("fb_cost").value)||0});
+  meters:Math.round(fuToM(parseFloat(document.getElementById("fb_meters").value)||0)*1000)/1000,reserved:0,
+  costPerMeter:(parseFloat(document.getElementById("fb_cost").value)||0)/fuFactor()});
  audit("FABRIC_ADD",name);save();closeModal();stockTab="fabrics";render();toast("ပိတ်စ သိမ်းပြီး");return false}
 
 /* ---------- Reports ---------- */

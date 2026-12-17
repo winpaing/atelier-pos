@@ -77,7 +77,8 @@ vSettings=function(){const s=db.settings;
  <div class="setgroup"><h2>ဆိုင်</h2>${glist(
    row(IC.store,"ဆိုင်နာမည်",esc(s.shopName),"shopEditForm()")
   +row(IC.mappin,"လိပ်စာ",esc(s.address||"—"),"shopEditForm()")
-  +row(IC.qr,"PromptPay ID",esc(s.promptpayId||"—"),"shopEditForm()"))}</div>
+  +row(IC.qr,"PromptPay ID",esc(s.promptpayId||"—"),"shopEditForm()")
+  +row(IC.ruler,"ပိတ်စ ယူနစ်",fuLabel(),"fabricUnitPicker()"))}</div>
  <div class="setgroup"><h2>Account / Cloud Sync</h2>${glist(
    row(IC.user,esc(profile),esc(email),"window.sbAccount&&sbAccount()")
   +row(IC.refresh,"Cloud Sync",esc(syncTxt.replace(/<[^>]*>/g,"")),"window.sbSync&&sbSync(true)")

@@ -72,7 +72,7 @@ vDashboard=function(){
     <span class="gright"><span class="gamt" ${x.v.stock<=0?'style="color:var(--red)"':""}>ကျန် ${x.v.stock}</span></span><span class="chev">${IC.chevR}</span></button>`).join("")
   +lowF.map(f=>`<button class="grow" onclick="stockTab='fabric';go('products')"><span class="gmain"><span class="gtitle">အထည်စ ${esc(f.name)}</span>
     <span class="gsub"><span>${esc(f.color||"")}</span></span></span>
-    <span class="gright"><span class="gamt">ကျန် ${(f.meters-(f.reserved||0)).toFixed(1)}m</span></span><span class="chev">${IC.chevR}</span></button>`).join(""))}
+    <span class="gright"><span class="gamt">ကျန် ${fmtFabric(f.meters-(f.reserved||0))}</span></span><span class="chev">${IC.chevR}</span></button>`).join(""))}
  ${!isEmpty&&nothing?`<div class="empty">မရှိပါ</div>`:""}
  <button class="salesstrip" onclick="go('reports')" aria-label="အစီရင်ခံစာ ကြည့်ရန်">
   <span class="ss"><span class="ssl">ဒီနေ့ ရောင်းရငွေ</span><span class="ssv">${money(salesNet+orderValue)}</span></span>

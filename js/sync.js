@@ -48,6 +48,7 @@ function sbGate(err){
       <div class="float"><input name="shop" placeholder=" " value="${esc((db.settings&&db.settings.shopName)||"Atelier Fashion Studio")}" required><label>ဆိုင်နာမည်</label></div>
       <div class="float"><input name="name" placeholder=" " value="${esc((sbUser.email||"").split("@")[0])}" required><label>သင့်နာမည်</label></div>
       <button class="btn gold">စမယ်</button></form>
+     <p class="sub" style="margin-top:10px">ဝန်ထမ်း ဖိတ်ထားရင် ဒီ email နဲ့ပဲ ဝင်ပါ — ဆိုင် အသစ် မဖွင့်ပါနဲ့။ မဝင်ရသေးရင် Owner ကို staff SQL run ခိုင်းပါ။</p>
      <button class="btn ghost" style="margin-top:12px" onclick="sbSignOut()">Sign out</button></div></section></div>`;
     return}
   root.innerHTML=`<div class="loginshell">${hero}<section class="loginpanel"><div class="inner">
@@ -77,8 +78,15 @@ async function sbAfterAuth(){
   sbProfile=null;sbShop=null;
   if(sbUser&&sb){
     try{
-      const {data,error}=await sb.from("pos_staff_profiles").select("*").eq("auth_user_id",sbUser.id).eq("is_active",true).limit(1);
+      let {data,error}=await sb.from("pos_staff_profiles").select("*").eq("auth_user_id",sbUser.id).eq("is_active",true).order("created_at").limit(1);
       if(error)throw error;
+      if(!data||!data.length){ /* invited staff: join owner's shop */
+        try{const cl=await sb.rpc("pos_claim_staff_invite");
+          if(!cl.error&&cl.data&&cl.data.length){
+            const again=await sb.from("pos_staff_profiles").select("*").eq("auth_user_id",sbUser.id).eq("is_active",true).order("created_at").limit(1);
+            if(!again.error)data=again.data;
+          }}catch(_){/* staff SQL not run yet: fall through to setup */}
+      }
       if(data&&data.length){sbProfile=data[0];
         const sh=await sb.from("pos_shops").select("*").eq("id",sbProfile.shop_id).single();
         if(!sh.error)sbShop=sh.data;
@@ -88,7 +96,7 @@ async function sbAfterAuth(){
       try{const c=JSON.parse(localStorage.getItem("posCachedProfile")||"null");
         if(c&&c.uid===sbUser.id){sbProfile=c.profile;sbShop=c.shop}}catch(_){}
     }
-    if(sbProfile){role=sbProfile.role;
+    if(sbProfile){role=sbProfile.role;document.body.dataset.role=role;
       if(sbMeta.initializedShopId!==sbProfile.shop_id)sbSync(false);
       else if(sbMeta.pending)sbSync(false);}
   }
@@ -162,32 +170,34 @@ async function sbUpsert(table,rows,opts={}){
   }
 }
 async function sbPush(){
-  const shop=sbProfile.shop_id, staff=sbProfile.id, isTailor=sbProfile.role==="tailor";
+  const shop=sbProfile.shop_id, staff=sbProfile.id, isTailor=sbProfile.role==="tailor", isOwner=sbProfile.role==="owner", isCashier=sbProfile.role==="cashier";
+  /* RLS-scoped push: each role only writes what DB allows (see staff-invites.sql §7) */
   const custId=c=>sbId("customer",c), prodId=p=>sbId("product",p), fabId=f=>sbId("fabric",f);
   const varId=(p,v)=>sbId("variant",p.id+"|"+v.size+"|"+v.color);
   /* shop settings */
   if(sbProfile.role==="owner")await sb.from("pos_shops").update({
     name:db.settings.shopName||"Atelier Fashion Studio",address:db.settings.address||null,
     tax_id:null,vat_rate:0,
-    promptpay_id:db.settings.promptpayId||null}).eq("id",shop);
-  await sbUpsert("pos_customers",db.customers.map(c=>({id:custId(c.id),shop_id:shop,name:c.name,
+    promptpay_id:db.settings.promptpayId||null,
+    settings:{...((sbShop&&sbShop.settings)||{}),fabricUnit:fabricUnit()}}).eq("id",shop);
+  if(isOwner||isCashier)await sbUpsert("pos_customers",db.customers.map(c=>({id:custId(c.id),shop_id:shop,name:c.name,
     phone:c.phone||null,line_id:c.line||null,note:c.note||null,
     vip_level:c.vip==="VVIP"?"vvip":c.vip==="VIP"?"vip":"normal",
     pdpa_consent_at:c.consentAt||null,pdpa_consent_method:c.consentAt?"in_person":null})));
-  await sbUpsert("pos_measurements",db.customers.flatMap(c=>(c.measurements||[]).map(m=>{
+  if(isOwner||isTailor)await sbUpsert("pos_measurements",db.customers.flatMap(c=>(c.measurements||[]).map(m=>{
     const r={id:sbId("measurement",m.id),shop_id:shop,customer_id:custId(c.id),
       measured_at:dateOrNull(m.date)||today(),unit:m.unit==="cm"?"cm":"inch",note:m.note||null};
     SB_MEAS.forEach(([k,col])=>r[col]=m[k]!=null?num(m[k]):null);return r})));
-  await sbUpsert("pos_products",db.products.map(p=>({id:prodId(p.id),shop_id:shop,sku:p.sku||null,
+  if(isOwner)await sbUpsert("pos_products",db.products.map(p=>({id:prodId(p.id),shop_id:shop,sku:p.sku||null,
     name:p.name,category:p.category==="Accessories"?"accessories":p.category==="Service"?"service":"ready_made",
     base_price:num(p.price),cost_price:num(p.cost),photo_path:(p.photo&&p.photo.length<900000)?p.photo:null})));
-  await sbUpsert("pos_product_variants",db.products.flatMap(p=>p.variants.map(v=>({
+  if(isOwner)await sbUpsert("pos_product_variants",db.products.flatMap(p=>p.variants.map(v=>({
     id:varId(p,v),shop_id:shop,product_id:prodId(p.id),size:v.size||"Free",color:v.color||"",
     stock_qty:Math.max(0,Math.round(num(v.stock)))}))));
-  await sbUpsert("pos_fabrics",db.fabrics.map(f=>({id:fabId(f.id),shop_id:shop,name:f.name,
+  if(isOwner)await sbUpsert("pos_fabrics",db.fabrics.map(f=>({id:fabId(f.id),shop_id:shop,name:f.name,
     fabric_type:f.type||null,color:f.color||null,stock_meters:Math.max(0,num(f.meters)),
     cost_per_meter:num(f.costPerMeter)})));
-  await sbUpsert("pos_orders",db.orders.map(o=>({id:sbId("order",o.id),shop_id:shop,
+  if(isOwner||isCashier)await sbUpsert("pos_orders",db.orders.map(o=>({id:sbId("order",o.id),shop_id:shop,
     order_no:o.no,client_txn_id:o.clientTxnId||("local-"+o.id),customer_id:custId(o.customerId),
     measurement_snapshot:o.snapshot||{},production_status:SB_STATUS[o.status]||"new",
     payment_status:o.paymentStatus==="deposit"?"deposit_paid":o.paymentStatus==="paid"?"paid":
@@ -198,7 +208,7 @@ async function sbPush(){
     amount_paid:num(o.paid),fitting_date:dateOrNull(o.fittingDate),
     delivery_date:dateOrNull(o.deliveryDate),note:o.tailor?"Tailor: "+o.tailor:null,
     created_by:staff})));
-  await sbUpsert("pos_order_garments",db.orders.flatMap(o=>o.garments.map((g,i)=>({
+  if(isOwner||isCashier)await sbUpsert("pos_order_garments",db.orders.flatMap(o=>o.garments.map((g,i)=>({
     id:sbId("garment",g.id),shop_id:shop,order_id:sbId("order",o.id),sort_order:i,
     garment_type:g.type,design_spec:g.spec||{},status:SB_STATUS[o.status]||"new",
     fabric_source:g.fabricSource==="customer"?"customer":"shop",
@@ -206,6 +216,32 @@ async function sbPush(){
     fabric_meters:num(g.fabricMeters),tailoring_fee:num(g.fee),
     material_cost:num(g.materialCost),labour_cost:num(g.labourCost),
     alteration_history:o.alterations||[],qc_checklist:o.qc||{}}))));
+  if(isCashier){ /* stock deduction only (trigger-enforced) */
+    for(const p of db.products)for(const v of p.variants){
+      const vid=varId(p,v); if(!isUuid(p.id))continue;
+      const {error}=await sb.from("pos_product_variants")
+        .update({stock_qty:Math.max(0,Math.round(num(v.stock)))})
+        .eq("id",vid).eq("shop_id",shop);
+      if(error)throw new Error("pos_product_variants: "+error.message);
+    }
+  }
+  if(isTailor){ /* production status / QC / alterations only */
+    for(const o of db.orders){ if(!isUuid(o.id))continue;
+      const {error}=await sb.from("pos_orders").update({
+        production_status:SB_STATUS[o.status]||"new",
+        fitting_date:dateOrNull(o.fittingDate),
+        delivery_date:dateOrNull(o.deliveryDate)})
+        .eq("id",o.id).eq("shop_id",shop);
+      if(error)throw new Error("pos_orders: "+error.message);
+      for(const g of o.garments){ if(!isUuid(g.id))continue;
+        const ge=await sb.from("pos_order_garments").update({
+          status:SB_STATUS[o.status]||"new",
+          alteration_history:o.alterations||[],qc_checklist:o.qc||{}})
+          .eq("id",g.id).eq("shop_id",shop);
+        if(ge.error)throw new Error("pos_order_garments: "+ge.error.message);
+      }
+    }
+  }
   if(!isTailor){
     await sbUpsert("pos_cash_sessions",db.cashSessions.map(s=>({id:sbId("cash",s.id),shop_id:shop,
       status:s.closedAt?"closed":"open",opened_by:staff,opened_at:s.openedAt||new Date().toISOString(),
@@ -277,10 +313,18 @@ async function sbPush(){
 /* ---------- pull ---------- */
 async function sbFetch(table){const {data,error}=await sb.from(table).select("*")
   .eq("shop_id",sbProfile.shop_id).limit(2000); if(error)throw new Error(table+": "+error.message); return data}
+async function sbFetchView(view,fallback){try{return await sbFetch(view)}
+  catch(e){return sbFetch(fallback)}} /* fallback only until staff SQL is run */
 async function sbPull(){
-  const isTailor=sbProfile.role==="tailor";
-  const [customers,measurements,products,variants,fabrics,orders,garments]=await Promise.all(
-    ["pos_customers","pos_measurements","pos_products","pos_product_variants","pos_fabrics","pos_orders","pos_order_garments"].map(sbFetch));
+  const isTailor=sbProfile.role==="tailor", isOwner=sbProfile.role==="owner";
+  /* staff read money/cost-free views; direct tables are owner-only in RLS */
+  const [customers,measurements,products,variants,fabrics,orders,garments]=await Promise.all([
+    sbFetch("pos_customers"),sbFetch("pos_measurements"),
+    isOwner?sbFetch("pos_products"):sbFetchView("pos_products_staff","pos_products"),
+    sbFetch("pos_product_variants"),
+    isOwner?sbFetch("pos_fabrics"):sbFetchView("pos_fabrics_staff","pos_fabrics"),
+    isTailor?sbFetchView("pos_orders_tailor","pos_orders"):sbFetch("pos_orders"),
+    isTailor?sbFetchView("pos_order_garments_tailor","pos_order_garments"):sbFetch("pos_order_garments")]);
   if(!customers.length&&!products.length&&!orders.length)return false; /* cloud empty */
   let sales=[],items=[],payments=[],refunds=[],cash=[],moves=[],audit=[];
   if(!isTailor)[sales,items,payments,refunds,cash]=await Promise.all(
@@ -290,6 +334,9 @@ async function sbPull(){
   const oldProdPhotos={};db.products.forEach(p=>{if(p.photo)oldProdPhotos[sbId("product",p.id)]=p.photo});
   const oldPhotos={};db.orders.forEach(o=>o.garments.forEach(g=>{if(g.photos&&g.photos.length)oldPhotos[sbId("garment",g.id)]=g.photos}));
   const keepSettings=db.settings,keepCounters=db.counters;
+  if(sbShop&&sbShop.settings&&sbShop.settings.fabricUnit){
+    keepSettings.fabricUnit=sbShop.settings.fabricUnit;
+    localStorage.setItem("posFabricUnit",keepSettings.fabricUnit)}
   db={
     settings:keepSettings,counters:keepCounters||{sale:2000,order:1000},
     products:products.map(p=>({id:p.id,name:p.name,sku:p.sku||"",category:p.category==="accessories"?"Accessories":"Ready-made",

@@ -5,6 +5,27 @@ let stockTab='products',stockLow=false;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let money=n=>"฿"+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0});
+/* Fabric unit: stored always in metres; display/input in chosen unit.
+   1 yard (ကိုက်) = 0.9144m, 1 foot (ပေ) = 0.3048m. Default ကိုက်. */
+const FABRIC_UNITS={yard:{label:"ကိုက်",m:0.9144},foot:{label:"ပေ",m:0.3048},metre:{label:"မီတာ",m:1}};
+const fabricUnit=()=>{const u=(typeof db!=="undefined"&&db.settings&&db.settings.fabricUnit)
+  ||localStorage.getItem("posFabricUnit")||"yard";
+  return FABRIC_UNITS[u]?u:"yard"};
+const fuFactor=()=>FABRIC_UNITS[fabricUnit()].m;
+const fuLabel=()=>FABRIC_UNITS[fabricUnit()].label;
+const mToFu=m=>(Number(m)||0)/fuFactor();
+const fuToM=v=>(Number(v)||0)*fuFactor();
+const fmtFabric=(m,dec=2)=>{const v=mToFu(m);
+  return (Math.round(v*10**dec)/10**dec).toLocaleString("en-US",{maximumFractionDigits:dec})+" "+fuLabel()};
+const fmtFabricCost=cpm=>money((Number(cpm)||0)*fuFactor())+"/"+fuLabel();
+function setFabricUnit(u){if(!FABRIC_UNITS[u])return;
+  db.settings=db.settings||{};db.settings.fabricUnit=u;
+  localStorage.setItem("posFabricUnit",u);save();closeModal();render();
+  toast("ပိတ်စ ယူနစ်: "+FABRIC_UNITS[u].label)}
+function fabricUnitPicker(){openModal(`<h2>ပိတ်စ ယူနစ်</h2>
+ ${[["yard","ကိုက် (yard)"],["foot","ပေ (foot)"],["metre","မီတာ (metre)"]].map(([v,t])=>
+  `<button class="btn ${fabricUnit()===v?"gold":"ghost"}" style="width:100%;margin-bottom:8px"
+    onclick="setFabricUnit('${v}')">${t}</button>`).join("")}`)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const offsetDate=d=>{const x=new Date(today()+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+d);return x.toISOString().slice(0,10)};
