@@ -14,7 +14,7 @@ const varAvail=(p,v)=>Math.max(0,varStock(v)-(typeof holdQty==="function"?holdQt
 const prodAvail=p=>(p.variants||[]).reduce((a,v)=>a+varAvail(p,v),0);
 function tileHTML(p){
  const stock=prodAvail(p);
- const badge=stock<=0?`<span class="stockbadge out">ကုန်ပြီ</span>`:stock<=3?`<span class="stockbadge low">ကျန် ${stock} ထည်</span>`:"";
+ const badge=stock>0&&stock<=3?`<span class="stockbadge low">ကျန် ${stock} ထည်</span>`:"";
  return `<button class="tile ${stock<=0?"out":""} ${p.id===lastAddedPid&&Date.now()-lastAddedAt<1600?"justadded":""}" ${stock<=0?"disabled":""} onclick="tapProduct('${p.id}')" aria-label="${esc(p.name)}">
  <span class="thumb">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="eager" onerror="this.remove()">`:IC.shirt}${badge}</span>
  <span class="tbody"><span class="tprice">${money(p.price)}</span>

@@ -59,6 +59,8 @@ const TR={
 "Fitting ရက် က ယူရက် ထက် နောက်ကျနေတယ် — Fitting ကို ယူရက် မတိုင်ခင် ထားပါ":["วันลองหลังวันรับ","Fitting after due date"],
 "ငွေဝင်ပြီး အမှန်ခြစ်ပါ":["ติ๊กรับเงินแล้ว","Confirm received"],
 "လက်ကျန် မလုံလောက်ပါ":["สต็อกไม่พอ","Out of stock"],
+"ကုန်ပြီ":["สินค้าหมด","Out of stock"],"နည်းနေပြီ":["เหลือน้อย","Low stock"],
+"Detail · ထည့်မယ်":["รายละเอียด · เพิ่ม","Detail · Add"],
 "ခု":["รายการ","items"],"ယောက်":["คน","people"],"ထည်":["ตัว","pcs"],"ရက်":["วัน","days"],
 "ယနေ့အပ်ရန်":["ส่งวันนี้","Due today"],"အစမ်းဝတ်ရန်":["ลองชุด","Fitting"],"အသစ်":["ใหม่","New"],
 "ရှိ":["มี","with"],"တာပဲ":["เท่านั้น","only"],"မဖွင့်ရသေး":["ยังไม่เปิด","Not open"],
@@ -91,6 +93,8 @@ function trText(s){
  if(lang==="my"||!s)return s;
  const idx=lang==="th"?0:1,t=String(s).trim();
  if(TR[t])return String(s).replace(t,TR[t][idx]);
+ const _left=t.match(/^ကျန်\s*(\d+)(?:\s*ထည်)?$/);
+ if(_left)return (lang==="th"?"เหลือ ":"")+_left[1]+(lang==="th"?" ตัว":" left");
  /* substring only for long phrases: short keys (ပါ/ရင်/ဈေး) mangle inside words */
  let out=s;
  for(const k of TRKEYS){if(k.length>=6&&out.includes(k))out=out.split(k).join(TR[k][idx])}
