@@ -9,7 +9,7 @@ vCustomers=function(){
   return !q||c.name.toLowerCase().includes(q)||(c.phone||"").includes(q)});
  $("#main").innerHTML=pageHead("ဖောက်သည်",`${db.customers.length} ယောက်`,
   `<button class="btn gold addbtn" onclick="customerForm()">+ အသစ်</button>`)
- +searchRow("ရှာပါပါ","vCustomers")
+ +searchRow("ရှာပါ","vCustomers")
  +`<div class="chipbar">${filters.map(([v,label,n])=>
    `<button class="fchip ${custFilter===v?"sel":""}" onclick="custFilter='${v}';vCustomers()">${label} <b>${n}</b></button>`).join("")}</div>`
  +(list.length?glist(list.map(c=>{
