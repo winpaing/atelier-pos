@@ -1742,3 +1742,40 @@ body[data-role="cashier"] .mobilebrand .staffbtn,body[data-role="tailor"] .mobil
 .delsheet p{margin:0 0 16px;color:var(--muted);line-height:1.55}
 .btn.dangerfill{background:var(--red);color:#fff;border-color:var(--red);display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .btn.dangerfill svg{width:18px;height:18px}
+
+/* ===== v64 form alignment: paired inputs same baseline, Burmese-safe ===== */
+input,select,textarea,button{font-family:var(--font)}
+input::placeholder,textarea::placeholder{font-family:var(--font);line-height:1.6;opacity:1}
+/* every field: label row then control row; grid rows keep pairs aligned */
+.field{display:grid;grid-template-rows:minmax(24px,auto) auto;align-content:start;min-width:0}
+.field>label{display:flex;align-items:flex-end;min-height:24px;margin:0 0 4px;padding:1px 0;line-height:1.55;overflow:visible;overflow-wrap:anywhere}
+.formgrid{align-items:start}
+.formgrid>.field{margin-bottom:10px}
+.formgrid.measures>.field>label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.formgrid.measures input{height:var(--ctl-h);min-height:var(--ctl-h)}
+/* unit suffix inside input */
+.unitwrap{position:relative;display:block;min-width:0}
+.unitwrap input{padding-right:52px!important}
+.unitwrap.wide input{padding-right:76px!important}
+.unitsuf{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.5;pointer-events:none;white-space:nowrap}
+/* chips wrap clean, same height */
+.chiprow{align-items:stretch}
+.chiprow .chip{display:inline-flex;align-items:center;justify-content:center;text-align:center}
+/* garment card + wizard spacing consistent */
+.garmentbox{padding:14px;margin-bottom:12px}
+.garmentbox>.field{margin-bottom:10px}
+.totalrow{align-items:center;gap:10px;line-height:1.55}
+.totalrow>*{min-width:0}
+.formactions{position:sticky;bottom:0;z-index:3;background:var(--surface)}
+.modal{scroll-padding-bottom:96px}
+@media(max-width:820px){
+ .formgrid.measures{grid-template-columns:1fr 1fr;gap:0 10px}
+ .field>label{font-size:12.5px}
+ .garmentbox{padding:12px}
+}
+@media(max-width:380px){
+ .formgrid.measures{gap:0 8px}
+ .unitwrap input{padding-right:46px!important}
+ .unitwrap.wide input{padding-right:68px!important}
+ .unitsuf{right:9px;font-size:12px}
+}
