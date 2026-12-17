@@ -205,7 +205,7 @@ vDashboard=function(){
   +(unpaid.length>5?`<button class="lrow" onclick="go('orders')"><span class="lmain"><span class="ltitle" style="color:var(--primary)">နောက်ထပ် ${unpaid.length-5} ခု ကြည့်ရန်</span></span><span class="chev">${IC.chevR}</span></button>`:"")):""}
  ${sect(`Stock နည်း <span class="cnt">${lowP.length+lowF.length}</span>`,
    lowP.map(x=>`<button class="lrow" onclick="go('products')"><span class="lmain"><span class="ltitle">${esc(x.p.name)}</span><br><span class="lsub">${x.v.size} / ${esc(x.v.color)}</span></span><span class="lright"><span class="lamt ${x.v.stock<=0?"red":""}">ကျန် ${x.v.stock}</span></span><span class="chev">${IC.chevR}</span></button>`).join("")
-  +lowF.map(f=>`<button class="lrow" onclick="go('products')"><span class="lmain"><span class="ltitle">ပိတ်စ ${esc(f.name)}</span><br><span class="lsub">${esc(f.color||"")}</span></span><span class="lright"><span class="lamt">ကျန် ${(f.meters-(f.reserved||0)).toFixed(1)}m</span></span><span class="chev">${IC.chevR}</span></button>`).join(""))}
+  +lowF.map(f=>`<button class="lrow" onclick="go('products')"><span class="lmain"><span class="ltitle">ပိတ်စ ${esc(f.name)}</span><br><span class="lsub">${esc(f.color||"")}</span></span><span class="lright"><span class="lamt">ကျန် ${fmtFabric(f.meters-(f.reserved||0))}</span></span><span class="chev">${IC.chevR}</span></button>`).join(""))}
  ${!isEmpty&&nothing?`<div class="empty">မရှိပါ</div>`:""}`;
 };
 
@@ -310,7 +310,7 @@ vProducts=function(){
    <span class="lmain"><span class="ltitle">${esc(f.name)}</span><br>
    <span class="lsub">${esc(f.type||"")} · ${esc(f.color||"")}${f.reserved?` · reserve ${f.reserved}m`:""} · ${money(f.costPerMeter)}/m</span></span>
    <span class="step48"><button onclick="adjustFabric('${f.id}',-0.5)" aria-label="လျှော့">${IC.minus}</button></span>
-   <span class="stocknum ${avail<3?"low":""}" style="min-width:56px">${avail.toFixed(1)}m</span>
+   <span class="stocknum ${avail<3?"low":""}" style="min-width:56px">${fmtFabric(avail)}</span>
    <span class="step48"><button onclick="adjustFabric('${f.id}',0.5)" aria-label="တိုး">${IC.plus}</button></span></div>`}).join("")}</div>`
   :`<div class="empty">${stockLow?"မရှိပါ":q?"မတွေ့ပါ":"မရှိပါ"}<br><button class="btn gold" onclick="fabricForm()">+ ပိတ်စ အသစ်</button></div>`;
  }
@@ -330,7 +330,7 @@ function fabricForm(){openModal(`<h2>ပိတ်စ အသစ်</h2><form onsu
  ${fld("နာမည် *",`<input id="fb_name" type="text" placeholder="">`)}
  <div class="formgrid">${fld("အမျိုးအစား",`<input id="fb_type" type="text" placeholder="">`)}
  ${fld("အရောင်",`<input id="fb_color" type="text">`)}</div>
- <div class="formgrid">${fld(fuLabel()+" *",`<input id="fb_meters" type="number" inputmode="decimal" step="0.5" min="0" value="10">`)}
+ <div class="formgrid">${fld(fuLabel()+" *",`<input id="fb_meters" type="number" inputmode="decimal" step="${fuStep()}" min="0" value="${fuStockQty()}">`)}
  ${fld("တစ်"+fuLabel()+" ကုန်ကျ ("+curSym()+")",`<input id="fb_cost" type="number" inputmode="numeric" min="0" value="0">`)}</div>
  <div class="formactions"><button class="btn gold">သိမ်းမယ်</button></div></form>`)}
 function saveFabric(e){e.preventDefault();

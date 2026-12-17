@@ -3,7 +3,7 @@ function stockAdjustSheet(kind,id,vi){
  if(kind==="ready"){const p=db.products.find(x=>x.id===id);if(!p)return;const v=p.variants[vi];
   adjCtx={kind,id,vi,unit:"ထည်",step:1,cur:v.stock,title:p.name,sub:`${v.size} / ${v.color}`}}
  else{const f=db.fabrics.find(x=>x.id===id);if(!f)return;
-  adjCtx={kind,id,vi:0,unit:fuLabel(),step:fabricUnit()==="foot"?1:0.5,
+  adjCtx={kind,id,vi:0,unit:fuLabel(),step:fuStep(),
    cur:Math.round(mToFu(f.meters-(f.reserved||0))*100)/100,
    title:"အထည်စ "+f.name,sub:`${f.type||""} ${f.color||""}${f.reserved?` · reserve ${fmtFabric(f.reserved)}`:""}`}}
  openModal(`<h2>လက်ကျန် ပြင်ရန်</h2>
@@ -16,7 +16,7 @@ function stockAdjustSheet(kind,id,vi){
 }
 function adjNewVal(qty){if(!adjCtx)return 0;
  const v=adjMode==="in"?adjCtx.cur+qty:adjMode==="out"?adjCtx.cur-qty:qty;
- return Math.max(0,Math.round(v*10)/10)}
+ return Math.max(0,Math.round(v*100)/100)}
 function renderAdj(keepQty){
  const el=document.getElementById("adjbody");if(!el||!adjCtx)return;
  const prev=document.getElementById("adj_qty");
@@ -34,13 +34,13 @@ function renderAdj(keepQty){
  adjPreview();
 }
 function adjStep(d){const el=document.getElementById("adj_qty");if(!el)return;
- el.value=Math.max(0,Math.round(((parseFloat(el.value)||0)+d*adjCtx.step)*10)/10);adjPreview()}
+ el.value=Math.max(0,Math.round(((parseFloat(el.value)||0)+d*adjCtx.step)*100)/100);adjPreview()}
 function adjPreview(){const el=document.getElementById("adj_qty"),out=document.getElementById("adj_preview");
  if(!el||!out||!adjCtx)return;const qty=parseFloat(el.value)||0;
  out.innerHTML=`လက်ကျန် <b>${adjCtx.cur}${adjCtx.unit}</b><span class="arrow">→</span><b>${adjNewVal(qty)}${adjCtx.unit}</b>`}
 function confirmAdj(){if(!adjCtx)return;
  const qty=parseFloat(document.getElementById("adj_qty").value)||0;
- const nv=adjNewVal(qty),delta=Math.round((nv-adjCtx.cur)*10)/10;
+ const nv=adjNewVal(qty),delta=Math.round((nv-adjCtx.cur)*100)/100;
  if(adjCtx.kind==="ready"){const p=db.products.find(x=>x.id===adjCtx.id);const v=p.variants[adjCtx.vi];
   v.stock=Math.round(nv);
   db.stockMoves.unshift({id:uid(),item:`${p.name} ${v.size}/${v.color}`,change:Math.round(delta),

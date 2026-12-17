@@ -58,9 +58,9 @@ function renderHeaderAction(){
   b.className="accountbtn "+(r==="owner"?"gearbtn":"staffbtn");
   b.setAttribute("aria-label",r==="owner"?"ဆက်တင်":"အကောင့်");
   b.title=r==="owner"?"ဆက်တင်":"အကောင့်";
-  b.innerHTML=r==="owner"?IC.settings:IC.user;
+  b.innerHTML=(r==="owner"?(IC.settings||ICONS.settings):IC.user)||IC.check;
   b.onclick=r==="owner"?()=>go("settings"):()=>staffAccount();
-  b.style.cssText="display:inline-flex!important;order:5;margin-left:0;flex:0 0 auto";
+  b.style.cssText="display:inline-flex!important;order:5;margin-left:0;flex:0 0 44px;width:44px;height:44px;overflow:hidden;align-items:center;justify-content:center";
   brand.appendChild(b);
 }
 function applyRoleUI(){

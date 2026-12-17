@@ -31,7 +31,7 @@ function garmentFields(i){const sel=(name,opts)=>`<div class="field"><label>${na
  ${sel("pockets",["မပါ","ဘေးအိတ်ကပ်","ရင်အိတ်ကပ်"])}
  ${sel("closure",["ဇစ်","ကြယ်သီး","ကြိုးချည်","မပါ"])}
  <div class="field"><label>ပိတ်စ ပိုင်ရှင်</label><select name="g${i}_fabricSource"><option value="shop">ဆိုင်ပိတ်စ</option><option value="customer">Customer ပိတ်စ</option></select></div>
- <div class="field"><label>ပိတ်စ</label><select name="g${i}_fabricId">${db.fabrics.map(f=>`<option value="${f.id}">${esc(f.name)} (${f.meters}m ကျန်)</option>`).join("")}</select></div>
+ <div class="field"><label>ပိတ်စ</label><select name="g${i}_fabricId">${db.fabrics.map(f=>`<option value="${f.id}">${esc(f.name)} (${fmtFabric(f.meters)} ကျန်)</option>`).join("")}</select></div>
  </div><div class="field"><label>Design မှတ်ချက်</label><input type="text" name="g${i}_note" placeholder="ဥပမာ ခါးကျဉ်းကျဉ်း၊ ဇာအနားသတ်"></div></div>`}
 function orderForm(){
  garmentCount=1;
@@ -160,7 +160,7 @@ function vProducts(){
  ${db.products.map(p=>`<tr><td><b>${esc(p.name)}</b><br><small>${p.category}</small></td><td>${p.sku}</td><td>${money(p.price)}</td>
  <td>${p.variants.map((v,i)=>`<span class="badge ${v.stock<=2?"red":"green"}" style="margin:2px">${v.size}/${esc(v.color)}: ${v.stock}</span>
  <button class="qtybtn" onclick="adjustStock('${p.id}',${i},1)">+</button><button class="qtybtn" onclick="adjustStock('${p.id}',${i},-1)">−</button>`).join("<br>")}</td></tr>`).join("")}</table>
- <div class="section"><h2>ပိတ်စ Stock (မီတာ)</h2><table><tr><th>ပိတ်စ</th><th>အမျိုးအစား</th><th>အရောင်</th><th>ကျန်မီတာ</th><th>တစ်မီတာ ကုန်ကျ</th></tr>
+ <div class="section"><h2>ပိတ်စ Stock</h2><table><tr><th>ပိတ်စ</th><th>အမျိုးအစား</th><th>အရောင်</th><th>ကျန်</th><th>ကုန်ကျ</th></tr>
  ${db.fabrics.map(f=>`<tr><td><b>${esc(f.name)}</b></td><td>${f.type}</td><td>${esc(f.color)}</td><td>${f.meters<3?`<span class="badge red">${f.meters}m</span>`:`${f.meters}m`}</td><td>${money(f.costPerMeter)}</td></tr>`).join("")}</table></div>
  <div class="section"><h2>Stock Movement မှတ်တမ်း</h2>${db.stockMoves.length?`<table><tr><th>ရက်</th><th>ပစ္စည်း</th><th>အပြောင်း</th><th>အကြောင်း</th><th>လုပ်သူ</th></tr>
  ${db.stockMoves.slice(0,15).map(m=>`<tr><td>${fmtDate(m.date)}</td><td>${esc(m.item)}</td><td>${m.change>0?"+":""}${m.change}</td><td>${esc(m.reason)}</td><td>${esc(m.by)}</td></tr>`).join("")}</table>`:`<div class="empty">မရှိပါ</div>`}</div>`;

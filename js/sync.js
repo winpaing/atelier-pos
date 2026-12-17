@@ -591,7 +591,7 @@ async function sbPull(){
   const keepSettings=db.settings,keepCounters=db.counters;
   if(sbShop&&sbShop.settings){
     if(sbShop.settings.currency&&CURRENCIES[sbShop.settings.currency]){keepSettings.currency=sbShop.settings.currency;localStorage.setItem("posCurrency",sbShop.settings.currency)}
-    if(sbShop.settings.fabricUnit){keepSettings.fabricUnit=sbShop.settings.fabricUnit;
+    if(sbShop.settings.fabricUnit){keepSettings.fabricUnit=normalizeFabricUnit(sbShop.settings.fabricUnit);
       localStorage.setItem("posFabricUnit",keepSettings.fabricUnit)}
     if(Array.isArray(sbShop.settings.measureTemplates)&&sbShop.settings.measureTemplates.length)
       keepSettings.measureTemplates=sbShop.settings.measureTemplates;

@@ -1726,3 +1726,5 @@ body[data-role="cashier"] .mobilebrand .staffbtn,body[data-role="tailor"] .mobil
 /* ===== v61 header action: exactly one, role-derived, never hidden ===== */
 .mobilebrand #headAction{display:inline-flex!important;order:5;margin-left:0;flex:0 0 auto;width:44px!important;height:44px!important;min-width:44px;min-height:44px;padding:0!important;align-items:center;justify-content:center;border-radius:11px;color:var(--primary);background:var(--primary-soft);border:1.5px solid #9DBBA9;visibility:visible!important;opacity:1!important}
 .mobilebrand #headAction svg.duo{width:21px;height:21px}
+.mobilebrand #headAction{overflow:hidden!important;flex:0 0 44px!important}
+

@@ -12,14 +12,24 @@ let money=n=>{const c=CURRENCIES[currency()];return c.sym+(c.sym==="Ks"?" ":"")+
 const varPrice=(p,v)=>(v&&+v.price>0)?+v.price:+p.price||0;
 function setCurrency(c){if(!CURRENCIES[c])return;db.settings=db.settings||{};db.settings.currency=c;localStorage.setItem("posCurrency",c);save();closeModal();render();toast("Currency: "+CURRENCIES[c].label)}
 function currencyPicker(){openModal(`<h2>Currency ငွေကြေး</h2>${[["THB","฿ BAHT — ထိုင်းဘတ် (THB)"],["MMK","Ks ကျပ် — မြန်မာကျပ် (MMK)"]].map(([v,t])=>`<button class="btn ${currency()===v?"gold":"ghost"}" style="width:100%;margin-bottom:8px" onclick="setCurrency('${v}')">${t}</button>`).join("")}<p style="font-size:13px;color:var(--muted)">ငွေကြေး ပြောင်းရင် ပြသပုံပဲ ပြောင်းတယ် — ပမာဏ မပြောင်းပါ။</p>`)}
-/* Fabric unit: stored always in metres; display/input in chosen unit.
-   1 yard (ကိုက်) = 0.9144m, 1 foot (ပေ) = 0.3048m. Default ကိုက်. */
-const FABRIC_UNITS={yard:{label:"ကိုက်",m:0.9144},foot:{label:"ပေ",m:0.3048},metre:{label:"မီတာ",m:1}};
-const fabricUnit=()=>{const u=(typeof db!=="undefined"&&db.settings&&db.settings.fabricUnit)
+/* Fabric unit: cm / inches / yard only. Stored always in metres internally.
+   1 yard (ကိုက်) = 0.9144m = 36in = 91.44cm; 1 inch (လက်မ) = 0.0254m; 1cm = 0.01m.
+   Default ကိုက်. Legacy metre→cm, foot→inches. */
+const FABRIC_UNITS={cm:{label:"cm",m:0.01,step:1,defQty:180,stockQty:900},
+ inch:{label:"လက်မ",m:0.0254,step:1,defQty:72,stockQty:360},
+ yard:{label:"ကိုက်",m:0.9144,step:0.25,defQty:2,stockQty:10}};
+const normalizeFabricUnit=u=>({metre:"cm",meter:"cm",m:"cm",foot:"inch",feet:"inch",ft:"inch",inches:"inch",in:"inch",yards:"yard",yd:"yard"}[u]||u);
+const fabricUnit=()=>{const raw=(typeof db!=="undefined"&&db.settings&&db.settings.fabricUnit)
   ||localStorage.getItem("posFabricUnit")||"yard";
-  return FABRIC_UNITS[u]?u:"yard"};
+  const u=normalizeFabricUnit(raw);const out=FABRIC_UNITS[u]?u:"yard";
+  if(out!==raw){try{localStorage.setItem("posFabricUnit",out);
+    if(typeof db!=="undefined"&&db.settings)db.settings.fabricUnit=out}catch(e){}}
+  return out};
 const fuFactor=()=>FABRIC_UNITS[fabricUnit()].m;
 const fuLabel=()=>FABRIC_UNITS[fabricUnit()].label;
+const fuStep=()=>FABRIC_UNITS[fabricUnit()].step;
+const fuDefaultQty=()=>FABRIC_UNITS[fabricUnit()].defQty;
+const fuStockQty=()=>FABRIC_UNITS[fabricUnit()].stockQty;
 const mToFu=m=>(Number(m)||0)/fuFactor();
 const fuToM=v=>(Number(v)||0)*fuFactor();
 const fmtFabric=(m,dec=2)=>{const v=mToFu(m);
@@ -31,7 +41,7 @@ function setFabricUnit(u){if(!FABRIC_UNITS[u])return;
   localStorage.setItem("posFabricUnit",u);save();closeModal();render();
   toast("ပိတ်စ ယူနစ်: "+FABRIC_UNITS[u].label)}
 function fabricUnitPicker(){openModal(`<h2>ပိတ်စ ယူနစ်</h2>
- ${[["yard","ကိုက် (yard)"],["foot","ပေ (foot)"],["metre","မီတာ (metre)"]].map(([v,t])=>
+ ${[["cm","cm"],["inch","လက်မ (inches)"],["yard","ကိုက် (yard)"]].map(([v,t])=>
   `<button class="btn ${fabricUnit()===v?"gold":"ghost"}" style="width:100%;margin-bottom:8px"
     onclick="setFabricUnit('${v}')">${t}</button>`).join("")}`)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
