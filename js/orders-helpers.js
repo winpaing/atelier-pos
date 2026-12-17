@@ -103,11 +103,11 @@ function orderDetail(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
  <textarea name="note" rows="2" placeholder="ဥပမာ — ခါး ၁ လက်မ သီ" required></textarea>
  <button class="btn gold">မှတ်တမ်း ထည့်မယ်</button></form></div>
  <div class="section"><h2>QC Checklist</h2>
- ${[["stitch","ချုပ်ရိုး သပ်ရပ်"],["size","အတိုင်းအတာ ကိုယ်တိုင်းနဲ့ ကိုက်"],["closure","ဇစ်/ကြယ်သီး အလုပ်လုပ်"],["clean","အစွန်းအထင်း မရှိ"],["iron","မီးပူတိုက်ပြီး"]].map(([k,t])=>`<label class="checkrow"><input type="checkbox" ${o.qc[k]?"checked":""} onchange="setQC('${o.id}','${k}',this.checked)"> ${t}</label>`).join("")}
+ ${[["stitch","ချုပ်ရိုး သပ်ရပ်"],["size","အတိုင်းအတာ ကိုယ်တိုင်းနဲ့ ကိုက်"],["closure","ဇစ်/ကြယ်သီး အလုပ်လုပ်"],["clean","အစွန်းအထင်း မရှိ"],["iron","မီးပူတိုက်ပြီး"]].map(([k,t])=>`<label class="checkrow"><input type="checkbox" ${(o.qc||{})[k]?"checked":""} onchange="setQC('${o.id}','${k}',this.checked)"> ${t}</label>`).join("")}
  </div>`);
 }
 function setStatus(id,s){const o=db.orders.find(x=>x.id===id);o.status=s;save();orderDetail(id);renderNav();toast(o.no+" → "+STATUS_MM[s])}
-function setQC(id,k,v){const o=db.orders.find(x=>x.id===id);o.qc[k]=v;save()}
+function setQC(id,k,v){const o=db.orders.find(x=>x.id===id);o.qc=o.qc||{};o.qc[k]=v;save()}
 function paySetAmt(btn,v){const f=btn.closest("form");f.amount.value=v;f.amount.focus()}
 function paySetMethod(btn){const f=btn.closest("form");f.querySelectorAll(".paymethod").forEach(b=>b.classList.toggle("sel",b===btn));f.method.value=btn.dataset.m}
 function addPayment(e,id){e.preventDefault();const f=new FormData(e.target);const o=db.orders.find(x=>x.id===id);
