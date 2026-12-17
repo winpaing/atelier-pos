@@ -279,7 +279,8 @@ body.authed #loginroot{display:none}
  .modal h2{font-size:20px}
  .closebtn{width:46px;height:46px}
  .modal form>button.btn{position:sticky;bottom:0;width:100%;min-height:56px;font-size:16px;z-index:2}
- .formactions{display:flex;gap:10px;position:sticky;bottom:0;background:var(--surface);padding:10px 0 calc(4px + env(safe-area-inset-bottom));z-index:2}
+ .modalwrap{z-index:70}
+.formactions{display:flex;gap:10px;position:sticky;bottom:0;background:var(--surface);padding:10px 0 calc(4px + env(safe-area-inset-bottom));z-index:2}
  .formactions .btn{flex:1}
  .products{grid-template-columns:1fr 1fr;gap:10px}
  .product .body{padding:13px}
@@ -298,6 +299,37 @@ body.authed #loginroot{display:none}
 }
 @media(max-width:820px){.kbdonly,.kbdhint{display:none!important}}
 @media(max-width:380px){.card .value{font-size:20px}.navbtn{font-size:9.5px}}
+
+/* ===== v7 simple forms ===== */
+.fhelp{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.6}
+.ferr{font-size:13px;color:var(--red);margin-top:5px;display:none}
+.field.invalid input{border-color:var(--red)}
+.field.invalid .ferr{display:block}
+details.more{border:1px dashed var(--line);border-radius:14px;padding:4px 14px;margin:14px 0;background:var(--surface2)}
+details.more>summary{cursor:pointer;font-weight:600;font-size:14.5px;padding:12px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+details.more>summary::after{content:"＋";color:var(--gold-d);font-size:18px}
+details.more[open]>summary::after{content:"－"}
+details.more .morebody{padding-bottom:12px}
+.chiprow{display:flex;gap:8px;flex-wrap:wrap}
+.chiprow .chip{min-height:46px;padding:10px 16px;font-size:14.5px;border-radius:99px}
+.bigfield input{font-size:19px!important;font-weight:700;min-height:60px}
+.wizsteps{display:flex;gap:6px;margin:4px 0 18px}
+.wizsteps div{flex:1;text-align:center;font-size:11.5px;color:var(--muted);padding-top:8px;border-top:4px solid var(--line);line-height:1.5}
+.wizsteps div.on{border-color:var(--gold);color:var(--gold-d);font-weight:700}
+.wizsteps div.done{border-color:var(--green);color:var(--green)}
+.custpick{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:14px 16px;margin-bottom:9px;min-height:56px;font-size:15.5px}
+.custpick.sel{border-color:var(--gold);background:#fdf7ec;box-shadow:0 0 0 3px rgba(201,168,118,.25)}
+.custpick small{color:var(--muted)}
+.vrow{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--surface2)}
+.vrow .vgrid{display:grid;grid-template-columns:1fr 96px;gap:10px;margin-top:10px}
+.photopick{display:flex;align-items:center;gap:14px;border:1.5px dashed var(--line);border-radius:14px;padding:12px;margin-bottom:16px;cursor:pointer;min-height:64px}
+.photopick img{width:52px;height:52px;object-fit:cover;border-radius:12px}
+.reviewrow{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.reviewrow span{color:var(--muted)}
+.product .ph img{width:100%;height:100%;object-fit:cover}
+.formactions{display:flex;gap:10px;position:sticky;bottom:0;background:var(--surface);padding:12px 0 calc(6px + env(safe-area-inset-bottom));z-index:3;margin-top:16px}
+.formactions .btn{flex:1;min-height:56px;font-size:16px}
+@media(max-width:820px){.modal form>button.btn{position:static}}
 </style>
 </head>
 <body>
@@ -399,7 +431,7 @@ function vPOS(){
  $("#main").innerHTML=head("POS — ကောင်တာရောင်းရန်","Ready-made ပစ္စည်း ရွေးပြီး ငွေရှင်းပါ")+`
  <div class="toolbar"><input class="search" placeholder="ပစ္စည်း နာမည် / SKU ရှာပါ..." value="${esc(searchQ)}" oninput="searchQ=this.value;vPOS();const el=$('.search');el.focus();el.setSelectionRange(el.value.length,el.value.length)"></div>
  <div class="poslayout"><div class="products">
- ${list.map(p=>{const sel=selVariant[p.id]??0;const v=p.variants[sel];return `<div class="product"><div class="ph" style="background:linear-gradient(135deg,${p.color},${p.color}bb)">${esc(p.name[0])}</div><div class="body">
+ ${list.map(p=>{const sel=selVariant[p.id]??0;const v=p.variants[sel];return `<div class="product"><div class="ph" style="background:linear-gradient(135deg,${p.color},${p.color}bb)">${p.photo?`<img src="${p.photo}" alt="">`:esc(p.name[0])}</div><div class="body">
  <div class="name">${esc(p.name)}</div><div class="meta">${p.sku} · ${p.category}</div>
  <div class="chips">${p.variants.map((x,i)=>`<button class="chip ${i===sel?"sel":""}" onclick="selVariant['${p.id}']=${i};vPOS()">${x.size} / ${esc(x.color)} (${x.stock})</button>`).join("")}</div>
  <div style="display:flex;justify-content:space-between;align-items:center"><span class="price">${money(p.price)}</span>
@@ -989,6 +1021,202 @@ document.addEventListener("keydown",e=>{
   if(p)addCart(p.id)}
  if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&view==="pos")checkout();
 });
+
+/* ===== v7: simple mobile forms (progressive disclosure) ===== */
+const lastVals=(()=>{try{return JSON.parse(localStorage.getItem("posLast")||"{}")}catch(e){return{}}})();
+function remember(k,v){lastVals[k]=v;localStorage.setItem("posLast",JSON.stringify(lastVals))}
+function chipRow(opts,val,fn){return `<div class="chiprow">${opts.map(o=>`<button type="button" class="chip ${o===val?"sel":""}" onclick="${fn}('${String(o).replace(/'/g,"\\'")}')">${esc(o)}</button>`).join("")}</div>`}
+function moreBox(inner){return `<details class="more"><summary>နောက်ထပ် အချက်အလက်</summary><div class="morebody">${inner}</div></details>`}
+function fld(label,inner,help){return `<div class="field"><label>${label}</label>${inner}${help?`<div class="fhelp">${help}</div>`:""}<div class="ferr"></div></div>`}
+function setErr(id,msg){const el=document.getElementById(id);if(!el)return false;const f=el.closest(".field");if(f){f.classList.add("invalid");f.querySelector(".ferr").textContent=msg}el.focus();return false}
+
+/* ---- Product: name, price, category, photo + variants ---- */
+let pf=null;
+productForm=function(){pf={cat:lastVals.category||"Ready-made",photo:"",variants:[{size:"M",color:lastVals.color||"အနက်",stock:5}]};
+ openModal(`<h2>Product အသစ်</h2><div id="pfbody"></div>`);renderPF()};
+function renderPF(){const el=document.getElementById("pfbody");if(!el)return;
+ const name=(document.getElementById("pf_name")||{}).value||pf.name||"",price=(document.getElementById("pf_price")||{}).value||pf.price||"";
+ pf.name=name;pf.price=price;
+ el.innerHTML=`<form onsubmit="return saveProduct2(event)">
+ <label class="photopick">${pf.photo?`<img src="${pf.photo}">`:`<span style="font-size:26px">＋</span>`}<span>${pf.photo?"ဓာတ်ပုံ ပြောင်းရန်":"ဓာတ်ပုံ ထည့်ရန် (မထည့်လည်း ရ)"}</span>
+ <input type="file" accept="image/*" hidden onchange="pfPhoto(event)"></label>
+ ${fld("ပစ္စည်း နာမည် *",`<input id="pf_name" type="text" value="${esc(name)}" placeholder="ဥပမာ ပိုးဂါဝန်" autocomplete="off">`)}
+ ${fld("ဈေးနှုန်း (฿) *",`<input id="pf_price" type="number" inputmode="numeric" min="0" value="${esc(price)}" placeholder="0">`)}
+ <div class="field"><label>အမျိုးအစား</label>${chipRow(["Ready-made","ဂါဝန်","အင်္ကျီ","ထဘီ","ပိတ်စ","အခြား"],pf.cat,"pfCat")}</div>
+ <div class="field"><label>Size / အရောင် / လက်ကျန်</label>
+ ${pf.variants.map((v,i)=>`<div class="vrow">${chipRow(["S","M","L","XL","Free"],v.size,`pfSize(${i},`)}
+  <div class="vgrid"><input type="text" placeholder="အရောင်" value="${esc(v.color)}" oninput="pf.variants[${i}].color=this.value">
+  <input type="number" inputmode="numeric" min="0" placeholder="လက်ကျန်" value="${v.stock}" oninput="pf.variants[${i}].stock=+this.value||0" aria-label="stock"></div>
+  ${pf.variants.length>1?`<button type="button" class="btn small danger" style="margin-top:8px" onclick="pf.variants.splice(${i},1);renderPF()">ဒီ variant ဖျက်</button>`:""}</div>`).join("")}
+ <button type="button" class="btn ghost" style="width:100%" onclick="pf.variants.push({size:'M',color:'',stock:0});renderPF()">+ Size/အရောင် ထပ်ထည့်</button></div>
+ ${moreBox(fld("SKU (အလိုအလျောက် ထုတ်ပေးမယ်)",`<input id="pf_sku" type="text" value="${esc(pf.sku||"")}" placeholder="မထည့်ရင် auto">`)+
+ fld("ကုန်ကျစရိတ် (฿)",`<input id="pf_cost" type="number" inputmode="numeric" min="0" value="${esc(pf.cost||"")}">`))}
+ <div class="formactions"><button class="btn gold">သိမ်းမယ်</button></div></form>`}
+function pfCat(c){pf.cat=c;renderPF()}
+function pfSize(i,s){pf.variants[i].size=s;renderPF()}
+function pfPhoto(e){const file=e.target.files[0];if(!file)return;const img=new Image();
+ img.onload=()=>{const c=document.createElement("canvas");const sc=Math.min(1,640/img.width);
+  c.width=img.width*sc;c.height=img.height*sc;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  pf.photo=c.toDataURL("image/jpeg",0.72);renderPF()};
+ img.src=URL.createObjectURL(file)}
+function saveProduct2(e){e.preventDefault();
+ const name=document.getElementById("pf_name").value.trim(),price=+document.getElementById("pf_price").value;
+ if(!name)return setErr("pf_name","နာမည် ထည့်ပါ");
+ if(!(price>0))return setErr("pf_price","ဈေးနှုန်း ထည့်ပါ");
+ const sku=(document.getElementById("pf_sku")||{}).value?.trim()||("SKU-"+(1000+db.products.length+1));
+ remember("category",pf.cat);if(pf.variants[0]?.color)remember("color",pf.variants[0].color);
+ db.products.unshift({id:uid(),name,sku,category:pf.cat,price,cost:+(document.getElementById("pf_cost")||{}).value||0,
+  color:"#9d4e5a",photo:pf.photo||"",variants:pf.variants.map(v=>({size:v.size,color:v.color||"—",stock:+v.stock||0}))});
+ save();closeModal();render();toast("Product သိမ်းပြီးပါပြီ");return false}
+
+/* ---- Customer: name + phone only ---- */
+customerForm=function(){openModal(`<h2>Customer အသစ်</h2><form onsubmit="return saveCustomer2(event)">
+ ${fld("နာမည် *",`<input id="cf_name" type="text" placeholder="Customer နာမည်" autocomplete="name">`)}
+ ${fld("ဖုန်းနံပါတ် *",`<input id="cf_phone" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx" autocomplete="tel">`)}
+ <label class="checkrow"><input type="checkbox" id="cf_consent" checked> ကိုယ်တိုင်း သိမ်းရန် သဘောတူပြီး (PDPA)</label>
+ ${moreBox(fld("LINE ID",`<input id="cf_line" type="text">`)+fld("မှတ်ချက်",`<input id="cf_note" type="text">`))}
+ <div class="formactions"><button class="btn gold">သိမ်းမယ်</button></div></form>`)};
+function saveCustomer2(e){e.preventDefault();
+ const name=document.getElementById("cf_name").value.trim(),phone=document.getElementById("cf_phone").value.trim();
+ if(!name)return setErr("cf_name","နာမည် ထည့်ပါ");
+ if(phone.replace(/\D/g,"").length<7)return setErr("cf_phone","ဖုန်းနံပါတ် မှန်အောင် ထည့်ပါ");
+ db.customers.unshift({id:uid(),name,phone,line:document.getElementById("cf_line")?.value||"",
+  note:document.getElementById("cf_note")?.value||"",vip:"",measurements:[]});
+ save();closeModal();render();toast("Customer သိမ်းပြီးပါပြီ");return false}
+
+/* ---- Measurements: 6 common + unit toggle ---- */
+let mfUnit="inch";
+const MEASURE_COMMON=["bust","waist","hip","shoulder","sleeve","dressLength"];
+measureForm=function(cid){const c=db.customers.find(x=>x.id===cid);const last=c.measurements[c.measurements.length-1]||{};
+ mfUnit=lastVals.unit||"inch";window._mf={cid,last};
+ openModal(`<h2>${esc(c.name)} — ကိုယ်တိုင်း</h2><div id="mfbody"></div>`);renderMF()};
+function mfVal(k){const v=window._mf.last[k];if(!v)return"";return mfUnit==="cm"?(v*2.54).toFixed(1):v}
+function renderMF(){const el=document.getElementById("mfbody");if(!el)return;
+ const inp=([k,t])=>fld(`${t} (${mfUnit==="cm"?"cm":"လက်မ"})`,`<input id="mf_${k}" type="number" inputmode="decimal" step="0.25" min="0" value="${mfVal(k)}" placeholder="0">`);
+ el.innerHTML=`<form onsubmit="return saveMeasure2(event)">
+ <div class="field"><label>ယူနစ်</label>${chipRow(["inch","cm"],mfUnit,"mfSetUnit")}</div>
+ <div class="formgrid measures">${MEASURE_FIELDS.filter(([k])=>MEASURE_COMMON.includes(k)).map(inp).join("")}</div>
+ ${moreBox(`<div class="formgrid measures">${MEASURE_FIELDS.filter(([k])=>!MEASURE_COMMON.includes(k)).map(inp).join("")}</div>`+
+ fld("မှတ်ချက်",`<input id="mf_note" type="text">`))}
+ <p class="fhelp">အရင်တန်ဖိုးတွေ ဖြည့်ထားတယ် — ပြောင်းတာပဲ ပြင်ပါ။ Version အသစ် သိမ်းမယ်။</p>
+ <div class="formactions"><button class="btn gold">ကိုယ်တိုင်း သိမ်းမယ်</button></div></form>`}
+function mfSetUnit(u){mfUnit=u;remember("unit",u);renderMF()}
+function saveMeasure2(e){e.preventDefault();const c=db.customers.find(x=>x.id===window._mf.cid);
+ const m={id:uid(),date:today(),unit:"inch",note:document.getElementById("mf_note")?.value||""};
+ let any=false;
+ MEASURE_FIELDS.forEach(([k])=>{const el=document.getElementById("mf_"+k);let v=el?parseFloat(el.value):NaN;
+  if(v>0){if(mfUnit==="cm")v=Math.round(v/2.54*100)/100;m[k]=v;any=true}});
+ if(!any){toast("ကိုယ်တိုင်း တစ်ခုခု ထည့်ပါ");return false}
+ c.measurements.push(m);save();closeModal();render();toast("ကိုယ်တိုင်း သိမ်းပြီးပါပြီ");return false}
+
+/* ---- Order wizard ---- */
+let ow=null;
+const GARMENT_TYPES=["ဂါဝန်","ရင်ဖုံး","ရှပ်","ထဘီ","အင်္ကျီ","အခြား"];
+orderForm=function(){ow={step:1,customerId:db.customers[0]?.id||"",newCust:false,ncName:"",ncPhone:"",q:"",
+ garments:[{type:lastVals.garmentType||"ဂါဝန်",custom:"",fee:lastVals.fee||1500,fabricSource:"shop",fabricId:db.fabrics[0]?.id||"",
+  spec:{neckline:"Round",sleeve:"လက်တို",collar:"မပါ",lining:"မပါ",pockets:"မပါ",closure:"ဇစ်",note:""}}],
+ deliveryDate:offsetDate(7),fittingDate:offsetDate(3),deposit:null,payMethod:lastVals.payMethod||"Cash",
+ tailor:lastVals.tailor||"",approved:true};
+ openModal(`<h2>အပ်ထည် အသစ်</h2><div id="owbody"></div>`);renderOW()};
+function owTotal(){return ow.garments.reduce((a,g)=>a+(+g.fee||0),0)}
+function owDeposit(){return ow.deposit==null?Math.round(owTotal()/2):ow.deposit}
+function wizHead(){const names=["Customer","အထည်","ငွေ/ရက်","စစ်"];
+ return `<div class="wizsteps">${names.map((n,i)=>`<div class="${ow.step===i+1?"on":ow.step>i+1?"done":""}">${i+1}. ${n}</div>`).join("")}</div>`}
+function renderOW(){const el=document.getElementById("owbody");if(!el)return;let body="";
+ if(ow.step===1){
+  const list=db.customers.filter(c=>!ow.q||c.name.toLowerCase().includes(ow.q.toLowerCase())||c.phone.includes(ow.q));
+  body=`<div class="field"><label>Customer ရွေးပါ</label>
+  <input type="search" placeholder="နာမည် / ဖုန်း ရှာ" value="${esc(ow.q)}" oninput="ow.q=this.value;renderOW();const s=document.querySelector('#owbody input[type=search]');s.focus();s.setSelectionRange(s.value.length,s.value.length)"></div>
+  ${list.slice(0,8).map(c=>`<button type="button" class="custpick ${ow.customerId===c.id&&!ow.newCust?"sel":""}" onclick="ow.customerId='${c.id}';ow.newCust=false;renderOW()"><b>${esc(c.name)}</b> <small>${esc(c.phone)}</small></button>`).join("")||`<p class="fhelp">Customer မတွေ့ပါ — အသစ် ထည့်ပါ</p>`}
+  <button type="button" class="btn ghost" style="width:100%;margin-top:6px" onclick="ow.newCust=!ow.newCust;renderOW()">${ow.newCust?"− ပိတ်မယ်":"+ Customer အသစ်"}</button>
+  ${ow.newCust?`<div style="margin-top:14px">${fld("နာမည် *",`<input id="ow_ncname" type="text" value="${esc(ow.ncName)}" oninput="ow.ncName=this.value">`)}
+  ${fld("ဖုန်း *",`<input id="ow_ncphone" type="tel" inputmode="tel" value="${esc(ow.ncPhone)}" oninput="ow.ncPhone=this.value">`)}</div>`:""}`;
+ }else if(ow.step===2){
+  body=ow.garments.map((g,i)=>`<div class="garmentbox"><b>အထည် ${i+1}</b>
+  <div class="field" style="margin-top:12px"><label>အမျိုးအစား</label>${chipRow(GARMENT_TYPES,g.type,`owGType(${i},`)}</div>
+  ${g.type==="အခြား"?fld("အထည် နာမည်",`<input type="text" value="${esc(g.custom)}" oninput="ow.garments[${i}].custom=this.value" placeholder="ဥပမာ ကုတ်အင်္ကျီ">`):""}
+  ${fld("ချုပ်ခ (฿)",`<input type="number" inputmode="numeric" min="0" value="${g.fee}" oninput="ow.garments[${i}].fee=+this.value||0;ow.deposit=null">`)}
+  <div class="field"><label>ပိတ်စ</label>${chipRow(["ဆိုင်ပိတ်စ","Customer ပိတ်စ"],g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ",`owFabric(${i},`)}</div>
+  ${moreBox((g.fabricSource==="shop"&&db.fabrics.length?fld("ပိတ်စ ရွေးပါ",`<select onchange="ow.garments[${i}].fabricId=this.value">${db.fabrics.map(f=>`<option value="${f.id}" ${g.fabricId===f.id?"selected":""}>${esc(f.name)} (${f.meters}m)</option>`).join("")}</select>`):"")+
+   [["neckline","လည်ပင်း",["Round","V","Boat","Halter","Square","မပါ"]],
+    ["sleeve","လက်",["လက်တို","လက်ရှည်","လက်ဖောင်း","လက်မပါ","လက်သုံးပုံ"]],
+    ["collar","ကော်လာ",["မပါ","ကော်လာပါ","တရုတ်ကော်လာ","Shirt collar"]],
+    ["lining","အတွင်းခံ",["ပါ","မပါ"]],["pockets","အိတ်ကပ်",["မပါ","ဘေးအိတ်ကပ်","ရင်အိတ်ကပ်"]],
+    ["closure","ပိတ်နည်း",["ဇစ်","ကြယ်သီး","ကြိုးချည်","မပါ"]]]
+   .map(([k,t,opts])=>`<div class="field"><label>${t}</label>${chipRow(opts,g.spec[k],`owSpec(${i},'${k}',`)}</div>`).join("")+
+   fld("Design မှတ်ချက်",`<input type="text" value="${esc(g.spec.note)}" oninput="ow.garments[${i}].spec.note=this.value" placeholder="ခါးကျဉ်း၊ ဇာအနားသတ်">`))}
+  ${ow.garments.length>1?`<button type="button" class="btn small danger" onclick="ow.garments.splice(${i},1);renderOW()">အထည် ဖျက်</button>`:""}
+  </div>`).join("")+
+  `<button type="button" class="btn ghost" style="width:100%" onclick="ow.garments.push(JSON.parse(JSON.stringify(ow.garments[0])));renderOW()">+ အထည် ထပ်ထည့်</button>
+  <div class="totalrow grand"><span>စုစုပေါင်း</span><span>${money(owTotal())}</span></div>`;
+ }else if(ow.step===3){
+  body=`<div class="totalrow grand" style="border-top:0;margin-top:0"><span>စုစုပေါင်း</span><span>${money(owTotal())}</span></div>
+  ${fld("စရံငွေ (฿) — 50% auto",`<input id="ow_deposit" type="number" inputmode="numeric" min="0" max="${owTotal()}" value="${owDeposit()}" oninput="ow.deposit=+this.value||0;document.getElementById('ow_remain').textContent=money(${owTotal()}-(+this.value||0))">`)}
+  <div class="totalrow"><span>ကျန်ငွေ (ယူမှ ရှင်း)</span><b id="ow_remain">${money(owTotal()-owDeposit())}</b></div>
+  <div class="field"><label>စရံ ရှင်းနည်း</label>${chipRow(["Cash","PromptPay","Bank Transfer"],ow.payMethod,"owPay")}</div>
+  ${fld("ယူရက် (Delivery)",`<input type="date" value="${ow.deliveryDate}" onchange="ow.deliveryDate=this.value">`,"ပုံမှန် ၇ ရက် — လိုရင် ပြောင်းပါ")}
+  ${moreBox(fld("Fitting ရက်",`<input type="date" value="${ow.fittingDate}" onchange="ow.fittingDate=this.value">`)+
+   fld("စက်ချုပ်သမား",`<input type="text" value="${esc(ow.tailor)}" oninput="ow.tailor=this.value" placeholder="နာမည်">`))}
+  <label class="checkrow"><input type="checkbox" ${ow.approved?"checked":""} onchange="ow.approved=this.checked"> ဈေးနှုန်းကို customer အတည်ပြုပြီးပြီ</label>`;
+ }else{
+  const cust=ow.newCust?{name:ow.ncName,phone:ow.ncPhone}:db.customers.find(c=>c.id===ow.customerId)||{};
+  body=`<div class="reviewrow"><span>Customer</span><b>${esc(cust.name||"")} ${esc(cust.phone||"")}</b></div>
+  ${ow.garments.map(g=>`<div class="reviewrow"><span>${esc(g.type==="အခြား"?g.custom||"အခြား":g.type)} · ${g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ"}</span><b>${money(g.fee)}</b></div>`).join("")}
+  <div class="reviewrow"><span>စုစုပေါင်း</span><b>${money(owTotal())}</b></div>
+  <div class="reviewrow"><span>စရံ (${esc(ow.payMethod)})</span><b>${money(owDeposit())}</b></div>
+  <div class="reviewrow"><span>ကျန်ငွေ</span><b>${money(owTotal()-owDeposit())}</b></div>
+  <div class="reviewrow"><span>ယူရက်</span><b>${fmtDate(ow.deliveryDate)}</b></div>
+  <p class="fhelp">ကိုယ်တိုင်းကို customer နောက်ဆုံး version ကနေ snapshot သိမ်းမယ်။</p>`;
+ }
+ el.innerHTML=wizHead()+body+`<div class="formactions">
+ ${ow.step>1?`<button type="button" class="btn ghost" onclick="ow.step--;renderOW()">← နောက်ပြန်</button>`:""}
+ ${ow.step<4?`<button type="button" class="btn gold" onclick="owNext()">နောက်တစ်ဆင့် →</button>`
+  :`<button type="button" class="btn gold" onclick="owSave()">Order ဖွင့်မယ် ✓</button>`}</div>`;
+ const m=document.querySelector(".modal");if(m)m.scrollTop=0}
+function owGType(i,t){ow.garments[i].type=t;renderOW()}
+function owFabric(i,t){ow.garments[i].fabricSource=t==="ဆိုင်ပိတ်စ"?"shop":"customer";renderOW()}
+function owSpec(i,k,v){ow.garments[i].spec[k]=v;renderOW()}
+function owPay(m){ow.payMethod=m;renderOW()}
+function owNext(){
+ if(ow.step===1){if(ow.newCust){if(!ow.ncName.trim())return setErr("ow_ncname","နာမည် ထည့်ပါ");
+   if(ow.ncPhone.replace(/\D/g,"").length<7)return setErr("ow_ncphone","ဖုန်း ထည့်ပါ")}
+  else if(!ow.customerId)return toast("Customer ရွေးပါ / အသစ် ထည့်ပါ")}
+ if(ow.step===2&&owTotal()<=0)return toast("ချုပ်ခ ထည့်ပါ");
+ ow.step++;renderOW()}
+function owSave(){
+ let cust;
+ if(ow.newCust){cust={id:uid(),name:ow.ncName.trim(),phone:ow.ncPhone.trim(),line:"",note:"",vip:"",measurements:[]};
+  db.customers.unshift(cust)}else cust=db.customers.find(c=>c.id===ow.customerId);
+ const total=owTotal(),deposit=Math.min(owDeposit(),total);
+ remember("tailor",ow.tailor);remember("payMethod",ow.payMethod);
+ remember("garmentType",ow.garments[0].type);remember("fee",ow.garments[0].fee);
+ const order={id:uid(),no:"ORD-"+(1000+db.orders.length+1),customerId:cust.id,status:"New",
+  paymentStatus:deposit>=total?"paid":deposit>0?"deposit":"unpaid",total,paid:deposit,
+  fittingDate:ow.fittingDate,deliveryDate:ow.deliveryDate,tailor:ow.tailor,approved:ow.approved,
+  createdAt:today(),snapshot:JSON.parse(JSON.stringify(cust.measurements[cust.measurements.length-1]||{})),
+  garments:ow.garments.map(g=>({id:uid(),type:g.type==="အခြား"?(g.custom||"အခြား"):g.type,fee:+g.fee||0,
+   spec:{...g.spec,darts:"",length:""},fabricSource:g.fabricSource,fabricId:g.fabricSource==="shop"?g.fabricId:"",
+   fabricMeters:2,materialCost:0,labourCost:0,photos:[]})),
+  alterations:[],qc:{stitch:false,size:false,closure:false,clean:false,iron:false},
+  payments:deposit?[{id:uid(),amount:deposit,method:ow.payMethod,date:today(),note:"စရံ"}]:[]};
+ db.orders.unshift(order);save();closeModal();view="orders";render();
+ toast(order.no+" ဖွင့်ပြီးပါပြီ · "+money(total))}
+
+/* ---- POS checkout: tax in collapsible, quick cash ---- */
+const _vPOS7=vPOS;
+vPOS=function(){_vPOS7();
+ const tax=document.getElementById("buyerName")?.closest(".formgrid");
+ if(tax){const d=document.createElement("details");d.className="more";
+  d.innerHTML=`<summary>Tax invoice (လိုအပ်ရင်)</summary><div class="morebody"></div>`;
+  tax.parentNode.insertBefore(d,tax);d.querySelector(".morebody").appendChild(tax)}
+ const cg=document.getElementById("cashGiven");
+ if(cg&&cart.length){const total=cart.reduce((a,i)=>a+i.price*i.qty,0);
+  const row=document.createElement("div");row.className="chiprow";row.style.margin="4px 0 10px";
+  row.innerHTML=[total,500,1000].filter((v,i,a)=>v>=total&&a.indexOf(v)===i)
+   .map(v=>`<button type="button" class="chip" onclick="const c=document.getElementById('cashGiven');c.value=${v};c.dispatchEvent(new Event('input'))">${v===total?"အတိအကျ "+money(v):money(v)}</button>`).join("");
+  cg.closest(".field").after(row);cg.inputMode="numeric"}
+ const pr=document.getElementById("payRef");if(pr)pr.inputMode="numeric"};
+
 save();
 
 render();
