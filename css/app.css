@@ -1471,3 +1471,14 @@ h1,h2,h3,.pagehead h1,.modal h2{line-height:1.3}
 .roundstep .q{min-width:26px;text-align:center;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
 .addcartbtn{flex:1;min-height:48px}
 .varpicked{font-size:13px;color:var(--primary);font-weight:700}
+
+/* v46: Burmese glyphs (ျ ြ ွ ှ ့ း) need taller line box in variant sheet */
+.vardetail{gap:10px}
+.varname{line-height:1.55;padding:2px 0}
+.varprice{line-height:1.45;padding:1px 0}
+.varlab{line-height:1.7;padding:3px 0 1px;overflow:visible}
+.varlab b,.varlab span{line-height:1.7}
+.varpicked{line-height:1.7;padding:4px 0 2px;overflow:visible}
+.sizechip{line-height:1.5;padding-top:8px;padding-bottom:8px}
+.sizechip small{line-height:1.55;padding:1px 0}
+.addcartbtn{line-height:1.55;padding-top:6px;padding-bottom:6px}
