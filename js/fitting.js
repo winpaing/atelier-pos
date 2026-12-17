@@ -6,7 +6,7 @@ function fitDb(){db.fittings=db.fittings||[];db.tryons=db.tryons||[];db.reservat
 function expireHolds(){const t=today();let ch=false;
  (db.reservations||[]).forEach(r=>{if(r.status==="active"&&r.expiresAt<t){r.status="expired";ch=true}});
  if(ch&&typeof save==="function")try{localStorage.setItem("posFashionV1",JSON.stringify(db))}catch(e){}}
-const holdQty=(pid,size,color)=>(db.reservations||[]).filter(r=>r.status==="active"&&r.pid===pid&&r.size===size&&r.color===color)
+const holdQty=(pid,size,color)=>(db.reservations||[]).filter(r=>r.status==="active"&&!(r.expiresAt&&r.expiresAt<today())&&r.pid===pid&&r.size===size&&r.color===color)
  .reduce((a,r)=>a+(+r.qty||0),0);
 const availQty=(p,v)=>Math.max(0,(v.stock||0)-holdQty(p.id,v.size,v.color));
 const FIT_TYPES=["အစမ်းဝတ် (Fitting)","ပြင်ဆင်ပြီး စမ်း","နောက်ဆုံး စမ်း","လာယူ"];
