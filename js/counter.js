@@ -1,4 +1,4 @@
-let posCat="all",cartDiscount=0,lastAddedPid=null,lastAddedAt=0;
+let posCat="all",cartDiscount=0,cartDiscountOn=false,lastAddedPid=null,lastAddedAt=0;
 const AUDIENCES=["Men","Women","Child","Unisex"];
 const prodType=p=>String(p.category||"").replace(/^(Men|Women|Child|Unisex)\|/,"");
 const prodAudience=p=>{if(p.audience&&AUDIENCES.includes(p.audience))return p.audience;
@@ -34,18 +34,22 @@ function cartLinesHTML(){
  <button onclick="cartQty(${idx},1)" aria-label="တိုး">${IC.plus}</button></span>
  <button class="cremove" onclick="removeCartLine(${idx})" aria-label="ဖယ်ရန်">${IC.trash}</button></span></div></div>`}).join("")}
 function cartFootHTML(inDrawer){
- const sub=cartSubtotal(),disc=Math.min(cartDiscount,sub),total=sub-disc;
+ const sub=cartSubtotal(),disc=Math.min(cartDiscount,sub),total=sub-disc,discOn=cartDiscountOn||disc>0;
  return `<div class="trow2"><span>ပစ္စည်းစုစုပေါင်း</span><span>${money(sub)}</span></div>
- <div class="discrow"><label for="${inDrawer?"discD":"discP"}">လျှော့ဈေး (${curSym()})</label>
- <span class="discwrap">${IC.percent}<input id="${inDrawer?"discD":"discP"}" data-num="1" type="text" inputmode="numeric" value="${cartDiscount||""}" placeholder="0" onchange="setDiscount(this.value,${inDrawer?"true":"false"})"></span></div>
+ <label class="checkrow discswitch"><input type="checkbox" ${discOn?"checked":""} onchange="setDiscountToggle(this.checked,${inDrawer?"true":"false"})"> ${IC.percent}<span>လျှော့ဈေး</span></label>
+ ${discOn?`<div class="discrow"><label for="${inDrawer?"discD":"discP"}">လျှော့ဈေး (${curSym()})</label>
+ <span class="discwrap">${IC.percent}<input id="${inDrawer?"discD":"discP"}" data-num="1" type="text" inputmode="numeric" value="${cartDiscount||""}" placeholder="0" onchange="setDiscount(this.value,${inDrawer?"true":"false"})"></span></div>`:""}
  ${disc?`<div class="trow2 disc"><span>လျှော့ဈေး</span><span>−${money(disc)}</span></div>`:""}
  <div class="trow2 grand"><span>ကျသင့်ငွေ</span><span>${money(total)}</span></div>
  <button class="btn gold paybtn" ${cart.length?"":"disabled"} onclick="openPaySheet()">${IC.wallet} ငွေချေမည် · ${money(total)}</button>`}
-function setDiscount(v,inDrawer){cartDiscount=Math.max(0,parseNum(v));if(inDrawer)openCartDrawer();else vPOS()}
+function setDiscount(v,inDrawer){cartDiscount=Math.max(0,parseNum(v));cartDiscountOn=true;if(inDrawer)openCartDrawer();else vPOS()}
+function setDiscountToggle(on,inDrawer){cartDiscountOn=!!on;if(!on)cartDiscount=0;
+ if(inDrawer)openCartDrawer();else vPOS();
+ if(on){const el=document.getElementById(inDrawer?"discD":"discP");if(el)el.focus()}}
 let _undoRemoved=null;
 function toastUndo(msg){$("#toastroot").innerHTML=`<div class="toast"><span>${esc(msg)}</span><button onclick="undoRemove()">ပြန်ထည့်မည်</button></div>`;clearTimeout(window._toastT);window._toastT=setTimeout(()=>$("#toastroot").innerHTML="",5000)}
 function undoRemove(){if(!_undoRemoved)return;cart.splice(Math.min(_undoRemoved.idx,cart.length),0,_undoRemoved.item);_undoRemoved=null;$("#toastroot").innerHTML="";if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS()}
-function removeCartLine(idx){const item=cart[idx];if(!item)return;_undoRemoved={item,idx};cart.splice(idx,1);if(!cart.length)cartDiscount=0;
+function removeCartLine(idx){const item=cart[idx];if(!item)return;_undoRemoved={item,idx};cart.splice(idx,1);if(!cart.length){cartDiscount=0;cartDiscountOn=false}
  if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS();toastUndo(item.name+" ဖယ်လိုက်ပြီ")}
 function openCartDrawer(){
  openModal(`<div id="cartdrawer"><h2>ခြင်းတောင်း · ${cart.reduce((a,i)=>a+i.qty,0)} ထည်</h2>
@@ -96,7 +100,7 @@ cartQty=function(idx,d){
  const i=cart[idx];if(!i)return;
  if(d>0){const p=prodOf(i),v=p&&p.variants.find(x=>x.size===i.size&&x.color===i.color);
   if(v&&i.qty>=varAvail(p,v))return toast("လက်ကျန် မလုံလောက်ပါ")}
- i.qty+=d;if(i.qty<=0)cart.splice(idx,1);if(!cart.length)cartDiscount=0;
+ i.qty+=d;if(i.qty<=0)cart.splice(idx,1);if(!cart.length){cartDiscount=0;cartDiscountOn=false}
  if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS()};
 vPOS=function(){
  const q=searchQ.trim().toLowerCase();
@@ -124,7 +128,7 @@ vPOS=function(){
   </div>
   <aside class="cartpanel">
    <div class="carthead">${IC.bag}<h2>ခြင်းတောင်း</h2><span class="cartcount">${count} ထည်</span>
-   ${cart.length?`<button class="clearcart" onclick="cart=[];cartDiscount=0;vPOS()">အကုန်ဖယ်</button>`:""}</div>
+   ${cart.length?`<button class="clearcart" onclick="cart=[];cartDiscount=0;cartDiscountOn=false;vPOS()">အကုန်ဖယ်</button>`:""}</div>
    <div class="cartlines">${cartLinesHTML()}</div>
    <div class="cartfoot">${cartFootHTML(false)}</div>
   </aside>
@@ -153,8 +157,8 @@ checkout=function(){
  const sub=cartSubtotal(),disc=Math.min(cartDiscount,sub),before=db.sales.length;
  _checkout10();
  if(db.sales.length>before){const sale=db.sales[0];
-  if(disc>0){sale.subtotal=sub;sale.discount=disc;sale.total=sub-disc;save();showReceipt(sale)}
-  cartDiscount=0}};
+  if(disc>0){sale.subtotal=sub;sale.discount=disc;sale.total=sub-disc;audit("DISCOUNT",sale.no+" −"+money(disc));save();showReceipt(sale)}
+  cartDiscount=0;cartDiscountOn=false}};
 
 
 /* ===== v12: simple + useful tabs (Home/Orders/Customers/Stock/Reports/Settings) ===== */

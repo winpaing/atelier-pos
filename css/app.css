@@ -1779,3 +1779,7 @@ input::placeholder,textarea::placeholder{font-family:var(--font);line-height:1.6
  .unitwrap.wide input{padding-right:68px!important}
  .unitsuf{right:9px;font-size:12px}
 }
+
+/* v66 discount optional toggle */
+.discswitch{gap:8px;min-height:42px;padding:4px 0;font-weight:600}
+.discswitch svg{width:18px;height:18px;color:var(--primary);flex-shrink:0}

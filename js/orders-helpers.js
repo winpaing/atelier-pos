@@ -76,6 +76,7 @@ function orderDetail(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
  ပိတ်စ ${g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ"}${fabricCharge(g)>0?` <span class="fabriccharge">· ပိတ်စဖိုး ${money(fabricCharge(g))}</span>`:""}${g.spec.note?" · "+esc(g.spec.note):""}</small></div>`}).join("")}</div>
  <div class="section"><h2>ကိုယ်တိုင်း Snapshot (လက်မ)</h2><p style="font-size:14px">${MEASURE_FIELDS.filter(([k])=>snap[k]).map(([k,t])=>`${t} ${snap[k]}"`).join(" · ")||"မရှိပါ"}</p></div>
  <div class="section"><h2>ငွေစာရင်း</h2>
+ ${+o.discount>0?`<div class="totalrow"><span>ပစ္စည်းစုစုပေါင်း</span><span>${money(+o.subtotal||o.total+ +o.discount)}</span></div><div class="totalrow"><span>လျှော့ဈေး</span><span>−${money(o.discount)}</span></div>`:""}
  <div class="totalrow"><span>စုစုပေါင်း</span><b>${money(o.total)}</b></div>
  <div class="totalrow"><span>ရှင်းပြီး</span><span>${money(o.paid)}</span></div>
  <div class="totalrow grand"><span>ကျန်ငွေ</span><span>${money(o.total-o.paid)}</span></div>

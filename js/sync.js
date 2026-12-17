@@ -436,7 +436,7 @@ async function sbPush(){
     payment_status:o.paymentStatus==="deposit"?"deposit_paid":o.paymentStatus==="paid"?"paid":
       o.paymentStatus==="refunded"?"refunded":"unpaid",
     quotation_total:num(o.total),quotation_approved_at:o.approved?new Date().toISOString():null,
-    subtotal:num(o.total),total_amount:num(o.total),
+    subtotal:num(o.subtotal||o.total+(+o.discount||0)),discount_amount:num(o.discount),total_amount:num(o.total),
     deposit_due:o.payments&&o.payments[0]?num(o.payments[0].amount):0,
     amount_paid:num(o.paid),fitting_date:dateOrNull(o.fittingDate),
     delivery_date:dateOrNull(o.deliveryDate),note:o.tailor?"Tailor: "+o.tailor:null,
@@ -488,7 +488,7 @@ async function sbPush(){
       counted_cash:s.counted!=null?num(s.counted):null,note:s.note||null})));
     await sbUpsert("pos_sales",db.sales.map(s=>({id:sbId("sale",s.id),shop_id:shop,sale_no:s.no,
       client_txn_id:s.clientTxnId||("local-"+s.id),cashier_id:staff,
-      status:s.status||"completed",subtotal:num(s.total),total_amount:num(s.total),
+      status:s.status||"completed",subtotal:num(s.subtotal||s.total+(+s.discount||0)),discount_amount:num(s.discount),total_amount:num(s.total),
       vat_amount:0,
       payment_method:SB_METHOD[s.method]||"cash",sold_at:s.at||((s.date||today())+"T12:00:00+07:00"),
       note:[s.buyerName?"Buyer: "+s.buyerName:"",s.buyerTaxId?"TaxID: "+s.buyerTaxId:""].filter(Boolean).join(" ")||null})));
@@ -631,7 +631,7 @@ async function sbPull(){
     orders:orders.map(o=>({id:o.id,no:o.order_no,clientTxnId:o.client_txn_id,customerId:o.customer_id,
       status:SB_STATUS_REV[o.production_status]||"New",
       paymentStatus:o.payment_status==="deposit_paid"?"deposit":o.payment_status,
-      total:num(o.total_amount),paid:num(o.amount_paid),fittingDate:o.fitting_date||"",
+      total:num(o.total_amount),subtotal:num(o.subtotal),discount:num(o.discount_amount),paid:num(o.amount_paid),fittingDate:o.fitting_date||"",
       deliveryDate:o.delivery_date||"",tailor:(o.note||"").replace(/^Tailor: /,""),
       approved:!!o.quotation_approved_at,createdAt:(o.created_at||"").slice(0,10),
       snapshot:o.measurement_snapshot||{},
@@ -657,7 +657,7 @@ async function sbPull(){
       refunded:refunds.filter(r=>r.sale_id===s.id&&r.status==="completed").reduce((a,r)=>a+num(r.amount),0),
       items:items.filter(i=>i.sale_id===s.id).map(i=>({pid:i.product_id,name:i.name_snapshot,
         size:i.size_snapshot,color:i.color_snapshot,qty:i.qty,price:num(i.unit_price)})),
-      total:num(s.total_amount),method:SB_METHOD_REV[s.payment_method]||"Cash",cashier:""})),
+      total:num(s.total_amount),subtotal:num(s.subtotal),discount:num(s.discount_amount),method:SB_METHOD_REV[s.payment_method]||"Cash",cashier:""})),
     /* only completed rows are real refunds; pending/rejected = requests */
     refunds:refunds.filter(r=>r.status==="completed").map(r=>{const o=orders.find(x=>x.id===r.order_id),s=sales.find(x=>x.id===r.sale_id);
       const meta=sbParseRefundNote(r.note);

@@ -228,7 +228,7 @@ function setSlipFmt(f,rerender){slipFmt=f;localStorage.setItem("posSlipFmt",f);
  if(_slipRerender)_slipRerender()}
 showReceipt=function(s){_slipRerender=()=>showReceipt(s);
  slipModal("ဘောင်ချာ "+s.no,slipHtml({no:s.no,title:"ဘောင်ချာ / RECEIPT",
-  customer:s.buyerName||"",lines:s.items.map(i=>[i.name+" ×"+i.qty,money(i.price*i.qty)]),
+  customer:s.buyerName||"",lines:[...s.items.map(i=>[i.name+" ×"+i.qty,money(i.price*i.qty)]),...(+s.discount>0?[["လျှော့ဈေး","−"+money(s.discount)]]:[])],
   total:s.total,paid:s.total,method:s.method+(s.payRef?" Ref "+s.payRef:"")}),"receipt")};
 printOrderSlip=function(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
  _slipRerender=()=>printOrderSlip(id);
@@ -236,7 +236,7 @@ printOrderSlip=function(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
   .sort((a,b)=>a.date.localeCompare(b.date))[0];
  slipModal("Order Slip "+o.no,slipHtml({no:o.no,title:"အပ်ထည် SLIP / PICKUP SLIP",
   customer:custName(o.customerId),
-  lines:[...o.garments.flatMap(g=>[[g.type+" · ချုပ်ခ",money(g.fee)],...(fabricCharge(g)>0?[["ပိတ်စဖိုး ("+fmtFabric(g.fabricMeters)+")",money(fabricCharge(g))]]:[])]),...(o.alterations||[]).filter(a=>+a.fee>0).map(a=>["ပြင်ဆင်ခ · "+(a.note||""),money(a.fee)])],
+  lines:[...o.garments.flatMap(g=>[[g.type+" · ချုပ်ခ",money(g.fee)],...(fabricCharge(g)>0?[["ပိတ်စဖိုး ("+fmtFabric(g.fabricMeters)+")",money(fabricCharge(g))]]:[])]),...(o.alterations||[]).filter(a=>+a.fee>0).map(a=>["ပြင်ဆင်ခ · "+(a.note||""),money(a.fee)]),...(+o.discount>0?[["လျှော့ဈေး","−"+money(o.discount)]]:[])],
   total:o.total,paid:o.paid,method:(o.payments&&o.payments.length)?o.payments[o.payments.length-1].method:"",
   extra:`<div class="slip-meta"><span>Fitting</span><span><b>${nextFit?fmtDate(nextFit.date)+" "+esc(nextFit.time||""):fmtDate(o.fittingDate)}</b></span></div>
    <div class="slip-meta"><span>လာယူရက်</span><span><b>${fmtDate(o.deliveryDate)}</b></span></div>`}),"order")};
