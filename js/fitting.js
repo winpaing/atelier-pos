@@ -213,7 +213,7 @@ function slipHtml(o){ /* o: {no,title,customer,lines:[[l,r]],total,paid,method,e
  <div class="slip-line"><span>ရှင်းပြီး${o.method?" ("+esc(o.method)+")":""}</span><span>${money(o.paid)}</span></div>
  <div class="slip-line slip-bal"><span>ကျန်ငွေ</span><span>${money(bal)}</span></div>
  <div class="slip-qrbox">${qrSvg(o.no,a5?110:84)}<div class="slip-sub">${esc(o.no)}</div></div>
- <div class="slip-foot">ကျေးဇူးတင်ပါတယ် · ขอบคุณค่ะ<br>လာယူရင် ဒီ slip ယူလာပါ</div></div>`}
+ <div class="slip-foot">ကျေးဇူးတင်ပါတယ် · ขอบคุณค่ะ</div></div>`}
 function slipModal(title,html,rerender){
  openModal(`<h2>${esc(title)}</h2>
  <div class="seg" style="margin-bottom:12px">
