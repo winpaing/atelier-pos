@@ -373,8 +373,8 @@ label{letter-spacing:.02em}
 .googlebtn:active{transform:scale(.98)}
 .ordiv{margin:24px 0}
 .float{position:relative;margin-bottom:16px}
-.float input{width:100%;min-height:62px;padding:24px 16px 8px;border-radius:16px;font-size:16px}
-.float label{position:absolute;left:16px;top:19px;font-size:15px;color:var(--muted);pointer-events:none;transition:all .16s;margin:0;font-weight:500}
+.float input{width:100%;min-height:62px;padding:26px 16px 8px;border-radius:16px;font-size:16px;line-height:1.35}
+.float label{position:absolute;left:16px;top:20px;line-height:1.35;font-size:15px;color:var(--muted);pointer-events:none;transition:all .16s;margin:0;font-weight:500}
 .float input:focus+label,.float input:not(:placeholder-shown)+label{top:8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-d);font-weight:700}
 .loginpanel .btn{width:100%;min-height:58px;font-size:16.5px;border-radius:16px}
 .loginlinks{margin-top:26px;text-align:center;font-size:13px;color:var(--muted)}
@@ -984,9 +984,9 @@ svg.duo{flex-shrink:0}
  .possearch svg{width:18px;height:18px;left:12px}
  .posclear{width:40px;height:40px}
  .float{margin-bottom:12px}
- .float input{min-height:52px;padding:20px 14px 6px}
- .float label{left:14px;top:15px;font-size:14px}
- .float input:focus+label,.float input:not(:placeholder-shown)+label{top:6px;font-size:10px}
+ .float input{min-height:56px;padding:24px 14px 6px;line-height:1.35}
+ .float label{left:14px;top:17px;font-size:14px;line-height:1.35}
+ .float input:focus+label,.float input:not(:placeholder-shown)+label{top:7px;font-size:10px}
  .bigfield input{min-height:50px;font-size:17px!important}
  /* chips / filters */
  .chip,.chiprow .chip,.fchip,.catbtn,.cats .chip{min-height:36px;padding:6px 12px;font-size:13px}
@@ -1127,7 +1127,7 @@ svg.duo{flex-shrink:0}
  .card .value,.stat .value{font-size:19px}
  .tile .tname{font-size:13px}
 }
-@media(max-width:820px){input:not([type=checkbox]):not([type=radio]),select,.search,.searchrow input,.possearch input{height:45px;min-height:45px}.float input{height:52px}.adjqty input{height:50px}.stepper input{height:45px}}
+@media(max-width:820px){input:not([type=checkbox]):not([type=radio]),select,.search,.searchrow input,.possearch input{height:45px;min-height:45px}.float input{height:56px;min-height:56px}.adjqty input{height:50px}.stepper input{height:45px}}
 @media(max-width:380px){.navbtn{font-size:10.5px}}
 
 /* staff roles */

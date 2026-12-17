@@ -6,6 +6,7 @@
 const SB_URL="https://tvmfszkhdcgvqlbwptuk.supabase.co";
 const SB_KEY="sb_publishable_BSHZImCwQHKZEL8I93W05w_1HDb1IK4";
 let sb=null, sbUser=null, sbProfile=null, sbShop=null, sbBusy=false, sbTimer=null;
+let sbInviteBlock="", sbAuthRun=null, sbAuthQueued=false;
 let sbMeta={}; try{sbMeta=JSON.parse(localStorage.getItem("posSyncMeta")||"{}")}catch(e){sbMeta={}}
 sbMeta.map=sbMeta.map||{};
 const sbSaveMeta=()=>localStorage.setItem("posSyncMeta",JSON.stringify(sbMeta));
@@ -40,6 +41,14 @@ function sbGate(err){
   if(sbUser&&sbProfile){document.body.classList.add("authed");root.innerHTML="";return}
   document.body.classList.remove("authed");
   const hero=`<section class="loginhero"><div class="heromark">A</div><div class="herologo">Atelier<span>.</span></div><div class="herosub">Fashion Studio POS</div></section>`;
+  if(sbUser&&!sbProfile&&sbInviteBlock){
+    root.innerHTML=`<div class="loginshell">${hero}<section class="loginpanel"><div class="inner">
+     <h1>ဝန်ထမ်း ဖိတ်စာ</h1><div class="sub">${esc(sbUser.email||"")}</div>
+     <div class="loginerr">${esc(sbInviteBlock)}</div>
+     <p class="sub" style="margin-top:10px">ဆိုင် အသစ် မဖွင့်ပါနဲ့ — ဖိတ်ထားတဲ့ ဆိုင်ထဲ ဝင်ဖို့ ပြန်ကြိုးစားပါ။ မရသေးရင် Owner ကို ဒီ error ပြပါ။</p>
+     <button class="btn gold" onclick="sbRetryClaim()">ပြန်ကြိုးစားမယ်</button>
+     <button class="btn ghost" style="margin-top:12px" onclick="sbSignOut()">Sign out</button></div></section></div>`;
+    return}
   if(sbUser&&!sbProfile){
     root.innerHTML=`<div class="loginshell">${hero}<section class="loginpanel"><div class="inner">
      <h1>ဆိုင်</h1><div class="sub">${esc(sbUser.email||"")}</div>
@@ -75,26 +84,67 @@ function sbAccount(){
    <button class="btn ghost" style="width:100%" onclick="closeModal();sbSignOut()">Sign out</button>`);
 }
 async function sbAfterAuth(){
-  sbProfile=null;sbShop=null;
+  /* Serialize: onAuthStateChange + getSession both fire on load. Two
+     concurrent runs race the invite claim — the loser used to finish
+     last with no profile and overwrite the winner with shop setup. */
+  if(sbAuthRun){sbAuthQueued=true;return sbAuthRun}
+  sbAuthRun=(async()=>{do{sbAuthQueued=false;await sbAfterAuthOnce()}while(sbAuthQueued)})()
+    .finally(()=>{sbAuthRun=null});
+  return sbAuthRun;
+}
+async function sbRetryClaim(){await sbAfterAuth()}
+async function sbAfterAuthOnce(){
+  sbProfile=null;sbShop=null;sbInviteBlock="";
   if(sbUser&&sb){
     try{
-      let {data,error}=await sb.from("pos_staff_profiles").select("*").eq("auth_user_id",sbUser.id).eq("is_active",true).order("created_at").limit(1);
-      if(error)throw error;
-      if(!data||!data.length){ /* invited staff: join owner's shop */
-        try{const cl=await sb.rpc("pos_claim_staff_invite");
-          if(!cl.error&&cl.data&&cl.data.length){
-            const again=await sb.from("pos_staff_profiles").select("*").eq("auth_user_id",sbUser.id).eq("is_active",true).order("created_at").limit(1);
-            if(!again.error)data=again.data;
-          }}catch(_){/* staff SQL not run yet: fall through to setup */}
+      const loadProfile=async()=>{
+        const r=await sb.from("pos_staff_profiles").select("*")
+          .eq("auth_user_id",sbUser.id).eq("is_active",true)
+          .order("created_at").limit(1);
+        if(r.error)throw r.error;
+        return r.data||[];
+      };
+      let data=await loadProfile();
+      if(!data.length){ /* invited staff: join owner's shop */
+        const cl=await sb.rpc("pos_claim_staff_invite");
+        if(cl.error){
+          /* Never swallow this: a failed claim + shop setup would create
+             a wrong second shop. Block setup and show the real error. */
+          console.error("pos_claim_staff_invite failed",cl.error);
+          sbInviteBlock="ဖိတ်စာ claim မရပါ: "+cl.error.message+
+            (cl.error.code?" ("+cl.error.code+")":"");
+        }else{
+          /* Re-query even when claim returns empty: a concurrent claim
+             may have just created the profile. */
+          data=await loadProfile();
+          if(!data.length){
+            const pend=await sb.rpc("pos_pending_staff_invite");
+            if(pend.error){
+              console.error("pos_pending_staff_invite failed",pend.error);
+              sbInviteBlock="ဖိတ်စာ စစ်မရပါ: "+pend.error.message+
+                (pend.error.code?" ("+pend.error.code+")":"")+
+                " — Owner ကို staff-invites.sql run ခိုင်းပါ။";
+            }else if(pend.data&&pend.data.length){
+              const inv=pend.data[0];
+              sbInviteBlock="ဒီ email အတွက် "+(inv.staff_role||"staff")+
+                " ဖိတ်စာ ရှိတယ်၊ ဒါပေမဲ့ claim မပြီးသေးဘူး"+
+                (inv.expires_at&&new Date(inv.expires_at)<new Date()
+                  ?" (ဖိတ်စာ သက်တမ်းကုန်ပြီ — Owner ကို အသစ် ဖိတ်ခိုင်းပါ)":"")+"။";
+            }
+          }
+        }
       }
-      if(data&&data.length){sbProfile=data[0];
+      if(data&&data.length){sbProfile=data[0];sbInviteBlock="";
         const sh=await sb.from("pos_shops").select("*").eq("id",sbProfile.shop_id).single();
         if(!sh.error)sbShop=sh.data;
         localStorage.setItem("posCachedProfile",JSON.stringify({profile:sbProfile,shop:sbShop,uid:sbUser.id}));
       }else localStorage.removeItem("posCachedProfile");
     }catch(e){ /* offline: use cached profile for this user */
+      console.error("sbAfterAuth failed",e);
       try{const c=JSON.parse(localStorage.getItem("posCachedProfile")||"null");
         if(c&&c.uid===sbUser.id){sbProfile=c.profile;sbShop=c.shop}}catch(_){}
+      if(!sbProfile&&!sbInviteBlock)
+        sbInviteBlock="Account စစ်မရပါ: "+(e.message||e)+" — internet စစ်ပြီး ပြန်ကြိုးစားပါ။";
     }
     if(sbProfile){role=sbProfile.role;document.body.dataset.role=role;
       if(sbMeta.initializedShopId!==sbProfile.shop_id)sbSync(false);
@@ -138,7 +188,7 @@ async function sbDoAuth(e){e.preventDefault();const f=new FormData(e.target);
 async function sbSignOut(){
  if(sbMeta.pending&&!confirm("Sync မပြီးသေးတဲ့ data ရှိတယ်။ Sign out လုပ်ရင် ဒီ device က local data ရှင်းမယ် — ဆက်လုပ်မလား?"))return;
  try{await sb.auth.signOut()}catch(_){}
- sbUser=null;sbProfile=null;sbShop=null;sbMeta={map:{}};cart=[];
+ sbUser=null;sbProfile=null;sbShop=null;sbInviteBlock="";sbMeta={map:{}};cart=[];
  ["posFashionV1","posFashionV1.bak","posSyncMeta","posCachedProfile","posLast","posOrderDraftV1"].forEach(k=>localStorage.removeItem(k));
  try{indexedDB.deleteDatabase("atelier-pos")}catch(_){}
  db=emptyDb();migrate();
@@ -151,7 +201,9 @@ function sbBootstrapForm(){
    <div class="field"><label>သင့်နာမည် (Owner)</label><input name="name" value="${esc((sbUser.email||"").split("@")[0])}" required></div>
    <button class="btn gold" style="width:100%;padding:13px">ဆိုင် ဖန်တီးမယ်</button></form>`);
 }
-async function sbBootstrap(e){e.preventDefault();const f=new FormData(e.target);
+async function sbBootstrap(e){e.preventDefault();
+  if(sbInviteBlock){sbGate();return false} /* pending invite: never create a second shop */
+  const f=new FormData(e.target);
   const {data,error}=await sb.rpc("pos_bootstrap_shop",{p_shop_name:f.get("shop"),p_display_name:f.get("name")});
   if(error){
     openModal(`<h2>Setup SQL တစ်ကြိမ် run ရမယ်</h2>

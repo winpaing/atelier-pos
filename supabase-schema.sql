@@ -1227,11 +1227,13 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+#variable_conflict use_column
 declare
   v_user  uuid := auth.uid();
   v_email text;
   v_inv   public.pos_staff_invites%rowtype;
   v_staff uuid;
+  v_name  text;
 begin
   if v_user is null then
     raise exception 'not signed in';
@@ -1259,22 +1261,71 @@ begin
    limit 1
    for update;
   if v_inv.id is null then
+    -- A concurrent claim may have just created the profile while this
+    -- call waited on the invite row lock; re-check before giving up.
+    select sp.shop_id, sp.id, sp.role into shop_id, staff_id, staff_role
+      from public.pos_staff_profiles sp
+     where sp.auth_user_id = v_user and sp.is_active
+     order by sp.created_at
+     limit 1;
+    if staff_id is not null then
+      return next;
+    end if;
     return; -- no invite: caller falls back to create-own-shop
   end if;
-  insert into public.pos_staff_profiles
-    (shop_id, auth_user_id, display_name, role, email,
-     discount_limit_percent, is_active)
-  values
-    (v_inv.shop_id, v_user,
-     coalesce(nullif(trim(v_inv.display_name), ''), split_part(v_email, '@', 1)),
-     v_inv.role, v_email,
-     case when v_inv.role = 'owner' then 100 else 0 end, true)
-  on conflict (shop_id, auth_user_id) do update
-    set role = excluded.role,
-        display_name = excluded.display_name,
-        email = excluded.email,
-        is_active = true
-  returning id into v_staff;
+  v_name := coalesce(nullif(trim(v_inv.display_name), ''),
+                     split_part(v_email, '@', 1));
+  -- Two unique indexes guard profiles: (shop_id, auth_user_id) and the
+  -- partial (shop_id, lower(email)). ON CONFLICT can name only one
+  -- arbiter, so a pre-existing row matching the OTHER index (e.g. an
+  -- inactive profile, or one created under a different auth identity
+  -- with the same email) raised unique_violation and the claim failed.
+  -- Find either row first and adopt/reactivate it; the invitee proved
+  -- ownership of the invited email by signing in with it.
+  select sp.id into v_staff
+    from public.pos_staff_profiles sp
+   where sp.shop_id = v_inv.shop_id
+     and (sp.auth_user_id = v_user or lower(sp.email) = v_email)
+   order by (sp.auth_user_id = v_user) desc, sp.created_at
+   limit 1
+   for update;
+  if v_staff is not null then
+    update public.pos_staff_profiles sp
+       set auth_user_id = v_user,
+           role = v_inv.role,
+           display_name = v_name,
+           email = v_email,
+           discount_limit_percent =
+             case when v_inv.role = 'owner' then 100
+                  else sp.discount_limit_percent end,
+           is_active = true
+     where sp.id = v_staff;
+  else
+    begin
+      insert into public.pos_staff_profiles
+        (shop_id, auth_user_id, display_name, role, email,
+         discount_limit_percent, is_active)
+      values
+        (v_inv.shop_id, v_user, v_name, v_inv.role, v_email,
+         case when v_inv.role = 'owner' then 100 else 0 end, true)
+      returning id into v_staff;
+    exception when unique_violation then
+      -- Lost a race with a concurrent claim: adopt the winning row.
+      select sp.id into v_staff
+        from public.pos_staff_profiles sp
+       where sp.shop_id = v_inv.shop_id
+         and (sp.auth_user_id = v_user or lower(sp.email) = v_email)
+       order by (sp.auth_user_id = v_user) desc, sp.created_at
+       limit 1;
+      if v_staff is null then
+        raise;
+      end if;
+      update public.pos_staff_profiles sp
+         set auth_user_id = v_user, role = v_inv.role,
+             display_name = v_name, email = v_email, is_active = true
+       where sp.id = v_staff;
+    end;
+  end if;
   update public.pos_staff_invites
      set status = 'accepted', accepted_at = now()
    where id = v_inv.id;
@@ -1286,6 +1337,39 @@ end;
 $$;
 revoke execute on function public.pos_claim_staff_invite() from public, anon;
 grant execute on function public.pos_claim_staff_invite() to authenticated;
+
+-- 3b. Pending invite for the signed-in email (read-only). The app uses
+-- this to BLOCK shop creation when an invite exists but claiming did
+-- not complete, instead of silently offering "create your own shop".
+create or replace function public.pos_pending_staff_invite()
+returns table (shop_id uuid, staff_role text, expires_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  v_email text;
+begin
+  if auth.uid() is null then
+    raise exception 'not signed in';
+  end if;
+  select lower(u.email) into v_email from auth.users u where u.id = auth.uid();
+  if v_email is null then
+    return;
+  end if;
+  return query
+    select i.shop_id, i.role, i.expires_at
+      from public.pos_staff_invites i
+     where lower(i.email) = v_email
+       and i.status = 'pending'
+     order by i.created_at
+     limit 1;
+end;
+$$;
+revoke execute on function public.pos_pending_staff_invite() from public, anon;
+grant execute on function public.pos_pending_staff_invite() to authenticated;
 
 -- 4. Bootstrap now checks invites first, so invited staff join the
 --    owner's shop instead of creating a new one.
