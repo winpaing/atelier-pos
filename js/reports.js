@@ -82,7 +82,7 @@ vSettings=function(){const s=db.settings;
   +row(IC.wallet,"Currency ငွေကြေး",curLabel(),"currencyPicker()"))}</div>
  <div class="setgroup"><h2>Account / Cloud Sync</h2>${glist(
    row(IC.user,esc(profile),esc(email),"window.sbAccount&&sbAccount()")
-  +row(IC.refresh,"Cloud Sync",esc(syncTxt.replace(/<[^>]*>/g,"")),"window.sbSync&&sbSync(true)")
+  +row(IC.refresh,"Cloud Sync",esc(syncTxt.replace(/<[^>]*>/g,"")),"window.sbSyncDetail&&sbSyncDetail()",window.sbMeta&&sbMeta.lastError?"syncerr":"")
   +row(IC.globe,"ဘာသာစကား",lang==="my"?"မြန်မာ":lang==="th"?"ไทย":"English","langPicker()")
   +row(IC.logout,"ထွက်မယ်","","window.sbSignOut&&sbSignOut()","danger"))}</div>
  <div class="setgroup"><h2>Data</h2>${glist(

@@ -8,7 +8,7 @@ const SB_KEY="sb_publishable_BSHZImCwQHKZEL8I93W05w_1HDb1IK4";
 let sb=null, sbUser=null, sbProfile=null, sbShop=null, sbBusy=false, sbTimer=null;
 let sbInviteBlock="", sbAuthRun=null, sbAuthQueued=false;
 let sbMeta={}; try{sbMeta=JSON.parse(localStorage.getItem("posSyncMeta")||"{}")}catch(e){sbMeta={}}
-sbMeta.map=sbMeta.map||{};
+sbMeta.map=sbMeta.map||{};Object.defineProperty(window,"sbMeta",{get:()=>sbMeta});
 const sbSaveMeta=()=>localStorage.setItem("posSyncMeta",JSON.stringify(sbMeta));
 const sbUuid=()=>crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
 const isUuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s||"");
@@ -32,9 +32,66 @@ function sbErrShort(table,error){
  if(/row-level security|permission|policy/i.test(m))return table+": ခွင့်မပြုပါ";
  if(/check constraint/i.test(m))return table+": data မမှန်ပါ";
  if(/Failed to fetch|NetworkError|network/i.test(m))return "Internet မရ";
- return table+": "+m.slice(0,90);
+ return table+(error&&error.code?" "+error.code:"")+": "+m.slice(0,90);
 }
-function sbCollect(table,error){if(error)sbPushErrors.push(sbErrShort(table,error))}
+function sbCollect(table,error,id){if(error)sbPushErrors.push({table,
+  code:(error&&error.code)||"",message:String((error&&error.message)||error).slice(0,300),
+  short:sbErrShort(table,error),id:id||""})}
+async function sbStep(table,fn){try{await fn()}catch(e){sbCollect(table,e)}}
+const sbClamp=(v,max)=>Math.min(max,Math.max(0,num(v)));
+function sbStripPhotos(v){if(Array.isArray(v))return v.map(sbStripPhotos);
+  if(v&&typeof v==="object"){const o={};for(const[k,x]of Object.entries(v)){
+    if(/photo|image|dataurl/i.test(k)&&typeof x==="string"&&x.length>500)continue;
+    o[k]=sbStripPhotos(x)}return o}return v}
+/* Auto-repair poison records before push: duplicate numbers/ids/txn ids,
+   missing names/ids, out-of-range numerics, invalid dates. Never deletes
+   shop data; renumbers only later duplicates. */
+function sbSanitize(){
+  ["products","fabrics","customers","orders","sales","refunds","refundRequests",
+   "cashSessions","stockMoves","audit","deletedItems","fittings","tryons","reservations"]
+   .forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
+  const seenId=new Set();
+  const fixId=o=>{if(!o.id||seenId.has(o.id))o.id=uid();seenId.add(o.id)};
+  db.customers.forEach(c=>{fixId(c);c.name=String(c.name||"").trim()||"Customer";
+    c.measurements=Array.isArray(c.measurements)?c.measurements:[];
+    c.measurements.forEach(m=>{fixId(m);if(!dateOrNull(m.date))m.date=today()})});
+  db.products.forEach(x=>{fixId(x);x.name=String(x.name||"").trim()||"Item";
+    x.variants=Array.isArray(x.variants)?x.variants:[]});
+  db.fabrics.forEach(x=>{fixId(x);x.name=String(x.name||"").trim()||"Fabric"});
+  const custIds=new Set(db.customers.map(c=>c.id));
+  db.orders.forEach(o=>{fixId(o);
+    if(!o.customerId||!custIds.has(o.customerId)){
+      const c={id:o.customerId||uid(),name:"Customer",phone:"",measurements:[]};
+      o.customerId=c.id;db.customers.push(c);custIds.add(c.id)}
+    o.garments=Array.isArray(o.garments)&&o.garments.length?o.garments:[{type:"Garment",fee:0}];
+    o.garments.forEach(g=>{fixId(g);g.type=String(g.type||"").trim()||"Garment"});
+    o.payments=Array.isArray(o.payments)?o.payments:[];
+    o.payments.forEach(x=>{fixId(x);if(!dateOrNull(x.date))x.date=today()});
+    o.total=sbClamp(o.total,9999999999);o.discount=sbClamp(o.discount,9999999999);
+    o.subtotal=sbClamp(o.subtotal||o.total+o.discount,9999999999);
+    if(o.discount>o.subtotal+o.total)o.discount=o.subtotal;
+    o.paid=sbClamp(o.paid,9999999999)});
+  db.sales.forEach(x=>{fixId(x);x.items=Array.isArray(x.items)?x.items:[];
+    x.items.forEach(i=>{i.name=String(i.name||"").trim()||"Item";
+      i.qty=Math.max(1,Math.round(num(i.qty)))});});
+  db.refunds.forEach(fixId);db.refundRequests.forEach(fixId);
+  db.cashSessions.forEach(fixId);db.stockMoves.forEach(fixId);db.audit.forEach(fixId);
+  /* duplicate human numbers / txn ids: keep first, renumber the rest */
+  const renumber=(arr,prefix,counterKey)=>{
+    const seen=new Set();let mx=0;
+    arr.forEach(x=>{const n=parseInt(String(x.no||"").replace(prefix,""))||0;mx=Math.max(mx,n)});
+    arr.forEach(x=>{if(!x.no||seen.has(x.no)){mx++;x.no=prefix+mx}seen.add(x.no)});
+    if(counterKey)db.counters[counterKey]=Math.max(db.counters[counterKey]||0,mx)};
+  db.counters=db.counters||{sale:2000,order:1000};
+  renumber(db.orders,"ORD-","order");renumber(db.sales,"R-","sale");
+  const seenTxn=new Set();
+  [...db.orders,...db.sales,...db.refunds].forEach(x=>{
+    if(x.clientTxnId&&seenTxn.has(x.clientTxnId))x.clientTxnId=x.clientTxnId+"-"+uid();
+    if(x.clientTxnId)seenTxn.add(x.clientTxnId)});
+  db.orders.forEach(o=>o.payments.forEach(x=>{
+    if(x.clientTxnId&&seenTxn.has(x.clientTxnId))x.clientTxnId=x.clientTxnId+"-"+uid();
+    if(x.clientTxnId)seenTxn.add(x.clientTxnId)}));
+}
 /* ---- custody / revisions / refund-request cloud mapping (no migration) ----
    Custody: customer_fabric_received/returned_meters columns (tailor view
    includes them, no money) + required/used/note in design_spec._custody.
@@ -268,10 +325,24 @@ function sbStatusText(){
   if(!sb)return"Supabase library မရသေးပါ";
   if(!sbUser)return"Sign in";
   if(!sbProfile)return"Setup";
-  const state=sbBusy?"☁️ Sync လုပ်နေတယ်…":sbMeta.lastError?"⚠ Sync မရပါ — ပြန်ကြိုးစားမယ်":sbMeta.pending?"⏳ Sync စောင့်နေတယ်…":"✅ Cloud sync ပြီးပြီ";
+  const state=sbBusy?"☁️ Sync လုပ်နေတယ်…":sbMeta.lastError?("⚠ "+sbMeta.lastError):sbMeta.pending?"⏳ Sync စောင့်နေတယ်…":"✅ Cloud sync ပြီးပြီ";
   return `${state} · ${sbShop?esc(sbShop.name):""}`+
     (sbMeta.lastSync?` · ${new Date(sbMeta.lastSync).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}`:"")+
-    (sbMeta.lastError?` · ${esc(sbMeta.lastError)}`:"");
+"";
+}
+function sbSyncDetail(){
+  const failed=sbMeta.failed||[];
+  const lines=failed.map(f=>f.table+(f.code?" "+f.code:"")+": "+f.message);
+  openModal(`<h2>☁ Cloud Sync</h2>
+   <p style="font-size:14px">${sbStatusText()}</p>
+   ${failed.length?`<p style="color:var(--red);font-weight:600">⚠ မတက်တဲ့ record ${failed.length} ခု</p>
+   <div style="font-size:13px;max-height:40vh;overflow:auto">${failed.map(f=>
+     `<p style="color:var(--red);margin:6px 0">⚠ ${esc(f.short)}<br><span style="color:var(--muted)">${esc(f.message)}</span></p>`).join("")}</div>`
+   :`<p style="font-size:13.5px;color:var(--muted)">Error မရှိပါ</p>`}
+   <div style="display:flex;gap:8px;margin-top:12px">
+   <button class="btn gold" style="flex:1" onclick="closeModal();sbSync(true)">↻ ပြန် Sync</button>
+   ${failed.length?`<button class="btn ghost" style="flex:1" onclick="navigator.clipboard&&navigator.clipboard.writeText(${JSON.stringify(lines.join("\n"))});toast('Copy ပြီးပါပြီ')">Copy error</button>`:""}
+   </div>`);
 }
 function sbRenderBox(){
   let dot=document.getElementById("syncdot");
@@ -362,18 +433,19 @@ async function sbBootstrap(e){e.preventDefault();if(sbAuthBusy)return false;
 
 /* ---------- push ---------- */
 async function sbUpsert(table,rows,opts={}){
+  try{rows=[...new Map((rows||[]).filter(r=>r&&r.id).map(r=>[r.id,r])).values()];
   if(!rows.length)return;
   for(let i=0;i<rows.length;i+=200){
     const chunk=rows.slice(i,i+200);
     const {error}=await sb.from(table).upsert(chunk,{onConflict:"id",...opts});
     if(!error)continue;
     /* one poison row must not block the rest: retry row by row */
-    if(chunk.length===1){sbCollect(table,error);continue}
+    if(chunk.length===1){sbCollect(table,error,chunk[0].id);continue}
     for(const row of chunk){
       const r=await sb.from(table).upsert([row],{onConflict:"id",...opts});
-      if(r.error)sbCollect(table,r.error);
+      if(r.error)sbCollect(table,r.error,row.id);
     }
-  }
+  }}catch(e){sbCollect(table,e)}
 }
 /* Variants are unique in DB by (shop, product, size, color), but the
    local variant id is device-mapped (sbMeta) — another device, a cleared
@@ -397,9 +469,7 @@ function sbMergeVariants(variants){
 }
 async function sbPush(){
   sbPushErrors=[];
-  /* orders referencing a deleted customer would FK-poison every sync */
-  (db.orders||[]).forEach(o=>{if(o.customerId&&!db.customers.some(c=>c.id===o.customerId))
-    db.customers.push({id:o.customerId,name:"Customer",phone:"",measurements:[]})});
+  sbSanitize();
   const shop=sbProfile.shop_id, staff=sbProfile.id, isTailor=sbProfile.role==="tailor", isOwner=sbProfile.role==="owner", isCashier=sbProfile.role==="cashier";
   /* RLS-scoped push: each role only writes what DB allows (see staff-invites.sql §7) */
   const custId=c=>sbId("customer",c), prodId=p=>sbId("product",p), fabId=f=>sbId("fabric",f);
@@ -414,15 +484,15 @@ async function sbPush(){
     name:db.settings.shopName||"Atelier Fashion Studio",address:db.settings.address||null,
     tax_id:null,vat_rate:0,
     promptpay_id:db.settings.promptpayId||null,
-    settings:{...((sbShop&&sbShop.settings)||{}),fabricUnit:fabricUnit(),currency:currency(),measureTemplates:(db.settings&&db.settings.measureTemplates)||[],reminders:!(db.settings&&db.settings.reminders===false),fittings:(db.fittings||[]).slice(-300),tryons:(db.tryons||[]).slice(-200),reservations:(db.reservations||[]).slice(-200)}}).eq("id",shop);sbCollect("pos_shops",_su.error)}
+    settings:{...((sbShop&&sbShop.settings)||{}),fabricUnit:fabricUnit(),currency:currency(),measureTemplates:(db.settings&&db.settings.measureTemplates)||[],reminders:!(db.settings&&db.settings.reminders===false),fittings:sbStripPhotos((db.fittings||[]).slice(-300)),tryons:sbStripPhotos((db.tryons||[]).slice(-200)),reservations:sbStripPhotos((db.reservations||[]).slice(-200))}}).eq("id",shop);sbCollect("pos_shops",_su.error)}
   if(isOwner||isCashier)await sbUpsert("pos_customers",db.customers.map(c=>({id:custId(c.id),shop_id:shop,name:c.name,
     phone:c.phone||null,line_id:c.line||null,note:c.note||null,
     vip_level:c.vip==="VVIP"?"vvip":c.vip==="VIP"?"vip":"normal",
     pdpa_consent_at:c.consentAt||null,pdpa_consent_method:c.consentAt?"in_person":null})));
-  if(isOwner||isTailor)await sbUpsert("pos_measurements",db.customers.flatMap(c=>(c.measurements||[]).map(m=>{
+  if(isOwner||isTailor)await sbUpsert("pos_measurements",db.customers.filter(c=>isOwner||isUuid(c.id)).flatMap(c=>(c.measurements||[]).map(m=>{
     const r={id:sbId("measurement",m.id),shop_id:shop,customer_id:custId(c.id),
       measured_at:dateOrNull(m.date)||today(),unit:m.unit==="cm"?"cm":"inch",note:m.note||null};
-    SB_MEAS.forEach(([k,col])=>r[col]=m[k]!=null?nn(m[k]):null);return r})));
+    SB_MEAS.forEach(([k,col])=>r[col]=m[k]!=null?sbClamp(m[k],9999.99):null);return r})));
   if(isOwner&&(db.deletedItems||[]).length){
     for(const d of db.deletedItems){
       const table=d.kind==="ready"?"pos_products":"pos_fabrics";
@@ -440,7 +510,7 @@ async function sbPush(){
     sku:(p.sku&&!_seenSku.has(String(p.sku).toLowerCase())&&_seenSku.add(String(p.sku).toLowerCase()))?p.sku:null,is_active:!p.archived,
     name:p.name,category:p.category==="Accessories"?"accessories":p.category==="Service"?"service":"ready_made",
     description:(((typeof prodAudience==="function"?prodAudience(p):p.audience)||"Unisex")+"|"+(p.category||"Ready-made")),
-    base_price:nn(p.price),cost_price:nn(p.cost),photo_path:(p.photo&&p.photo.length<900000)?p.photo:null})));
+    base_price:nn(p.price),cost_price:nn(p.cost),photo_path:(p.photo&&p.photo.length<250000)?p.photo:null})));
   if(isOwner||isCashier){ /* learn the DB's real variant ids first */
     const {data,error}=await sb.from("pos_product_variants")
       .select("id,product_id,size,color").eq("shop_id",shop).limit(2000);
@@ -540,7 +610,7 @@ async function sbPush(){
       const v=p?p.variants.find(x=>x.size===i.size&&x.color===i.color):null;
       const pOk=p&&(isOwner||isUuid(p.id));
       return{id:sbId("saleitem",s.id+"|"+idx),shop_id:shop,sale_id:sbId("sale",s.id),
-        product_id:pOk?prodId(p.id):null,variant_id:(pOk&&v)?resolveVarId(p,v):null,
+        product_id:pOk?prodId(p.id):null,variant_id:(pOk&&v&&variantIds[sbVariantKey(prodId(p.id),v.size,v.color)])?resolveVarId(p,v):null,
         name_snapshot:i.name||"Item",size_snapshot:i.size||null,color_snapshot:i.color||null,
         qty:Math.max(1,Math.round(num(i.qty))),unit_price:nn(i.price),
         unit_cost:p?nn(p.cost):0}})));
@@ -593,7 +663,7 @@ async function sbPush(){
   db.stockMoves.forEach(m=>{
     let variant_id=null,fabric_id=null;
     for(const p of db.products)for(const v of p.variants)
-      if(m.item===`${p.name} ${v.size}/${v.color}`)variant_id=resolveVarId(p,v);
+      if(m.item===`${p.name} ${v.size}/${v.color}`&&variantIds[sbVariantKey(prodId(p.id),v.size,v.color)])variant_id=resolveVarId(p,v);
     const fab=db.fabrics.find(f=>m.item==="ပိတ်စ "+f.name||m.item===f.name);
     if(fab)fabric_id=fabId(fab.id);
     if(!variant_id&&!fabric_id)return;
@@ -601,7 +671,7 @@ async function sbPush(){
     const reason=/ရောင်း|sale/i.test(m.reason)?"sale":/refund/i.test(m.reason)?"refund_restock":
       /reserve|cut/i.test(m.reason)?"order_cutting":/cancel/i.test(m.reason)?"cancel_restock":"adjustment";
     moves.push({id:sbId("move",m.id),shop_id:shop,variant_id,fabric_id,
-      qty_change:num(m.change)||0.001,reason,ref_type:"manual",note:m.reason+" · "+m.item,created_by:staff});
+      qty_change:Math.max(-999999999,Math.min(999999999,num(m.change)||0.001)),reason,ref_type:"manual",note:m.reason+" · "+m.item,created_by:staff});
   });
   await sbUpsert("pos_stock_moves",moves.filter(m=>m.qty_change!==0),{ignoreDuplicates:true});
   await sbUpsert("pos_audit_log",db.audit.map(a=>({id:sbId("audit",a.id),shop_id:shop,
@@ -610,10 +680,7 @@ async function sbPush(){
   /* order revisions: append-only audit rows, deterministic id = idempotent */
   await sbUpsert("pos_audit_log",
     sbRevisionAuditRows(db.orders,shop,staff,sbUser.id),{ignoreDuplicates:true});
-  if(sbPushErrors.length){
-    const uniq=[...new Set(sbPushErrors)];
-    throw new Error(uniq[0]+(uniq.length>1?" · နောက် "+(uniq.length-1)+" ခု":""));
-  }
+  return sbPushErrors;
 }
 /* ---------- pull ---------- */
 async function sbFetch(table){const {data,error}=await sb.from(table).select("*")
@@ -761,9 +828,24 @@ async function sbSync(manual){
         if(pulled)toast("Cloud data ဆွဲယူပြီးပါပြီ");render()}
       else if(manual)toast("Cloud အလွတ်ဖြစ်နေတယ် — Settings မှာ local data တင်ရန် button နှိပ်ပါ");
     }else{
-      await sbPush(); await sbPull();
-      sbMeta.pending=false;sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbMeta.failCount=0;sbMeta.nextRetry=0;sbSaveMeta();
-      if(manual)toast("Sync ပြီးပါပြီ ✓"); render();
+      const errs=await sbPush();
+      if(errs&&errs.length){
+        /* partial: keep local data (skip pull so failed records are not
+           overwritten), queue retry, show exact reason */
+        sbMeta.failed=errs.slice(0,50);
+        sbMeta.pending=true;
+        sbMeta.lastError=errs.length+" ခု မတက်ပါ · "+errs[0].short;
+        sbMeta.failCount=(sbMeta.failCount||0)+1;
+        const delay=Math.min(300000,15000*Math.pow(2,Math.min(5,sbMeta.failCount-1)));
+        sbMeta.nextRetry=Date.now()+delay;sbSaveMeta();
+        clearTimeout(sbTimer);sbTimer=setTimeout(()=>sbSync(false),delay);
+        if(manual)toast("Sync တချို့ မရပါ: "+sbMeta.lastError);
+        render();
+      }else{
+        await sbPull();
+        sbMeta.failed=[];sbMeta.pending=false;sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbMeta.failCount=0;sbMeta.nextRetry=0;sbSaveMeta();
+        if(manual)toast("Sync ပြီးပါပြီ ✓"); render();
+      }
     }
   }catch(err){
     sbMeta.pending=true;sbMeta.lastError=String(err.message||err).slice(0,120);
@@ -779,7 +861,9 @@ async function sbUploadLocal(){
   if(!sbProfile)return toast("အရင် sign in + setup လုပ်ပါ");
   if(!confirm("လက်ရှိ local data ကို cloud ဆိုင်ထဲ တင်မလား?"))return;
   sbBusy=true;
-  try{await sbPush();sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=false;
+  try{const errs=await sbPush();sbMeta.failed=(errs||[]).slice(0,50);
+    sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=!!(errs&&errs.length);
+    sbMeta.lastError=errs&&errs.length?errs.length+" ခု မတက်ပါ · "+errs[0].short:"";
     sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbSaveMeta();
     toast("Local data cloud တင်ပြီးပါပြီ ✓");render()}
   catch(err){sbMeta.pending=true;sbMeta.lastError=String(err.message||err).slice(0,120);sbSaveMeta();toast("တင်မရပါ: "+sbMeta.lastError)}

@@ -1799,3 +1799,5 @@ input::placeholder,textarea::placeholder{font-family:var(--font);line-height:1.6
 .secthead h2 svg,.secthead h2 svg.duo{width:17px!important;height:17px!important;color:var(--red);flex:0 0 auto;vertical-align:-3px}
 .notiic svg,.notiic svg.duo{width:18px!important;height:18px!important}
 .empty svg,.empty svg.duo{width:28px;height:28px}
+
+.setgrow.syncerr .sval{color:var(--red);white-space:normal;max-width:58%;font-weight:600}
