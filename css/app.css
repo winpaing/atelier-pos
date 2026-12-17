@@ -1337,3 +1337,8 @@ button.dcell{cursor:pointer}button.dcell:active{background:var(--primary-soft)}
 /* v34 per-size price */
 .sizecell .sizeprice{height:38px;min-height:38px;font-size:13px;font-weight:600}
 .sizecell .sizeprice::placeholder{font-size:10.5px;color:var(--muted)}
+/* v35 header actions far right */
+.mobilebrand .syncdot{order:2;margin-left:auto;font-size:13px;padding:2px 2px;line-height:1}
+.mobilebrand .bellbtn{order:3;margin-left:0}
+.mobilebrand .gearbtn{order:4;margin-left:0}
+.mobilebrand:not(:has(.syncdot)) .bellbtn{margin-left:auto}

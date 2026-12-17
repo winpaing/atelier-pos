@@ -183,7 +183,7 @@ function sbStatusText(){
 }
 function sbRenderBox(){
   let dot=document.getElementById("syncdot");
-  if(!dot){const mb=document.querySelector(".mobilebrand");if(mb){dot=document.createElement("span");dot.id="syncdot";dot.className="syncdot";mb.appendChild(dot)}}
+  if(!dot){const mb=document.querySelector(".mobilebrand");if(mb){dot=document.createElement("span");dot.id="syncdot";dot.className="syncdot";mb.insertBefore(dot,mb.querySelector(".bellbtn")||mb.querySelector(".gearbtn"))}}
   if(dot){dot.textContent=sbBusy?"☁️…":sbMeta.lastError?"⚠":sbMeta.pending?"⏳":"✅";
    dot.title=sbStatusText();dot.setAttribute("aria-label",sbStatusText())}
   let el=document.getElementById("sbBox");
