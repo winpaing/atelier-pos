@@ -41,7 +41,7 @@ function fitBookForm(orderId){
  openModal(`<h2>Fitting ချိန်းမယ်</h2>
  <form onsubmit="return fitBook(event)">
  ${fld("အော်ဒါ",`<select name="orderId" required>${orders.map(o=>
-   `<option value="${o.id}" ${o.id===orderId?"selected":""}>${esc(o.no)} — ${esc(custName(o.customerId))} (${o.garments.map(g=>esc(g.type)).join(", ")})</option>`).join("")}</select>`)}
+   `<option value="${o.id}" ${o.id===orderId?"selected":""}>${esc(o.no)} — ${esc(custName(o.customerId))} (${esc(garmentSummary(o))})</option>`).join("")}</select>`)}
  ${fld("အမျိုးအစား",`<select name="type">${FIT_TYPES.map(t=>`<option>${t}</option>`).join("")}</select>`)}
  <div style="display:flex;gap:8px">${fld("ရက်",`<input type="date" name="date" value="${offsetDate(1)}" required>`)}
  ${fld("အချိန်",`<input type="time" name="time" value="10:00">`)}</div>

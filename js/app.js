@@ -117,7 +117,7 @@ vOrders=function(){
 orderCard=function(o){return `<div class="ocard ${isOverdue(o)?"overdue":""}" onclick="orderDetail('${o.id}')">
  <div style="display:flex;justify-content:space-between;gap:6px"><b>${o.no}</b>${deadlineBadge(o)}</div>
  <div>${esc(custName(o.customerId))}</div>
- <div style="font-size:13px;color:var(--muted)">${o.garments.map(g=>esc(g.type)).join(", ")}</div>
+ <div style="font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(garmentSummary(o))}</div>
  <div style="font-size:13px">Fitting ${fmtDate(o.fittingDate)} · ယူရက် ${fmtDate(o.deliveryDate)}</div>
  <div style="margin-top:6px">${payBadge(o)} <span class="badge">ကျန် ${money(o.total-o.paid)}</span></div></div>`};
 

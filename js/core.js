@@ -4,6 +4,11 @@ let stockTab='products',stockLow=false;
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* Order title: first garment type only, deduped, + xN chip. Never list all. */
+const garmentTypes=o=>{const seen=new Set(),out=[];for(const g of (o.garments||[])){let t=String((g&&g.type)||"").trim();if(!t||/^garment$/i.test(t))t="အထည်";const k=t.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(t)}}return out.length?out:["အထည်"]};
+const garmentCount=o=>Math.max(1,(o.garments||[]).length);
+const garmentSummary=o=>garmentTypes(o)[0]+(garmentCount(o)>1?" ×"+garmentCount(o):"");
+const garmentChip=o=>garmentCount(o)>1?`<span class="gcount">×${garmentCount(o)}</span>`:"";
 const CURRENCIES={THB:{sym:"฿",label:"฿ BAHT (THB)",dec:2},MMK:{sym:"Ks",label:"Ks ကျပ် (MMK)",dec:0}};
 const currency=()=>{const c=(typeof db!=="undefined"&&db.settings&&db.settings.currency)||localStorage.getItem("posCurrency")||"THB";return CURRENCIES[c]?c:"THB"};
 const curSym=()=>CURRENCIES[currency()].sym;

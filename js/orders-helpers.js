@@ -13,12 +13,12 @@ function vOrders(){
 function orderCard(o){return `<div class="ocard ${isOverdue(o)?"overdue":""}" onclick="orderDetail('${o.id}')">
  <div style="display:flex;justify-content:space-between"><b>${o.no}</b>${isOverdue(o)?`<span class="badge red">Overdue</span>`:""}</div>
  <div>${esc(custName(o.customerId))}</div>
- <div style="font-size:13px;color:var(--muted)">${o.garments.map(g=>esc(g.type)).join(", ")}</div>
+ <div style="font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(garmentSummary(o))}</div>
  <div style="font-size:13px">ယူရက် ${fmtDate(o.deliveryDate)}</div>
  <div style="margin-top:6px">${payBadge(o)} <span class="badge">ကျန် ${money(o.total-o.paid)}</span></div></div>`}
 function orderTable(list){if(!list.length)return `<div class="empty">Order မရှိပါ</div>`;
  return `<table><tr><th>Order</th><th>Customer</th><th>အထည်များ</th><th>Status</th><th>ငွေ</th><th>ယူရက်</th></tr>
- ${list.map(o=>`<tr onclick="orderDetail('${o.id}')" style="cursor:pointer"><td><b>${o.no}</b>${isOverdue(o)?` <span class="badge red">Overdue</span>`:""}</td><td>${esc(custName(o.customerId))}</td><td>${o.garments.map(g=>esc(g.type)).join(", ")}</td><td>${statusBadge(o)}</td><td>${payBadge(o)}<br><small>ကျန် ${money(o.total-o.paid)}</small></td><td>${fmtDate(o.deliveryDate)}</td></tr>`).join("")}</table>`}
+ ${list.map(o=>`<tr onclick="orderDetail('${o.id}')" style="cursor:pointer"><td><b>${o.no}</b>${isOverdue(o)?` <span class="badge red">Overdue</span>`:""}</td><td>${esc(custName(o.customerId))}</td><td>${esc(garmentSummary(o))}</td><td>${statusBadge(o)}</td><td>${payBadge(o)}<br><small>ကျန် ${money(o.total-o.paid)}</small></td><td>${fmtDate(o.deliveryDate)}</td></tr>`).join("")}</table>`}
 let garmentCount=1;
 function garmentFields(i){const sel=(name,opts)=>`<div class="field"><label>${name}</label><select name="g${i}_${name}">${opts.map(o=>`<option>${o}</option>`).join("")}</select></div>`;
  return `<div class="garmentbox"><b>အထည် ${i+1}</b><div class="formgrid" style="margin-top:10px">

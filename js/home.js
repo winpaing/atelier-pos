@@ -32,7 +32,7 @@ function orderRow13(o,acts,warn){
   ?`<button class="markready" onclick="markReady('${o.id}')">အသင့်ဖြစ်</button>`:"";
  return `<div class="grow">
   <button class="gmain" onclick="orderDetail('${o.id}')">
-   <span class="gtitle">${esc(custName(o.customerId))} · ${o.garments.map(g=>esc(g.type)).join(", ")}</span>
+   <span class="gtitle"><span class="gtxt">${esc(custName(o.customerId))} · ${esc(garmentTypes(o)[0])}</span>${garmentChip(o)}</span>
    <span class="gsub">${statusChip(o)}<span>${esc(o.no)}</span></span></button>
   <span class="gright">${bal>0?`<span class="gamt ${warn?"red":""}">${money(bal)}</span><span class="gmeta ${warn?"red":""}">ကျန်ငွေ</span>`:`<span class="gmeta">ရှင်းပြီး</span>`}${dueLabel(o)}</span>
   ${acts?`<span class="rowacts">${phone}${ready}</span>`:`<span class="chev">${IC.chevR}</span>`}</div>`;

@@ -96,7 +96,7 @@ function notifList(){
  active.filter(o=>o.status==="Ready").forEach(o=>push({kind:"ready",warn:1,icon:IC.warn,title:"လာယူရန် အသင့် — "+custName(o.customerId),
   sub:o.no+" · ယူရက် "+fmtDate(o.deliveryDate),orderId:o.id,pri:1}));
  active.filter(o=>o.deliveryDate===t&&!isOverdue(o)&&o.status!=="Ready").forEach(o=>push({kind:"due",warn:1,icon:IC.warn,title:"ဒီနေ့ ယူရန် — "+custName(o.customerId),
-  sub:o.no+" · "+o.garments.map(g=>g.type).join(", "),orderId:o.id,pri:1}));
+  sub:o.no+" · "+garmentSummary(o),orderId:o.id,pri:1}));
  active.filter(o=>o.deliveryDate===tm).forEach(o=>push({kind:"due",icon:IC.calendar,title:"မနက်ဖြန် ယူရန် — "+custName(o.customerId),
   sub:o.no+" · "+fmtDate(o.deliveryDate),orderId:o.id,pri:2}));
  active.filter(o=>o.fittingDate===t).forEach(o=>push({kind:"fitting",warn:1,icon:IC.warn,title:"ဒီနေ့ Fitting — "+custName(o.customerId),
@@ -172,7 +172,7 @@ setTimeout(()=>{ensureBell();maybeBrowserNotify()},1500);
 const icsEsc=s=>String(s??"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
 function icsDate(d){return d.replace(/-/g,"")}
 function orderEvents(o){
- const ev=[];const cust=custName(o.customerId),g=o.garments.map(x=>x.type).join(", ");
+ const ev=[];const cust=custName(o.customerId),g=garmentSummary(o);
  if(o.fittingDate)ev.push({date:o.fittingDate,title:`Fitting — ${cust} (${o.no})`,desc:`${g} · ${STATUS_MM[o.status]||o.status}`});
  if(o.deliveryDate)ev.push({date:o.deliveryDate,title:`ယူရန် — ${cust} (${o.no})`,
   desc:`${g}${balOf(o)>0?" · ကျန်ငွေ "+money(balOf(o)):" · ရှင်းပြီး"}`});
