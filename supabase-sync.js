@@ -1,5 +1,5 @@
 /* Atelier POS — Supabase auth + sync layer.
-   Login required (Google or email). Signed-in staff sync core entities
+   Login required (Google or email). Signed-in owner syncs core entities
    to the pos_* tables (RLS shop-scoped); cached session/profile allow
    offline work after first login. Publishable key is public by design. */
 "use strict";
@@ -44,33 +44,34 @@ function sbGate(err){
   const root=document.getElementById("loginroot"); if(!root)return;
   if(sbUser&&sbProfile){document.body.classList.add("authed");root.innerHTML="";return}
   document.body.classList.remove("authed");
-  if(sbUser&&!sbProfile){ /* signed in, needs shop setup */
-    root.innerHTML=`<div class="logincard"><div class="brandmark">A</div>
-     <h1>ဆိုင် Setup</h1><div class="sub">${esc(sbUser.email||"")} နဲ့ ဝင်ထားတယ်။ ဆိုင်ပိုင်ရှင် (owner) အဖြစ် ဆိုင် ဖန်တီးပါ — တစ်ကြိမ်ပဲ လုပ်ရတယ်။</div>
+  const hero=`<section class="loginhero"><div class="heromark">A</div><div class="herologo">Atelier<span>.</span></div><p class="herotag">ဖက်ရှင် စတူဒီယို စီမံခန့်ခွဲမှု</p><div class="herosub">Fashion Studio POS</div></section>`;
+  if(sbUser&&!sbProfile){
+    root.innerHTML=`<div class="loginshell">${hero}<section class="loginpanel"><div class="inner">
+     <h1>ဆိုင် Setup</h1><div class="sub">${esc(sbUser.email||"")} နဲ့ ဝင်ထားတယ်။ ဆိုင်ဖန်တီးပြီး စလိုက်ပါ — တစ်ကြိမ်ပဲ လုပ်ရတယ်။</div>
      ${err?`<div class="loginerr">${esc(err)}</div>`:""}
      <form onsubmit="return sbBootstrap(event)">
-      <div class="field"><label>ဆိုင်နာမည်</label><input name="shop" value="${esc((db.settings&&db.settings.shopName)||"Atelier Fashion Studio")}" required></div>
-      <div class="field"><label>သင့်နာမည် (Owner)</label><input name="name" value="${esc((sbUser.email||"").split("@")[0])}" required></div>
+      <div class="float"><input name="shop" placeholder=" " value="${esc((db.settings&&db.settings.shopName)||"Atelier Fashion Studio")}" required><label>ဆိုင်နာမည်</label></div>
+      <div class="float"><input name="name" placeholder=" " value="${esc((sbUser.email||"").split("@")[0])}" required><label>သင့်နာမည်</label></div>
       <button class="btn gold">ဆိုင် ဖန်တီးပြီး စမယ်</button></form>
-     <button class="btn ghost" style="margin-top:10px" onclick="sbSignOut()">Sign out</button></div>`;
+     <button class="btn ghost" style="margin-top:12px" onclick="sbSignOut()">Sign out</button></div></section></div>`;
     return}
-  root.innerHTML=`<div class="logincard"><div class="brandmark">A</div>
-   <h1>Atelier POS</h1><div class="sub">Fashion Studio Management<br>ဆက်သုံးရန် sign in ဝင်ပါ</div>
+  root.innerHTML=`<div class="loginshell">${hero}<section class="loginpanel"><div class="inner">
+   <h1>ကြိုဆိုပါတယ်</h1><div class="sub">ဆိုင်ကို ဆက်စီမံရန် sign in ဝင်ပါ</div>
    ${err?`<div class="loginerr">${esc(err)}</div>`:""}
    <button class="googlebtn" onclick="sbGoogleAuth()">${GOOGLE_SVG}Google နဲ့ Sign in ဝင်မယ်</button>
    <div class="ordiv">သို့မဟုတ် Email</div>
    <form onsubmit="return sbDoAuth(event)">
-    <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email" inputmode="email"></div>
-    <div class="field"><label>Password (အနည်းဆုံး ၆ လုံး)</label><input type="password" name="password" required minlength="6" autocomplete="current-password"></div>
+    <div class="float"><input type="email" name="email" placeholder=" " required autocomplete="email" inputmode="email"><label>Email</label></div>
+    <div class="float"><input type="password" name="password" placeholder=" " required minlength="6" autocomplete="current-password"><label>Password (အနည်းဆုံး ၆ လုံး)</label></div>
     <button class="btn gold" name="mode" value="in">Sign in</button>
-    <button class="btn ghost" style="margin-top:10px" name="mode" value="up" formnovalidate>Account အသစ် ဖွင့်မယ်</button>
+    <button class="btn ghost" style="margin-top:12px" name="mode" value="up" formnovalidate>Account အသစ် ဖွင့်မယ်</button>
    </form>
-   <p style="font-size:12.5px;color:var(--muted);margin-top:16px;text-align:center"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a></p></div>`;
+   <p class="loginlinks"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a></p></div></section></div>`;
 }
 function sbAccount(){
   if(!sbUser)return sbGate();
   openModal(`<h2>Account</h2>
-   <p style="font-size:14.5px"><b>${esc((sbProfile&&sbProfile.display_name)||"")}</b> · ${esc(sbProfile?sbProfile.role:"")}<br>
+   <p style="font-size:14.5px"><b>${esc((sbProfile&&sbProfile.display_name)||"")}</b><br>
    <span style="color:var(--muted)">${esc(sbUser.email||"")}</span></p>
    <p style="font-size:13.5px;color:var(--muted);margin:10px 0">${sbStatusText()}</p>
    ${sbProfile?`<button class="btn gold" style="width:100%;margin-bottom:10px" onclick="sbSync(true);closeModal()">အခု Sync လုပ်မယ်</button>`
@@ -102,7 +103,7 @@ function sbStatusText(){
   if(!sb)return"Supabase library မရသေးပါ";
   if(!sbUser)return"Sign in မဝင်ရသေးပါ";
   if(!sbProfile)return"Sign in ဝင်ပြီး — ဆိုင် setup မပြီးသေးပါ";
-  return `Cloud ချိတ်ပြီး · ${sbShop?esc(sbShop.name):""} · ${sbProfile.role}`+
+  return `Cloud ချိတ်ပြီး · ${sbShop?esc(sbShop.name):""}`+
     (sbMeta.lastSync?` · နောက်ဆုံး sync ${new Date(sbMeta.lastSync).toLocaleString("en-GB")}`:" · sync မလုပ်ရသေး")+
     (sbMeta.pending?" · ⏳ pending":"")+(sbMeta.lastError?` · ⚠ ${esc(sbMeta.lastError)}`:"");
 }
@@ -115,7 +116,7 @@ function sbRenderBox(){
    ${sbUser?`<div style="font-size:12px;color:#a3937d">${esc(sbUser.email||"")}</div>
      ${sbProfile?`<button onclick="sbSync(true)">အခု Sync လုပ်မယ်</button>`:`<button onclick="sbBootstrapForm()">ဆိုင် Setup လုပ်မယ်</button>`}
      <button onclick="sbSignOut()">Sign out</button>`
-    :`<button onclick="sbAuthForm()">Staff Sign in</button>`}`;
+    :`<button onclick="sbAuthForm()">Sign in</button>`}`;
 }
 function sbAuthForm(){sbGate()}
 async function sbGoogleAuth(){
@@ -393,7 +394,7 @@ vSettings=function(){_vSettings();
      <button class="btn ghost" onclick="sbUploadLocal()">Local data ကို Cloud တင်မယ်</button>`
      :`<button class="btn gold" onclick="sbBootstrapForm()">ဆိုင် Setup</button>`}
      <button class="btn ghost" onclick="sbSignOut()">Sign out (${esc(sbUser.email||"")})</button>`
-    :`<button class="btn gold" onclick="sbAuthForm()">Staff Sign in / Account ဖွင့်</button>`}
+    :`<button class="btn gold" onclick="sbAuthForm()">Sign in / Account ဖွင့်</button>`}
    </div>`;
   grid.prepend(card);
 };
