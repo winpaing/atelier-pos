@@ -1482,3 +1482,20 @@ h1,h2,h3,.pagehead h1,.modal h2{line-height:1.3}
 .sizechip{line-height:1.5;padding-top:8px;padding-bottom:8px}
 .sizechip small{line-height:1.55;padding:1px 0}
 .addcartbtn{line-height:1.55;padding-top:6px;padding-bottom:6px}
+
+/* v48: Z-report + PDF report */
+.zprint .totalrow,.pdfreport .totalrow{line-height:1.7;padding:5px 0}
+.pdfreport h3{margin:18px 0 8px;font-size:15px;line-height:1.6}
+.pdfhead{text-align:center;margin-bottom:8px}
+.pdftbl{width:100%;border-collapse:collapse;font-size:13px;line-height:1.6}
+.pdftbl th,.pdftbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.pdftbl th{font-weight:700;color:var(--muted)}
+.pdftbl td.r,.pdftbl th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pdffoot{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:16px}
+@media print{
+ body *{visibility:hidden}
+ .zprint,.zprint *,.pdfreport,.pdfreport *{visibility:visible}
+ .zprint,.pdfreport{position:absolute;left:0;top:0;width:100%;padding:10mm;background:#fff}
+ .pdftbl{font-size:12px}
+ @page{size:A4;margin:10mm}
+}
