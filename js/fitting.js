@@ -240,14 +240,14 @@ const _vOrders25=vOrders;
 vOrders=function(){_vOrders25();fitDb();
  const tb=document.querySelector(".chipbar");
  if(tb&&!tb.querySelector(".fitbtn"))tb.insertAdjacentHTML("beforeend",
-  `<button class="fchip fitbtn" onclick="fittingManager()">Fitting ရက်ချိန်း <b>${db.fittings.filter(f=>f.status==="booked").length}</b></button>`)} ;
+  `<button class="fchip fitbtn" onclick="fittingManager()">${IC.calendar}<span>Fitting ရက်ချိန်း</span><b>${db.fittings.filter(f=>f.status==="booked").length}</b>${IC.chevR}</button>`)} ;
 const _vProducts25=vProducts;
 vProducts=function(){_vProducts25();fitDb();
  const main=document.getElementById("main");
  if(main&&!main.querySelector(".rtwbtn"))main.insertAdjacentHTML("afterbegin",
-  `<div style="display:flex;gap:8px;margin-bottom:10px">
-   <button class="btn ghost rtwbtn" style="flex:1" onclick="rtwManager()">စမ်းဝတ် / Hold (${db.reservations.filter(r=>r.status==="active").length})</button>
-   <button class="btn ghost" style="flex:1" onclick="fittingManager()">Fitting ရက်ချိန်း</button></div>`)};
+  `<div class="actionrow">
+   <button class="btn ghost actionbtn rtwbtn" onclick="rtwManager()">${IC.bookmark}<span>စမ်းဝတ် / Hold</span><b class="actcnt">${db.reservations.filter(r=>r.status==="active").length}</b><span class="actchev">${IC.chevR}</span></button>
+   <button class="btn ghost actionbtn" onclick="fittingManager()">${IC.calendar}<span>Fitting ရက်ချိန်း</span><span class="actchev">${IC.chevR}</span></button></div>`)};
 const _orderDetail25=orderDetail;
 orderDetail=function(id){_orderDetail25(id);fitDb();
  const modal=document.querySelector(".modal");if(!modal||modal.querySelector(".fitsect"))return;

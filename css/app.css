@@ -1616,3 +1616,29 @@ details.more>summary{min-height:42px;display:flex;align-items:center;
 .searchrow,.possearch{position:relative!important}
 .searchrow>svg,.possearch>svg{position:absolute!important;left:14px!important;top:50%!important;transform:translateY(-50%)!important;width:18px!important;height:18px!important;pointer-events:none!important;z-index:2!important}
 .searchrow input,.possearch input{padding-left:44px!important}
+
+
+/* ===== v56 clear action buttons: fill / border / icon / chevron ===== */
+.btn{cursor:pointer;border:1.5px solid var(--primary);font-weight:700;box-shadow:0 2px 0 rgba(22,59,45,.18)}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.btn.ghost{background:var(--primary-soft);border:1.5px solid #9DBBA9;color:var(--primary)}
+.btn.ghost:hover{background:#D8E9DD;border-color:var(--primary)}
+.btn.ghost:active{background:#CBE0D2}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+.actionrow{display:flex;gap:8px;margin-bottom:10px}
+.actionbtn{flex:1;min-height:48px;justify-content:flex-start;gap:8px;padding:8px 12px;text-align:left}
+.actionbtn>svg.duo{width:20px;height:20px;flex:0 0 auto;color:var(--primary)}
+.actionbtn>span:nth-child(2){flex:1;min-width:0;line-height:1.55}
+.actcnt{background:var(--primary);color:#fff;border-radius:999px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;font-size:12.5px}
+.actchev{display:inline-flex;color:var(--primary);opacity:.75}
+.actchev svg.duo{width:17px;height:17px}
+.fchip{cursor:pointer;background:#fff;border:1.5px solid #B9CDC2;color:var(--ink2);font-weight:650;box-shadow:0 1px 0 rgba(22,59,45,.10)}
+.fchip:active{transform:translateY(1px);box-shadow:none;background:var(--primary-soft)}
+.fchip.sel{background:var(--primary);border-color:var(--primary);color:#fff}
+.fitbtn{display:inline-flex;align-items:center;gap:6px}
+.fitbtn svg.duo{width:16px;height:16px;color:var(--primary)}
+.chip{cursor:pointer;border:1.5px solid #B9CDC2;font-weight:650}
+.chip.sel{background:var(--primary);border-color:var(--primary);color:#fff}
+.seg{border:1.5px solid #C7D6CC}
+.seg button{cursor:pointer;font-weight:700}
+.seg button.sel{border:1px solid #B9CDC2}
