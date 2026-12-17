@@ -1,0 +1,46 @@
+/* view placeholders (replaced by tab modules) */
+var vDashboard=function(){},vPOS=function(){},vOrders=function(){},vCustomers=function(){},vProducts=function(){},vReports=function(){},vSettings=function(){},cartQty=function(){};
+let stockTab='products',stockLow=false;
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let money=n=>"฿"+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const offsetDate=d=>{const x=new Date(today()+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+d);return x.toISOString().slice(0,10)};
+const fmtDate=d=>d?new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"-";
+const STATUSES=["New","Cutting","Sewing","Fitting","Alteration","QC","Ready","Delivered","On Hold","Rework","Cancelled"];
+const STATUS_MM={New:"အပ်ထား",Cutting:"ပိတ်စဖြတ်",Sewing:"ချုပ်နေ",Fitting:"Fitting",Alteration:"ပြင်ဆင်",QC:"QC စစ်",Ready:"ပြီးပြီ",Delivered:"ယူပြီး","On Hold":"ရပ်ထား",Rework:"ပြန်လုပ်",Cancelled:"ဖျက်သိမ်း"};
+const PAY_MM={unpaid:"မရှင်းရသေး",deposit:"စရံရှင်းပြီး",paid:"အပြည့်ရှင်းပြီး",refunded:"ပြန်အမ်းပြီး"};
+const ROLES={owner:{name:"Owner / Designer"},tailor:{name:"Tailor"},cashier:{name:"Cashier"}};
+const MEASURE_FIELDS=[["shoulder","ပခုံး"],["bust","ရင်"],["waist","ခါး"],["hip","တင်"],["armhole","လက်မောင်း"],["sleeve","လက်အရှည်"],["wrist","လက်ကောက်ဝတ်"],["bodyLength","ကိုယ်အရှည်"],["dressLength","ဂါဝန်အရှည်"],["neck","လည်ပင်း"],["backWidth","ကျောအကျယ်"]];
+
+function emptyDb(){return{products:[],fabrics:[],customers:[],orders:[],sales:[],stockMoves:[],refunds:[],cashSessions:[],audit:[]}}
+function purgeDemo(d){
+ if(localStorage.getItem("posDemoPurgedV1"))return d;
+ const dp=["p1","p2","p3","p4","p5"],df=["f1","f2","f3","f4"],dc=["c1","c2","c3","c4"];
+ d.products=(d.products||[]).filter(x=>!dp.includes(x.id));
+ d.fabrics=(d.fabrics||[]).filter(x=>!df.includes(x.id));
+ d.customers=(d.customers||[]).filter(x=>!dc.includes(x.id));
+ d.orders=(d.orders||[]).filter(x=>!dc.includes(x.customerId)&&!/^ORD-100[1-5]$/.test(x.no||""));
+ d.sales=(d.sales||[]).filter(x=>!/^R-200[12]$/.test(x.no||""));
+ localStorage.removeItem("posRole");localStorage.setItem("posDemoPurgedV1","1");return d}
+let db;
+try{db=JSON.parse(localStorage.getItem("posFashionV1"))||null}catch(e){db=null}
+if(!db||!Array.isArray(db.products)){db=emptyDb()} db=purgeDemo(db); save();
+function save(){localStorage.setItem("posFashionV1",JSON.stringify(db))}
+let view="dashboard", role="owner", cart=[], payMethod="Cash", searchQ="", orderFilter="all";
+const custName=id=>(db.customers.find(c=>c.id===id)||{}).name||"-";
+const isOverdue=o=>!["Delivered","Cancelled"].includes(o.status)&&o.deliveryDate<today();
+function toast(msg){$("#toastroot").innerHTML=`<div class="toast">${esc(msg)}</div>`;setTimeout(()=>$("#toastroot").innerHTML="",2600)}
+function renderNav(){
+ $("#nav").innerHTML=NAV.map(([v,t])=>`<button class="navbtn ${view===v?"active":""}" onclick="go('${v}')">${ICONS[v]}<span class="navfull">${t}</span><span class="navshort">${{dashboard:"Home",pos:"POS",orders:"Orders",customers:"Customers",products:"Stock",reports:"Reports",settings:"Settings"}[v]}</span></button>`).join("");
+ $("#rolebox").innerHTML=`<span class="ownerlabel">ဆိုင်ပိုင်ရှင်</span><br><b>${esc((window.sbProfile&&sbProfile.display_name)||"Owner")}</b>`;
+}
+function go(v){view=v;searchQ="";render()}
+function enhanceTables(root){(root||document).querySelectorAll("table").forEach(t=>{const heads=[...t.querySelectorAll("tr:first-child th")].map(h=>h.textContent.trim());t.querySelectorAll("tr:not(:first-child)").forEach(tr=>[...tr.children].forEach((td,i)=>{if(heads[i])td.dataset.label=heads[i]}))})}
+function render(){renderNav();({dashboard:vDashboard,pos:vPOS,orders:vOrders,customers:vCustomers,products:vProducts,reports:vReports,settings:vSettings}[view])();enhanceTables();window.scrollTo(0,0)}
+function head(title,sub,btn=""){return `<div class="topbar"><div><div class="eyebrow">Atelier Studio</div><h1>${title}</h1><div class="sub">${sub}</div></div>${btn}</div>`}
+function statusBadge(o){const cls=o.status==="Ready"||o.status==="Delivered"?"green":o.status==="Cancelled"?"red":o.status==="On Hold"||o.status==="Rework"?"amber":"blue";return `<span class="badge ${cls}">${STATUS_MM[o.status]} · ${o.status}</span>`}
+function payBadge(o){const cls=o.paymentStatus==="paid"?"green":o.paymentStatus==="deposit"?"amber":"red";return `<span class="badge ${cls}">${PAY_MM[o.paymentStatus]}</span>`}
+
