@@ -66,16 +66,48 @@ const SB_COLUMNS={
    LINE ID (v70 bug: "pos_customers BADFK: line_id not UUID/null"). */
 const SB_UUID_FIELDS=new Set(("id shop_id customer_id measurement_id product_id variant_id fabric_id garment_id order_id sale_id payment_id cash_session_id cashier_id staff_id tailor_id assigned_tailor_id actor_staff_id actor_auth_user_id auth_user_id record_id ref_id created_by opened_by closed_by received_by verified_by requested_by approved_by processed_by invited_by qc_checked_by voided_by uploaded_by").split(" "));
 const SB_TEXT_ID_FIELDS=new Set(["line_id","promptpay_id","tax_id","national_id","facebook_id","external_id","client_txn_id"]);
-function sbRequeueTextIdQuarantine(){
-  if(!Array.isArray(sbMeta.quarantine)||!sbMeta.quarantine.length)return;
-  const before=sbMeta.quarantine.length;
-  sbMeta.quarantine=sbMeta.quarantine.filter(q=>{
-    const code=q.error&&q.error.code,msg=String((q.error&&q.error.message)||"");
-    if(code==="BADFK"&&[...SB_TEXT_ID_FIELDS].some(f=>msg.startsWith(f+" ")))return false;
-    if(code==="BLOCKED")return false; /* dependents retry; re-quarantine if still blocked */
-    return true});
-  if(sbMeta.quarantine.length!==before)sbSaveMeta();
+/* Quarantine repair migration: old quarantine entries must be
+   revalidated against the CURRENT validator on load + every push, or
+   a fixed bug (v70 line_id BADFK) blocks records forever on the phone.
+   Bump SB_REPAIR_VERSION whenever validation/repair rules change. */
+const SB_REPAIR_VERSION=72;
+function sbBadFkField(row){
+  for(const[k,v]of Object.entries(row||{}))
+    if(SB_UUID_FIELDS.has(k)&&v!=null&&!isUuid(v))return k;
+  return null;
 }
+const sbStaleSyncError=(table,code,msg)=>
+  code==="BLOCKED"||
+  (code==="BADFK"&&[...SB_TEXT_ID_FIELDS].some(f=>String(msg||"").startsWith(f+" ")))||
+  (table==="pos_payments"&&(code==="23505"||/client_txn_id/.test(String(msg||""))));
+function sbRevalidateQuarantine(){
+  let changed=false;
+  if(Array.isArray(sbMeta.quarantine)&&sbMeta.quarantine.length){
+    const before=sbMeta.quarantine.length;
+    sbMeta.quarantine=sbMeta.quarantine.filter(q=>{
+      const code=q.error&&q.error.code,msg=String((q.error&&q.error.message)||"");
+      if(sbStaleSyncError(q.table,code,msg))return false;
+      /* payload passes current validator now -> requeue, don't persist */
+      if(code==="BADFK"&&!sbBadFkField(q.payload))return false;
+      return true});
+    if(sbMeta.quarantine.length!==before)changed=true;
+  }
+  if(Array.isArray(sbMeta.failed)&&sbMeta.failed.length){
+    const before=sbMeta.failed.length;
+    sbMeta.failed=sbMeta.failed.filter(f=>!sbStaleSyncError(f.table,f.code,f.message));
+    if(sbMeta.failed.length!==before)changed=true;
+    if(changed&&!sbMeta.failed.length&&sbMeta.lastError){
+      sbMeta.lastError="";sbMeta.pending=true; /* retry with fixed rules */
+    }
+  }
+  if(sbMeta.repairVersion!==SB_REPAIR_VERSION){
+    sbMeta.repairVersion=SB_REPAIR_VERSION;changed=true;
+    if(sbMeta.lastError)sbMeta.pending=true;
+  }
+  if(changed)sbSaveMeta();
+}
+function sbRequeueTextIdQuarantine(){sbRevalidateQuarantine()}
+sbRevalidateQuarantine();
 let sbFailed={},sbBadOrders=new Set(),sbBadSales=new Set();
 function sbCleanRow(table,row){
   const cols=SB_COLUMNS[table]; if(!cols)return{...row};
@@ -641,6 +673,68 @@ async function sbUpsert(table,rows,opts={},refs=[]){
   }}catch(e){sbCollect(table,e)}
   return failed;
 }
+/* Payments: DB unique (shop_id, client_txn_id). A payment already on the
+   server (other device / cleared cache -> different local id) must be
+   ADOPTED, not error and never duplicated. Same txn + same amount/
+   method/order/sale = synced; same txn + different content =
+   needs_review quarantine. Local duplicates sharing client_txn_id are
+   deduped before push. */
+async function sbPushPayments(rows,shop){
+  const refs=[["pos_orders","order_id"],["pos_sales","sale_id"]];
+  const samePay=(a,b)=>Math.abs(num(a.amount)-num(b.amount))<0.01&&
+    String(a.method||"")===String(b.method||"")&&
+    (a.order_id||null)===(b.order_id||null)&&(a.sale_id||null)===(b.sale_id||null);
+  const byTxn=new Map(),deduped=[];
+  for(const row of rows||[]){
+    if(!(row.amount>0))continue;
+    const prev=byTxn.get(row.client_txn_id);
+    if(prev){
+      if(samePay(prev,row)){ /* identical local duplicate: one money row */
+        sbClearQuarantine("pos_payments",[row.id]);
+        sbOutbox("pos_payments",row,"synced");continue}
+      const e={code:"AMBIGUOUS",
+        message:"duplicate client_txn_id with different amount/method — needs review"};
+      sbCollect("pos_payments",e,row.id);sbQuarantine("pos_payments",row,e);continue;
+    }
+    byTxn.set(row.client_txn_id,row);deduped.push(row);
+  }
+  let server=[];
+  try{const sr=await sb.from("pos_payments")
+    .select("id,client_txn_id,amount,method,order_id,sale_id,status")
+    .eq("shop_id",shop).limit(5000);
+    if(!sr.error)server=sr.data||[];
+  }catch(e){/* fetch failed: fall through, constraint adopt below */}
+  const srvByTxn=new Map(server.map(r=>[r.client_txn_id,r]));
+  const fresh=[];
+  for(const row of deduped){
+    const srv=srvByTxn.get(row.client_txn_id);
+    if(!srv){fresh.push(row);continue}
+    if(samePay(row,srv)){
+      if(row._localKey)sbMeta.map[row._localKey]=srv.id;
+      sbClearQuarantine("pos_payments",[row.id,srv.id]);
+      sbOutbox("pos_payments",{...row,id:srv.id},"synced");
+    }else{
+      const e={code:"AMBIGUOUS",
+        message:"payment already on server with different amount/method — needs review"};
+      sbCollect("pos_payments",e,row.id);sbQuarantine("pos_payments",row,e);
+    }
+  }
+  if(fresh.length)await sbUpsert("pos_payments",fresh,{},refs);
+  /* Race / RLS-hidden server row: 23505 on client_txn_id means the money
+     is already recorded server-side and the DB prevented a duplicate.
+     Adopt it instead of reporting sync failure. */
+  const dupIds=new Set();
+  sbPushErrors=sbPushErrors.filter(e=>{
+    if(e.table==="pos_payments"&&e.code==="23505"&&/client_txn_id/.test(e.message)){
+      dupIds.add(String(e.id));return false}
+    return true});
+  if(dupIds.size){
+    sbClearQuarantine("pos_payments",[...dupIds]);
+    deduped.filter(r=>dupIds.has(String(r.id)))
+      .forEach(r=>sbOutbox("pos_payments",r,"synced"));
+  }
+  sbSaveMeta();
+}
 /* Variants are unique in DB by (shop, product, size, color), but the
    local variant id is device-mapped (sbMeta) — another device, a cleared
    cache, or duplicate size/color rows in the form produce a different id
@@ -863,18 +957,20 @@ async function sbPushInner(){
         unit_cost:p?nn(p.cost):0}})),{},[["pos_sales","sale_id"],["pos_products","product_id"]]);
     const payments=[];
     db.orders.filter(o=>!sbBadOrders.has(o.id)).forEach(o=>(o.payments||[]).forEach(p=>payments.push({
+      _localKey:"payment:"+p.id,
       id:sbId("payment",p.id),shop_id:shop,client_txn_id:p.clientTxnId||("local-"+p.id),
       order_id:sbId("order",o.id),sale_id:null,amount:nn(p.amount),
       method:SB_METHOD[p.method]||"cash",status:"verified",bank_ref:p.payRef||null,
       note:p.note||null,received_by:staff,verified_by:staff,
       verified_at:new Date().toISOString(),paid_at:tsOrNow((p.date||today())+"T12:00:00+07:00")})));
     db.sales.filter(s=>!sbBadSales.has(s.id)).forEach(s=>payments.push({
+      _localKey:"payment:sale-"+s.id,
       id:sbId("payment","sale-"+s.id),shop_id:shop,client_txn_id:"sale-pay-"+(s.clientTxnId||s.id),
       order_id:null,sale_id:sbId("sale",s.id),amount:nn(s.total),
       method:SB_METHOD[s.method]||"cash",status:"verified",bank_ref:s.payRef||null,
       note:"POS sale",received_by:staff,verified_by:staff,
       verified_at:new Date().toISOString(),paid_at:tsOrNow(s.at||((s.date||today())+"T12:00:00+07:00"))}));
-    await sbUpsert("pos_payments",payments.filter(p=>p.amount>0),{},[["pos_orders","order_id"],["pos_sales","sale_id"]]);
+    await sbPushPayments(payments,shop);
     /* refunds: check server state first (replay-safe), cumulative
        completed+pending+new must never exceed amount paid */
     let serverRefunds=[];
@@ -1176,14 +1272,14 @@ function sbHealthHtml(){
   const counts={};ob.forEach(x=>counts[x.state]=(counts[x.state]||0)+1);
   const errs=(sbMeta.failed||[]).slice(0,5);
   if(!q.length&&!errs.length)return `<p style="font-size:13px;color:var(--muted)">
-    Sync Health v71 · quarantine 0 · synced ${counts.synced||0}</p>`;
+    Sync Health v72 · quarantine 0 · synced ${counts.synced||0}</p>`;
   const rows=q.slice(0,5).map(x=>`<div style="font-size:12px;word-break:break-word">
     ⚠ ${esc(x.table)} ${esc(String(x.id).slice(0,8))} · ${esc(x.error.code||"")}
     ${esc(x.error.message||"")}${x.error.details?" · "+esc(x.error.details):""}
     ${x.error.hint?" · "+esc(x.error.hint):""}
     ${x.blocked_by_parent?" · blocked_by_parent "+esc(x.blocked_by_parent):""}</div>`).join("");
   return `<details style="margin:8px 0"><summary style="color:#b91c1c;font-size:13px">
-    Sync Health v71 · quarantine ${q.length} · ${esc(JSON.stringify(counts))}</summary>
+    Sync Health v72 · quarantine ${q.length} · ${esc(JSON.stringify(counts))}</summary>
     ${rows}</details>`;
 }
 /* settings card */
