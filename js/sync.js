@@ -271,11 +271,36 @@ async function sbUpsert(table,rows,opts={}){
     if(error)throw new Error(table+": "+error.message);
   }
 }
+/* Variants are unique in DB by (shop, product, size, color), but the
+   local variant id is device-mapped (sbMeta) — another device, a cleared
+   cache, or duplicate size/color rows in the form produce a different id
+   for the same variant, so upsert-on-id inserts and hits the composite
+   unique constraint. Merge duplicates (stock summed) before push and
+   upsert on the composite key without id, then use the DB's real ids. */
+const sbVariantKey=(productId,size,color)=>[productId,
+  String(size||"Free").trim().toLowerCase(),
+  String(color||"").trim().toLowerCase()].join("|");
+function sbMergeVariants(variants){
+  const m=new Map();
+  for(const v of variants||[]){
+    const size=String(v.size||"Free").trim()||"Free", color=String(v.color||"").trim();
+    const k=sbVariantKey("",size,color), stock=Math.max(0,Math.round(num(v.stock)));
+    if(m.has(k)){const r=m.get(k);r.stock+=stock;
+      if(!(num(r.price)>0)&&num(v.price)>0)r.price=num(v.price);}
+    else m.set(k,{...v,size,color,stock});
+  }
+  return [...m.values()];
+}
 async function sbPush(){
   const shop=sbProfile.shop_id, staff=sbProfile.id, isTailor=sbProfile.role==="tailor", isOwner=sbProfile.role==="owner", isCashier=sbProfile.role==="cashier";
   /* RLS-scoped push: each role only writes what DB allows (see staff-invites.sql §7) */
   const custId=c=>sbId("customer",c), prodId=p=>sbId("product",p), fabId=f=>sbId("fabric",f);
   const varId=(p,v)=>sbId("variant",prodId(p.id)+"|"+v.size+"|"+v.color);
+  db.products.forEach(p=>{p.variants=sbMergeVariants(p.variants)});
+  const variantIds={};
+  const resolveVarId=(p,v)=>variantIds[sbVariantKey(prodId(p.id),v.size,v.color)]||varId(p,v);
+  const noteVariantIds=rows=>(rows||[]).forEach(r=>{
+    variantIds[sbVariantKey(r.product_id,r.size,r.color)]=r.id});
   /* shop settings */
   if(sbProfile.role==="owner")await sb.from("pos_shops").update({
     name:db.settings.shopName||"Atelier Fashion Studio",address:db.settings.address||null,
@@ -294,9 +319,24 @@ async function sbPush(){
     name:p.name,category:p.category==="Accessories"?"accessories":p.category==="Service"?"service":"ready_made",
     description:(((typeof prodAudience==="function"?prodAudience(p):p.audience)||"Unisex")+"|"+(p.category||"Ready-made")),
     base_price:num(p.price),cost_price:num(p.cost),photo_path:(p.photo&&p.photo.length<900000)?p.photo:null})));
-  if(isOwner)await sbUpsert("pos_product_variants",db.products.flatMap(p=>p.variants.map(v=>({
-    id:varId(p,v),shop_id:shop,product_id:prodId(p.id),size:v.size||"Free",color:v.color||"",
-    stock_qty:Math.max(0,Math.round(num(v.stock))),price_override:+v.price>0?num(v.price):null}))));
+  if(isOwner||isCashier){ /* learn the DB's real variant ids first */
+    const {data,error}=await sb.from("pos_product_variants")
+      .select("id,product_id,size,color").eq("shop_id",shop).limit(2000);
+    if(error)throw new Error("pos_product_variants: "+error.message);
+    noteVariantIds(data);
+  }
+  if(isOwner){ /* no id: composite conflict updates in place, PK/FKs intact */
+    const rows=db.products.flatMap(p=>p.variants.map(v=>({
+      shop_id:shop,product_id:prodId(p.id),size:v.size||"Free",color:v.color||"",
+      stock_qty:Math.max(0,Math.round(num(v.stock))),price_override:+v.price>0?num(v.price):null})));
+    for(let i=0;i<rows.length;i+=200){
+      const {data,error}=await sb.from("pos_product_variants")
+        .upsert(rows.slice(i,i+200),{onConflict:"shop_id,product_id,size,color"})
+        .select("id,product_id,size,color");
+      if(error)throw new Error("pos_product_variants: "+error.message);
+      noteVariantIds(data);
+    }
+  }
   if(isOwner)await sbUpsert("pos_fabrics",db.fabrics.map(f=>({id:fabId(f.id),shop_id:shop,name:f.name,
     fabric_type:f.type||null,color:f.color||null,stock_meters:Math.max(0,num(f.meters)),
     cost_per_meter:num(f.costPerMeter)})));
@@ -321,7 +361,7 @@ async function sbPush(){
     alteration_history:o.alterations||[],qc_checklist:o.qc||{}}))));
   if(isCashier){ /* stock deduction only (trigger-enforced) */
     for(const p of db.products)for(const v of p.variants){
-      const vid=varId(p,v); if(!isUuid(p.id))continue;
+      const vid=resolveVarId(p,v); if(!isUuid(p.id))continue;
       const {error}=await sb.from("pos_product_variants")
         .update({stock_qty:Math.max(0,Math.round(num(v.stock)))})
         .eq("id",vid).eq("shop_id",shop);
@@ -361,7 +401,7 @@ async function sbPush(){
       const p=db.products.find(x=>x.id===i.pid);
       const v=p?p.variants.find(x=>x.size===i.size&&x.color===i.color):null;
       return{id:sbId("saleitem",s.id+"|"+idx),shop_id:shop,sale_id:sbId("sale",s.id),
-        product_id:p?prodId(p.id):null,variant_id:v?varId(p,v):null,
+        product_id:p?prodId(p.id):null,variant_id:v?resolveVarId(p,v):null,
         name_snapshot:i.name,size_snapshot:i.size||null,color_snapshot:i.color||null,
         qty:Math.max(1,Math.round(num(i.qty))),unit_price:num(i.price),
         unit_cost:p?num(p.cost):0}})));
@@ -399,7 +439,7 @@ async function sbPush(){
   db.stockMoves.forEach(m=>{
     let variant_id=null,fabric_id=null;
     for(const p of db.products)for(const v of p.variants)
-      if(m.item===`${p.name} ${v.size}/${v.color}`)variant_id=varId(p,v);
+      if(m.item===`${p.name} ${v.size}/${v.color}`)variant_id=resolveVarId(p,v);
     const fab=db.fabrics.find(f=>m.item==="ပိတ်စ "+f.name||m.item===f.name);
     if(fab)fabric_id=fabId(fab.id);
     if(!variant_id&&!fabric_id)return;
