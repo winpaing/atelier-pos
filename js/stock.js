@@ -74,7 +74,7 @@ vProducts=function(){
   return `<div class="grow" style="border-bottom:0" onclick="productForm('${p.id}')" role="button" aria-label="ပြင်ရန်">
    <span class="prodthumb">${p.photo?`<img src="${esc(p.photo)}" alt="">`:IC.shirt}</span>
    <span class="gmain"><span class="gtitle">${esc(p.name)}</span>
-   <span class="gsub"><span>${esc(p.category||"")} · ${esc(p.sku||"")}</span></span></span>
+   <span class="gsub"><span>${typeof prodAudience==="function"?esc(prodAudience(p))+" · ":""}${esc(p.category||"")} · ${esc(p.sku||"")}</span></span></span>
    <span class="gright"><span class="gamt">${money(p.price)}</span><span class="gmeta">စုစုပေါင်း ${total} ထည်</span></span></div>`
   +p.variants.map((v,i)=>`<button class="varsubrow" onclick="stockAdjustSheet('ready','${p.id}',${i})">
    <span class="gmain"><span class="gtitle" style="font-size:14px;font-weight:500">${esc(v.size)} / ${esc(v.color)} · ${money(varPrice(p,v))}</span></span>

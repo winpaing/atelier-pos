@@ -383,7 +383,7 @@ function setErr(id,msg){const el=document.getElementById(id);if(!el)return false
 let pf=null;
 const PF_SIZES=["S","M","L","XL","2XL","3XL","Free"];
 productForm=function(id){const ex=id?db.products.find(x=>x.id===id):null;
- pf={id:ex?ex.id:null,cat:ex?ex.category:(lastVals.category||"Ready-made"),photo:ex?ex.photo||"":"",name:ex?ex.name:"",price:ex?ex.price:"",sku:ex?ex.sku||"":"",cost:ex?ex.cost||"":"",
+ pf={id:ex?ex.id:null,cat:ex?ex.category:(lastVals.category||"Ready-made"),aud:ex?(ex.audience||(typeof prodAudience==="function"?prodAudience(ex):"Unisex")):(lastVals.audience||"Women"),photo:ex?ex.photo||"":"",name:ex?ex.name:"",price:ex?ex.price:"",sku:ex?ex.sku||"":"",cost:ex?ex.cost||"":"",
  color:ex&&ex.variants[0]?ex.variants[0].color:(lastVals.color||"အနက်"),
  sizes:{S:0,M:ex?0:5,L:0,XL:0,"2XL":0,"3XL":0,Free:0},prices:{},extra:[]};
  if(ex){for(const v of ex.variants){if(v.color===pf.color&&PF_SIZES.includes(v.size)){pf.sizes[v.size]=v.stock;if(+v.price>0)pf.prices[v.size]=v.price}
@@ -397,6 +397,7 @@ function renderPF(){const el=document.getElementById("pfbody");if(!el)return;
  <input type="file" accept="image/*" hidden onchange="pfPhoto(event)"></label>
  ${fld("နာမည် *",`<input id="pf_name" type="text" value="${esc(name)}" placeholder="" autocomplete="off">`)}
  ${fld("အခြေခံဈေး ("+curSym()+") *",`<input id="pf_price" type="number" inputmode="numeric" min="0" value="${esc(price)}" placeholder="0">`)}
+ <div class="field"><label>Category</label>${chipRow(["Men","Women","Child","Unisex"],pf.aud,"pfAud")}</div>
  <div class="field"><label>အမျိုးအစား</label>${chipRow(["Ready-made","ဂါဝန်","အင်္ကျီ","ထဘီ","ပိတ်စ","အခြား"],pf.cat,"pfCat")}</div>
  <div class="field"><label>အရောင်</label>
   <input type="text" placeholder="ဥပမာ အနက်" value="${esc(pf.color||"")}" oninput="pf.color=this.value"></div>
@@ -423,6 +424,7 @@ function pfTotal(){const el=document.getElementById("pf_total");if(!el)return;
  const tot=PF_SIZES.reduce((a,s)=>a+(+pf.sizes[s]||0),0);
  el.textContent=tot?("Σ "+tot+" · "+parts.join(" · ")):"S 5 · XL 1"}
 function pfCat(c){pf.cat=c;renderPF()}
+function pfAud(c){pf.aud=c;renderPF()}
 function pfPhoto(e){const file=e.target.files[0];if(!file)return;const img=new Image();
  img.onload=()=>{const c=document.createElement("canvas");const sc=Math.min(1,640/img.width);
   c.width=img.width*sc;c.height=img.height*sc;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
@@ -433,11 +435,11 @@ function saveProduct2(e){e.preventDefault();
  if(!name)return setErr("pf_name","နာမည် ထည့်ပါ");
  if(!(price>0))return setErr("pf_price","ဈေး ထည့်ပါ");
  const sku=(document.getElementById("pf_sku")||{}).value?.trim()||("SKU-"+(1000+db.products.length+1));
- remember("category",pf.cat);if(pf.color)remember("color",pf.color);
+ remember("category",pf.cat);remember("audience",pf.aud);if(pf.color)remember("color",pf.color);
  const variants=[...PF_SIZES.filter(s=>+pf.sizes[s]>0).map(s=>({size:s,color:pf.color||"—",stock:+pf.sizes[s],price:+pf.prices[s]||0})),
   ...pf.extra.filter(v=>+v.stock>0).map(v=>({size:v.size||"Free",color:v.color||"—",stock:+v.stock,price:+v.price||0}))];
  if(!variants.length)return toast("Size လက်ကျန် အနည်းဆုံး တစ်ခု ထည့်ပါ"),false;
- const rec={id:pf.id||uid(),name,sku,category:pf.cat,price,cost:+(document.getElementById("pf_cost")||{}).value||0,
+ const rec={id:pf.id||uid(),name,sku,category:pf.cat,audience:pf.aud||"Unisex",price,cost:+(document.getElementById("pf_cost")||{}).value||0,
   color:"#9d4e5a",photo:pf.photo||"",variants};
  const ix=db.products.findIndex(x=>x.id===rec.id);if(ix>=0)db.products[ix]=rec;else db.products.unshift(rec);
  save();closeModal();render();toast("Product သိမ်းပြီး");return false}

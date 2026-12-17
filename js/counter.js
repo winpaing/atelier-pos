@@ -1,4 +1,11 @@
 let posCat="all",cartDiscount=0,lastAddedPid=null,lastAddedAt=0;
+const AUDIENCES=["Men","Women","Child","Unisex"];
+const prodAudience=p=>{if(p.audience&&AUDIENCES.includes(p.audience))return p.audience;
+ const n=(p.name||"").toLowerCase();
+ if(/\b(child|children|kid|kids|baby|boy|girl)\b/.test(n))return "Child";
+ if(/\b(women|woman|lady|ladies|female)\b/.test(n)||/ဂါဝန်|ထဘီ/.test(p.category||""))return "Women";
+ if(/\b(men|man|male)\b/.test(n))return "Men";
+ return "Unisex"};
 const cartSubtotal=()=>cart.reduce((a,i)=>a+i.price*i.qty,0);
 const cartTotal=()=>Math.max(0,cartSubtotal()-Math.min(cartDiscount,cartSubtotal()));
 const prodOf=i=>db.products.find(p=>p.id===i.pid);
@@ -12,7 +19,7 @@ function tileHTML(p){
  <span class="thumb">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="eager" onerror="this.remove()">`:IC.shirt}${badge}</span>
  <span class="tbody"><span class="tprice">${money(p.price)}</span>
  <span class="tname">${esc(p.name)}</span>
- <span class="tmeta">${esc(p.category||"")} · ${esc(p.sku||"")}</span>
+ <span class="tmeta">${esc(prodAudience(p))} · ${esc(p.category||"")} · ${esc(p.sku||"")}</span>
  <span class="detailbtn">${stock<=0?"ကုန်ပြီ":"Detail · ထည့်မယ်"}</span></span></button>`}
 function cartLinesHTML(){
  if(!cart.length)return `<div class="cartempty">${IC.bag}<b>အလွတ်</b></div>`;
@@ -92,10 +99,11 @@ cartQty=function(idx,d){
  if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS()};
 vPOS=function(){
  const q=searchQ.trim().toLowerCase();
- const cats=["all",...new Set(db.products.map(p=>p.category).filter(Boolean))];
+ const types=[...new Set(db.products.map(p=>p.category).filter(Boolean))];
+ const cats=["all",...AUDIENCES.filter(a=>db.products.some(p=>prodAudience(p)===a)),...types];
  if(!cats.includes(posCat))posCat="all";
- const list=db.products.filter(p=>(posCat==="all"||p.category===posCat)&&
-  (!q||p.name.toLowerCase().includes(q)||(p.sku||"").toLowerCase().includes(q)||(p.category||"").toLowerCase().includes(q)));
+ const list=db.products.filter(p=>(posCat==="all"||p.category===posCat||prodAudience(p)===posCat)&&
+  (!q||p.name.toLowerCase().includes(q)||(p.sku||"").toLowerCase().includes(q)||(p.category||"").toLowerCase().includes(q)||prodAudience(p).toLowerCase().includes(q)));
  const count=cart.reduce((a,i)=>a+i.qty,0);
  $("#main").innerHTML=`
  <div class="poshead"><div><h1>အရောင်းကောင်တာ</h1></div></div>

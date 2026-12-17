@@ -292,6 +292,7 @@ async function sbPush(){
     SB_MEAS.forEach(([k,col])=>r[col]=m[k]!=null?num(m[k]):null);return r})));
   if(isOwner)await sbUpsert("pos_products",db.products.map(p=>({id:prodId(p.id),shop_id:shop,sku:p.sku||null,
     name:p.name,category:p.category==="Accessories"?"accessories":p.category==="Service"?"service":"ready_made",
+    description:(((typeof prodAudience==="function"?prodAudience(p):p.audience)||"Unisex")+"|"+(p.category||"Ready-made")),
     base_price:num(p.price),cost_price:num(p.cost),photo_path:(p.photo&&p.photo.length<900000)?p.photo:null})));
   if(isOwner)await sbUpsert("pos_product_variants",db.products.flatMap(p=>p.variants.map(v=>({
     id:varId(p,v),shop_id:shop,product_id:prodId(p.id),size:v.size||"Free",color:v.color||"",
@@ -447,9 +448,12 @@ async function sbPull(){
   db={
     settings:keepSettings,counters:keepCounters||{sale:2000,order:1000},
     fittings:(window._sbFit&&window._sbFit.fittings)||db.fittings||[],tryons:(window._sbFit&&window._sbFit.tryons)||db.tryons||[],reservations:(window._sbFit&&window._sbFit.reservations)||db.reservations||[],
-    products:products.map(p=>({id:p.id,name:p.name,sku:p.sku||"",category:p.category==="accessories"?"Accessories":"Ready-made",
+    products:products.map(p=>{const _d=String(p.description||"").split("|");
+      const _aud=["Men","Women","Child","Unisex"].includes(_d[0])?_d[0]:"";
+      return {id:p.id,name:p.name,sku:p.sku||"",audience:_aud,
+      category:(_aud&&_d[1])?_d[1]:(p.category==="accessories"?"Accessories":"Ready-made"),
       price:num(p.base_price),cost:num(p.cost_price),color:"#9d4e5a",photo:(p.photo_path&&/^(data:image\/|https:\/\/)/.test(p.photo_path))?p.photo_path:(oldProdPhotos[p.id]||""),
-      variants:Object.values(variants.filter(v=>v.product_id===p.id).reduce((m,v)=>{const k=v.size+"|"+v.color;const r={size:v.size,color:v.color,stock:num(v.stock_qty),price:v.price_override!=null?num(v.price_override):0};if(!m[k]||r.stock>m[k].stock)m[k]=r;return m},{}))})),
+      variants:Object.values(variants.filter(v=>v.product_id===p.id).reduce((m,v)=>{const k=v.size+"|"+v.color;const r={size:v.size,color:v.color,stock:num(v.stock_qty),price:v.price_override!=null?num(v.price_override):0};if(!m[k]||r.stock>m[k].stock)m[k]=r;return m},{}))}}),
     fabrics:fabrics.map(f=>({id:f.id,name:f.name,type:f.fabric_type||"",color:f.color||"",
       meters:num(f.stock_meters),costPerMeter:num(f.cost_per_meter),reserved:0})),
     customers:customers.map(c=>({id:c.id,name:c.name,phone:c.phone||"",line:c.line_id||"",note:c.note||"",
