@@ -1,4 +1,4 @@
-function exportData(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.download="atelier-pos-backup-"+today()+".json";a.click();toast("Backup ထုတ်ပြီးပါပြီ")}
+function exportData(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.download="atelier-pos-backup-"+today()+".json";a.click();toast("Backup ထုတ်ပြီး")}
 function clearLocalData(){if(confirm("ဒီ device က local data အကုန် ရှင်းမလား? Cloud data မပျက်ပါ၊ ပြန် sync ဆွဲယူမယ်။")){localStorage.removeItem("posFashionV1");localStorage.removeItem("posSyncMeta");location.reload()}}
 /* ---------- Modal / PIN ---------- */
 function openModal(html){$("#modalroot").innerHTML=`<div class="modalwrap" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="closebtn" onclick="closeModal()">✕</button>${html}</div></div>`;enhanceTables($("#modalroot"))}
@@ -65,8 +65,8 @@ vPOS=function(){_vPOS();
  <div class="formgrid" style="margin-top:12px">
  
  <div class="field"><label>Tax ID</label><input type="text" id="buyerTaxId" placeholder="13 digits"></div></div>
- ${payMethod!=="Cash"?`<div class="field"><label>Payment reference / slip နောက်ဆုံး ၄ လုံး *</label><input type="text" id="payRef" placeholder="ဘဏ် app မှာ ငွေဝင်တာ စစ်ပြီး ထည့်ပါ"></div>
- <label class="checkrow"><input type="checkbox" id="payVerified"> ငွေ တကယ်ဝင်တာ စစ်ပြီးပြီ *</label>`:`<div class="field"><label>လက်ခံငွေ (အမ်းငွေ တွက်ရန်)</label><input type="number" id="cashGiven" min="0" oninput="document.getElementById('changeOut').textContent=money(Math.max(0,(+this.value||0)-${cart.reduce((a,i)=>a+i.price*i.qty,0)}))"></div>
+ ${payMethod!=="Cash"?`<div class="field"><label>Ref *</label><input type="text" id="payRef" placeholder="Ref"></div>
+ <label class="checkrow"><input type="checkbox" id="payVerified"> ငွေဝင်ပြီး *</label>`:`<div class="field"><label>လက်ခံငွေ</label><input type="number" id="cashGiven" min="0" oninput="document.getElementById('changeOut').textContent=money(Math.max(0,(+this.value||0)-${cart.reduce((a,i)=>a+i.price*i.qty,0)}))"></div>
  <div class="totalrow"><span>အမ်းငွေ</span><b id="changeOut">${money(0)}</b></div>`}
  <p class="kbdhint">Keyboard: <b>/</b> ရှာ · <b>Enter</b> ပထမပစ္စည်း cart ထည့် · <b>Ctrl+Enter</b> ငွေရှင်း</p>`)}
  const s=document.querySelector(".search");if(s&&document.activeElement!==s&&!searchQ)s.focus();
@@ -74,7 +74,7 @@ vPOS=function(){_vPOS();
 checkout=function(){
  if(checkoutBusy||!cart.length)return;
  if(payMethod!=="Cash"){const ref=(document.getElementById("payRef")||{}).value?.trim();
-  if(!ref||!document.getElementById("payVerified")?.checked)return toast("Payment reference + ငွေဝင်စစ်ပြီး အမှန်ခြစ် လိုပါတယ်")}
+  if(!ref||!document.getElementById("payVerified")?.checked)return toast("Payment reference + ငွေဝင်ပြီး အမှန်ခြစ်ပါ")}
  for(const i of cart){const p=db.products.find(x=>x.id===i.pid);const v=p.variants.find(x=>x.size===i.size&&x.color===i.color);
   if(!v||v.stock<i.qty)return toast("Stock မလုံလောက်: "+i.name)}
  checkoutBusy=true;
@@ -88,7 +88,7 @@ checkout=function(){
  cart.forEach(i=>{const p=db.products.find(x=>x.id===i.pid);const v=p.variants.find(x=>x.size===i.size&&x.color===i.color);
   v.stock-=i.qty;db.stockMoves.unshift({id:uid(),item:`${p.name} ${i.size}/${i.color}`,change:-i.qty,reason:"ရောင်းချ "+no,date:today(),by:ROLES[role].name})});
  db.sales.unshift(sale);audit("SALE",no+" "+money(total)+" "+payMethod);cart=[];save();checkoutBusy=false;
- showReceipt(sale);toast("ရောင်းပြီးပါပြီ "+no);
+ showReceipt(sale);toast("ရောင်းပြီး "+no);
 };
 showReceipt=function(s){
  openModal(`<h2>ဘောင်ချာ ${s.no}</h2><div class="receipt">${esc(db.settings.shopName)}
@@ -152,7 +152,7 @@ function doCancelOrder(e,id){e.preventDefault();const f=new FormData(e.target),o
  o.status="Cancelled";
  if(amt>0){db.refunds.unshift({id:uid(),clientTxnId:txnId(),date:today(),type:"order",refNo:o.no,amount:amt,method:f.get("method"),reason:f.get("reason"),by:ROLES[role].name});
   o.paid-=amt;o.paymentStatus=o.paid<=0?"refunded":"deposit"}
- audit("ORDER_CANCEL",o.no+" refund "+money(amt)+" "+f.get("reason"));save();closeModal();render();toast(o.no+" ဖျက်သိမ်းပြီး");return false}
+ audit("ORDER_CANCEL",o.no+" refund "+money(amt)+" "+f.get("reason"));save();closeModal();render();toast(o.no+" ဖျက်ပြီး");return false}
 const _addPayment=addPayment;
 addPayment=function(e,id){const o=db.orders.find(x=>x.id===id),before=o.paid;const r=_addPayment(e,id);
  if(o.paid>before){const p=o.payments[o.payments.length-1];p.clientTxnId=txnId();p.verified=true;
@@ -205,12 +205,12 @@ ${o.garments.map(g=>esc(g.type)+"  "+money(g.fee)).join("\n")}
 
 /* Refunds / returns */
 function refundSale(id){const s=db.sales.find(x=>x.id===id);const max=s.total-(s.refunded||0);
- openModal(`<h2>${s.no} Refund / Return</h2><p>စုစုပေါင်း ${money(s.total)} · ပြန်အမ်းပြီး ${money(s.refunded||0)} · ကျန် ${money(max)}</p>
+ openModal(`<h2>${s.no} Refund / Return</h2><p>စုစုပေါင်း ${money(s.total)} · အမ်းပြီး ${money(s.refunded||0)} · ကျန် ${money(max)}</p>
  <form onsubmit="return doRefundSale(event,'${id}')">
  <div class="field"><label>Refund ပမာဏ</label><input type="number" name="amount" min="1" max="${max}" value="${max}" required></div>
  <div class="field"><label>နည်း</label><select name="method"><option>Cash</option><option>PromptPay</option><option>Bank Transfer</option></select></div>
- <div class="field"><label>အကြောင်းရင်း</label><input type="text" name="reason" required placeholder="ဆိုဒ်မကိုက် / ပစ္စည်းပြန်"></div>
- <label class="checkrow"><input type="checkbox" name="restock" checked> ပစ္စည်း stock ပြန်ထည့် (အပြည့်ပြန်အမ်းရင်သာ)</label>
+ <div class="field"><label>အကြောင်းရင်း</label><input type="text" name="reason" required placeholder=""></div>
+ <label class="checkrow"><input type="checkbox" name="restock" checked> Stock ပြန်ထည့်</label>
  <button class="btn danger" style="width:100%">Refund အတည်ပြု</button></form>`)}
 function doRefundSale(e,id){e.preventDefault();const f=new FormData(e.target),s=db.sales.find(x=>x.id===id);
  const amt=Math.min(+f.get("amount")||0,s.total-(s.refunded||0));if(amt<=0)return false;
@@ -240,9 +240,9 @@ function closeCash(){const s=db.cashSessions.find(x=>!x.closedAt);if(!s)return t
  <div class="totalrow"><span>Opening float</span><span>${money(s.openingFloat)}</span></div>
  <div class="totalrow grand"><span>ရှိသင့်ငွေ (Expected)</span><span>${money(exp)}</span></div>
  <form onsubmit="return doCloseCash(event)" style="margin-top:12px">
- <div class="field"><label>တကယ်ရေတွက်ရငွေ (฿)</label><input type="number" name="counted" min="0" required></div>
- <div class="field"><label>မှတ်ချက် (ကွာရင် အကြောင်းရင်း)</label><input type="text" name="note"></div>
- <button class="btn gold" style="width:100%">ပိတ်ပြီး သိမ်းမယ်</button></form>`)}
+ <div class="field"><label>ရေတွက်ငွေ (฿)</label><input type="number" name="counted" min="0" required></div>
+ <div class="field"><label>မှတ်ချက်</label><input type="text" name="note"></div>
+ <button class="btn gold" style="width:100%">ပိတ်မယ်</button></form>`)}
 function doCloseCash(e){e.preventDefault();const f=new FormData(e.target),s=db.cashSessions.find(x=>!x.closedAt);
  s.expected=cashExpected(s);s.counted=+f.get("counted")||0;s.variance=s.counted-s.expected;
  s.closedAt=new Date().toISOString();s.closedBy=ROLES[role].name;s.note=f.get("note")||"";
@@ -297,23 +297,23 @@ vSettings=function(){const s=db.settings;
  <button class="btn small ${lang==="my"?"gold":"ghost"}" onclick="setLang('my')">မြန်မာ</button>
  <button class="btn small ${lang==="th"?"gold":"ghost"}" onclick="setLang('th')">ไทย</button></div></div>
  <div class="card"><h2>Data Backup / Restore</h2>
- <p style="font-size:14px">Local-first + IndexedDB mirror + အရင် version backup slot ပါတယ်။ ဆိုင်သုံးရင် နေ့တိုင်း export လုပ်ပြီး cloud/drive မှာ သိမ်းပါ။</p>
+ 
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
  <button class="btn gold" onclick="exportData()">Backup Export</button>
  <label class="btn ghost">Restore Import<input type="file" accept=".json" hidden onchange="importData(event)"></label>
  <button class="btn ghost" onclick="clearLocalData()">Local Data ရှင်းမယ်</button></div>
- <p style="font-size:13px;color:var(--muted);margin-top:10px">Restore က လက်ရှိ data ကို အစားထိုးမယ် — စစ်ပြီးမှ confirm လုပ်ပါ။</p></div>
+ </div>
  </div>
  <div class="section"><h2>Audit Log (နောက်ဆုံး ၃၀)</h2>
  ${db.audit.length?`<table><tr><th>အချိန်</th><th>လုပ်သူ</th><th>Action</th><th>အသေးစိတ်</th></tr>
- ${db.audit.slice(0,30).map(a=>`<tr><td>${new Date(a.at).toLocaleString("en-GB")}</td><td>${esc(a.by)}</td><td><span class="badge blue">${esc(a.action)}</span></td><td>${esc(a.detail)}</td></tr>`).join("")}</table>`:`<div class="empty">Audit မှတ်တမ်း မရှိသေးပါ</div>`}</div>`;
+ ${db.audit.slice(0,30).map(a=>`<tr><td>${new Date(a.at).toLocaleString("en-GB")}</td><td>${esc(a.by)}</td><td><span class="badge blue">${esc(a.action)}</span></td><td>${esc(a.detail)}</td></tr>`).join("")}</table>`:`<div class="empty">Audit မရှိပါ</div>`}</div>`;
 };
 function saveShop(e){e.preventDefault();const f=new FormData(e.target);
  Object.assign(db.settings,{shopName:f.get("shopName"),address:f.get("address"),promptpayId:f.get("promptpayId")});
- audit("SETTINGS","shop info");save();toast("သိမ်းပြီးပါပြီ");return false}
+ audit("SETTINGS","shop info");save();toast("သိမ်းပြီး");return false}
 exportData=function(){const payload={app:"atelier-pos",version:2,exportedAt:new Date().toISOString(),db};
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
- a.download="atelier-pos-backup-"+today()+".json";a.click();audit("BACKUP_EXPORT","");save();toast("Backup ထုတ်ပြီးပါပြီ")};
+ a.download="atelier-pos-backup-"+today()+".json";a.click();audit("BACKUP_EXPORT","");save();toast("Backup ထုတ်ပြီး")};
 
 /* Backup import hardening: reject script/html, validate ids/photos/colors */
 function sanitizeBackup(cand){
@@ -375,7 +375,7 @@ document.addEventListener("keydown",e=>{
 const lastVals=(()=>{try{return JSON.parse(localStorage.getItem("posLast")||"{}")}catch(e){return{}}})();
 function remember(k,v){lastVals[k]=v;localStorage.setItem("posLast",JSON.stringify(lastVals))}
 function chipRow(opts,val,fn){return `<div class="chiprow">${opts.map(o=>`<button type="button" class="chip ${o===val?"sel":""}" onclick="${fn}('${String(o).replace(/'/g,"\\'")}')">${esc(o)}</button>`).join("")}</div>`}
-function moreBox(inner){return `<details class="more"><summary>နောက်ထပ် အချက်အလက်</summary><div class="morebody">${inner}</div></details>`}
+function moreBox(inner){return `<details class="more"><summary>နောက်ထပ်</summary><div class="morebody">${inner}</div></details>`}
 function fld(label,inner,help){return `<div class="field"><label>${label}</label>${inner}${help?`<div class="fhelp">${help}</div>`:""}<div class="ferr"></div></div>`}
 function setErr(id,msg){const el=document.getElementById(id);if(!el)return false;const f=el.closest(".field");if(f){f.classList.add("invalid");f.querySelector(".ferr").textContent=msg}el.focus();return false}
 
@@ -387,10 +387,10 @@ function renderPF(){const el=document.getElementById("pfbody");if(!el)return;
  const name=(document.getElementById("pf_name")||{}).value||pf.name||"",price=(document.getElementById("pf_price")||{}).value||pf.price||"";
  pf.name=name;pf.price=price;
  el.innerHTML=`<form onsubmit="return saveProduct2(event)">
- <label class="photopick">${pf.photo?`<img src="${esc(pf.photo)}">`:`<span style="font-size:26px">＋</span>`}<span>${pf.photo?"ဓာတ်ပုံ ပြောင်းရန်":"ဓာတ်ပုံ ထည့်ရန် (မထည့်လည်း ရ)"}</span>
+ <label class="photopick">${pf.photo?`<img src="${esc(pf.photo)}">`:`<span style="font-size:26px">＋</span>`}<span>${pf.photo?"ဓာတ်ပုံ ပြောင်းရန်":"ဓာတ်ပုံ"}</span>
  <input type="file" accept="image/*" hidden onchange="pfPhoto(event)"></label>
- ${fld("ပစ္စည်း နာမည် *",`<input id="pf_name" type="text" value="${esc(name)}" placeholder="ဥပမာ ပိုးဂါဝန်" autocomplete="off">`)}
- ${fld("ဈေးနှုန်း (฿) *",`<input id="pf_price" type="number" inputmode="numeric" min="0" value="${esc(price)}" placeholder="0">`)}
+ ${fld("နာမည် *",`<input id="pf_name" type="text" value="${esc(name)}" placeholder="" autocomplete="off">`)}
+ ${fld("ဈေး (฿) *",`<input id="pf_price" type="number" inputmode="numeric" min="0" value="${esc(price)}" placeholder="0">`)}
  <div class="field"><label>အမျိုးအစား</label>${chipRow(["Ready-made","ဂါဝန်","အင်္ကျီ","ထဘီ","ပိတ်စ","အခြား"],pf.cat,"pfCat")}</div>
  <div class="field"><label>Size / အရောင် / လက်ကျန်</label>
  ${pf.variants.map((v,i)=>`<div class="vrow">${chipRow(["S","M","L","XL","Free"],v.size,`pfSize(${i},`)}
@@ -398,7 +398,7 @@ function renderPF(){const el=document.getElementById("pfbody");if(!el)return;
   <input type="number" inputmode="numeric" min="0" placeholder="လက်ကျန်" value="${v.stock}" oninput="pf.variants[${i}].stock=+this.value||0" aria-label="stock"></div>
   ${pf.variants.length>1?`<button type="button" class="btn small danger" style="margin-top:8px" onclick="pf.variants.splice(${i},1);renderPF()">ဒီ variant ဖျက်</button>`:""}</div>`).join("")}
  <button type="button" class="btn ghost" style="width:100%" onclick="pf.variants.push({size:'M',color:'',stock:0});renderPF()">+ Size/အရောင် ထပ်ထည့်</button></div>
- ${moreBox(fld("SKU (အလိုအလျောက် ထုတ်ပေးမယ်)",`<input id="pf_sku" type="text" value="${esc(pf.sku||"")}" placeholder="မထည့်ရင် auto">`)+
+ ${moreBox(fld("SKU",`<input id="pf_sku" type="text" value="${esc(pf.sku||"")}" placeholder="auto">`)+
  fld("ကုန်ကျစရိတ် (฿)",`<input id="pf_cost" type="number" inputmode="numeric" min="0" value="${esc(pf.cost||"")}">`))}
  <div class="formactions"><button class="btn gold">သိမ်းမယ်</button></div></form>`}
 function pfCat(c){pf.cat=c;renderPF()}
@@ -411,27 +411,27 @@ function pfPhoto(e){const file=e.target.files[0];if(!file)return;const img=new I
 function saveProduct2(e){e.preventDefault();
  const name=document.getElementById("pf_name").value.trim(),price=+document.getElementById("pf_price").value;
  if(!name)return setErr("pf_name","နာမည် ထည့်ပါ");
- if(!(price>0))return setErr("pf_price","ဈေးနှုန်း ထည့်ပါ");
+ if(!(price>0))return setErr("pf_price","ဈေး ထည့်ပါ");
  const sku=(document.getElementById("pf_sku")||{}).value?.trim()||("SKU-"+(1000+db.products.length+1));
  remember("category",pf.cat);if(pf.variants[0]?.color)remember("color",pf.variants[0].color);
  db.products.unshift({id:uid(),name,sku,category:pf.cat,price,cost:+(document.getElementById("pf_cost")||{}).value||0,
   color:"#9d4e5a",photo:pf.photo||"",variants:pf.variants.map(v=>({size:v.size,color:v.color||"—",stock:+v.stock||0}))});
- save();closeModal();render();toast("Product သိမ်းပြီးပါပြီ");return false}
+ save();closeModal();render();toast("Product သိမ်းပြီး");return false}
 
 /* ---- Customer: name + phone only ---- */
 customerForm=function(){openModal(`<h2>Customer အသစ်</h2><form onsubmit="return saveCustomer2(event)">
  ${fld("နာမည် *",`<input id="cf_name" type="text" placeholder="Customer နာမည်" autocomplete="name">`)}
- ${fld("ဖုန်းနံပါတ် *",`<input id="cf_phone" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx" autocomplete="tel">`)}
+ ${fld("ဖုန်း *",`<input id="cf_phone" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx" autocomplete="tel">`)}
  <label class="checkrow"><input type="checkbox" id="cf_consent" checked> ကိုယ်တိုင်း သိမ်းရန် သဘောတူပြီး (PDPA)</label>
  ${moreBox(fld("LINE ID",`<input id="cf_line" type="text">`)+fld("မှတ်ချက်",`<input id="cf_note" type="text">`))}
  <div class="formactions"><button class="btn gold">သိမ်းမယ်</button></div></form>`)};
 function saveCustomer2(e){e.preventDefault();
  const name=document.getElementById("cf_name").value.trim(),phone=document.getElementById("cf_phone").value.trim();
  if(!name)return setErr("cf_name","နာမည် ထည့်ပါ");
- if(phone.replace(/\D/g,"").length<7)return setErr("cf_phone","ဖုန်းနံပါတ် မှန်အောင် ထည့်ပါ");
+ if(phone.replace(/\D/g,"").length<7)return setErr("cf_phone","ဖုန်း မှန်အောင် ထည့်ပါ");
  db.customers.unshift({id:uid(),name,phone,line:document.getElementById("cf_line")?.value||"",
   note:document.getElementById("cf_note")?.value||"",vip:"",measurements:[]});
- save();closeModal();render();toast("Customer သိမ်းပြီးပါပြီ");return false}
+ save();closeModal();render();toast("Customer သိမ်းပြီး");return false}
 
 /* ---- Measurements: 6 common + unit toggle ---- */
 let mfUnit="inch";
@@ -447,7 +447,7 @@ function renderMF(){const el=document.getElementById("mfbody");if(!el)return;
  <div class="formgrid measures">${MEASURE_FIELDS.filter(([k])=>MEASURE_COMMON.includes(k)).map(inp).join("")}</div>
  ${moreBox(`<div class="formgrid measures">${MEASURE_FIELDS.filter(([k])=>!MEASURE_COMMON.includes(k)).map(inp).join("")}</div>`+
  fld("မှတ်ချက်",`<input id="mf_note" type="text">`))}
- <p class="fhelp">အရင်တန်ဖိုးတွေ ဖြည့်ထားတယ် — ပြောင်းတာပဲ ပြင်ပါ။ Version အသစ် သိမ်းမယ်။</p>
+ 
  <div class="formactions"><button class="btn gold">ကိုယ်တိုင်း သိမ်းမယ်</button></div></form>`}
 function mfSetUnit(u){mfUnit=u;remember("unit",u);renderMF()}
 function saveMeasure2(e){e.preventDefault();const c=db.customers.find(x=>x.id===window._mf.cid);
@@ -456,7 +456,7 @@ function saveMeasure2(e){e.preventDefault();const c=db.customers.find(x=>x.id===
  MEASURE_FIELDS.forEach(([k])=>{const el=document.getElementById("mf_"+k);let v=el?parseFloat(el.value):NaN;
   if(v>0){if(mfUnit==="cm")v=Math.round(v/2.54*100)/100;m[k]=v;any=true}});
  if(!any){toast("ကိုယ်တိုင်း တစ်ခုခု ထည့်ပါ");return false}
- c.measurements.push(m);save();closeModal();render();toast("ကိုယ်တိုင်း သိမ်းပြီးပါပြီ");return false}
+ c.measurements.push(m);save();closeModal();render();toast("ကိုယ်တိုင်း သိမ်းပြီး");return false}
 
 /* ---- Order wizard ---- */
 let ow=null;
@@ -475,7 +475,7 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
  if(ow.step===1){
   const list=db.customers.filter(c=>!ow.q||c.name.toLowerCase().includes(ow.q.toLowerCase())||c.phone.includes(ow.q));
   body=`<div class="field"><label>Customer ရွေးပါ</label>
-  <input type="search" placeholder="နာမည် / ဖုန်း ရှာ" value="${esc(ow.q)}" oninput="ow.q=this.value;renderOW();const s=document.querySelector('#owbody input[type=search]');s.focus();s.setSelectionRange(s.value.length,s.value.length)"></div>
+  <input type="search" placeholder="ရှာပါ" value="${esc(ow.q)}" oninput="ow.q=this.value;renderOW();const s=document.querySelector('#owbody input[type=search]');s.focus();s.setSelectionRange(s.value.length,s.value.length)"></div>
   ${list.slice(0,8).map(c=>`<button type="button" class="custpick ${ow.customerId===c.id&&!ow.newCust?"sel":""}" onclick="ow.customerId='${c.id}';ow.newCust=false;renderOW()"><b>${esc(c.name)}</b> <small>${esc(c.phone)}</small></button>`).join("")||`<p class="fhelp">Customer မတွေ့ပါ — အသစ် ထည့်ပါ</p>`}
   <button type="button" class="btn ghost" style="width:100%;margin-top:6px" onclick="ow.newCust=!ow.newCust;renderOW()">${ow.newCust?"− ပိတ်မယ်":"+ Customer အသစ်"}</button>
   ${ow.newCust?`<div style="margin-top:14px">${fld("နာမည် *",`<input id="ow_ncname" type="text" value="${esc(ow.ncName)}" oninput="ow.ncName=this.value">`)}
@@ -483,7 +483,7 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
  }else if(ow.step===2){
   body=ow.garments.map((g,i)=>`<div class="garmentbox"><b>အထည် ${i+1}</b>
   <div class="field" style="margin-top:12px"><label>အမျိုးအစား</label>${chipRow(GARMENT_TYPES,g.type,`owGType(${i},`)}</div>
-  ${g.type==="အခြား"?fld("အထည် နာမည်",`<input type="text" value="${esc(g.custom)}" oninput="ow.garments[${i}].custom=this.value" placeholder="ဥပမာ ကုတ်အင်္ကျီ">`):""}
+  ${g.type==="အခြား"?fld("အထည် နာမည်",`<input type="text" value="${esc(g.custom)}" oninput="ow.garments[${i}].custom=this.value" placeholder="">`):""}
   ${fld("ချုပ်ခ (฿)",`<input type="number" inputmode="numeric" min="0" value="${g.fee}" oninput="ow.garments[${i}].fee=+this.value||0;ow.deposit=null">`)}
   <div class="field"><label>ပိတ်စ</label>${chipRow(["ဆိုင်ပိတ်စ","Customer ပိတ်စ"],g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ",`owFabric(${i},`)}</div>
   ${moreBox((g.fabricSource==="shop"&&db.fabrics.length?fld("ပိတ်စ ရွေးပါ",`<select onchange="ow.garments[${i}].fabricId=this.value">${db.fabrics.map(f=>`<option value="${f.id}" ${g.fabricId===f.id?"selected":""}>${esc(f.name)} (${f.meters}m)</option>`).join("")}</select>`):"")+
@@ -493,7 +493,7 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
     ["lining","အတွင်းခံ",["ပါ","မပါ"]],["pockets","အိတ်ကပ်",["မပါ","ဘေးအိတ်ကပ်","ရင်အိတ်ကပ်"]],
     ["closure","ပိတ်နည်း",["ဇစ်","ကြယ်သီး","ကြိုးချည်","မပါ"]]]
    .map(([k,t,opts])=>`<div class="field"><label>${t}</label>${chipRow(opts,g.spec[k],`owSpec(${i},'${k}',`)}</div>`).join("")+
-   fld("Design မှတ်ချက်",`<input type="text" value="${esc(g.spec.note)}" oninput="ow.garments[${i}].spec.note=this.value" placeholder="ခါးကျဉ်း၊ ဇာအနားသတ်">`))}
+   fld("Design မှတ်ချက်",`<input type="text" value="${esc(g.spec.note)}" oninput="ow.garments[${i}].spec.note=this.value" placeholder="">`))}
   ${ow.garments.length>1?`<button type="button" class="btn small danger" onclick="ow.garments.splice(${i},1);renderOW()">အထည် ဖျက်</button>`:""}
   </div>`).join("")+
   `<button type="button" class="btn ghost" style="width:100%" onclick="ow.garments.push(JSON.parse(JSON.stringify(ow.garments[0])));renderOW()">+ အထည် ထပ်ထည့်</button>
@@ -501,11 +501,11 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
  }else if(ow.step===3){
   body=`<div class="totalrow grand" style="border-top:0;margin-top:0"><span>စုစုပေါင်း</span><span>${money(owTotal())}</span></div>
   ${fld("စရံငွေ (฿) — 50% auto",`<input id="ow_deposit" type="number" inputmode="numeric" min="0" max="${owTotal()}" value="${owDeposit()}" oninput="ow.deposit=+this.value||0;document.getElementById('ow_remain').textContent=money(${owTotal()}-(+this.value||0))">`)}
-  <div class="totalrow"><span>ကျန်ငွေ (ယူမှ ရှင်း)</span><b id="ow_remain">${money(owTotal()-owDeposit())}</b></div>
+  <div class="totalrow"><span>ကျန်ငွေ</span><b id="ow_remain">${money(owTotal()-owDeposit())}</b></div>
   <div class="field"><label>စရံ ရှင်းနည်း</label>${chipRow(["Cash","PromptPay","Bank Transfer"],ow.payMethod,"owPay")}</div>
-  ${fld("ယူရက် (Delivery)",`<input type="date" value="${ow.deliveryDate}" onchange="ow.deliveryDate=this.value">`,"ပုံမှန် ၇ ရက် — လိုရင် ပြောင်းပါ")}
+  ${fld("ယူရက် (Delivery)",`<input type="date" value="${ow.deliveryDate}" onchange="ow.deliveryDate=this.value">`,"")}
   ${moreBox(fld("Fitting ရက်",`<input type="date" value="${ow.fittingDate}" onchange="ow.fittingDate=this.value">`))}
-  <label class="checkrow"><input type="checkbox" ${ow.approved?"checked":""} onchange="ow.approved=this.checked"> ဈေးနှုန်းကို customer အတည်ပြုပြီးပြီ</label>`;
+  <label class="checkrow"><input type="checkbox" ${ow.approved?"checked":""} onchange="ow.approved=this.checked"> ဈေးကို customer အတည်ပြုပြီးပြီ</label>`;
  }else{
   const cust=ow.newCust?{name:ow.ncName,phone:ow.ncPhone}:db.customers.find(c=>c.id===ow.customerId)||{};
   body=`<div class="reviewrow"><span>Customer</span><b>${esc(cust.name||"")} ${esc(cust.phone||"")}</b></div>
@@ -514,7 +514,7 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
   <div class="reviewrow"><span>စရံ (${esc(ow.payMethod)})</span><b>${money(owDeposit())}</b></div>
   <div class="reviewrow"><span>ကျန်ငွေ</span><b>${money(owTotal()-owDeposit())}</b></div>
   <div class="reviewrow"><span>ယူရက်</span><b>${fmtDate(ow.deliveryDate)}</b></div>
-  <p class="fhelp">ကိုယ်တိုင်းကို customer နောက်ဆုံး version ကနေ snapshot သိမ်းမယ်။</p>`;
+  `;
  }
  el.innerHTML=wizHead()+body+`<div class="formactions">
  ${ow.step>1?`<button type="button" class="btn ghost" onclick="ow.step--;renderOW()">← နောက်ပြန်</button>`:""}
@@ -548,7 +548,7 @@ function owSave(){
   alterations:[],qc:{stitch:false,size:false,closure:false,clean:false,iron:false},
   payments:deposit?[{id:uid(),amount:deposit,method:ow.payMethod,date:today(),note:"စရံ"}]:[]};
  db.orders.unshift(order);save();closeModal();view="orders";render();
- toast(order.no+" ဖွင့်ပြီးပါပြီ · "+money(total))}
+ toast(order.no+" ဖွင့်ပြီး · "+money(total))}
 
 /* ---- POS checkout: tax in collapsible, quick cash ---- */
 const _vPOS7=vPOS;
@@ -620,16 +620,16 @@ renderMF=function(){const el=document.getElementById("mfbody");if(!el||!mf2)retu
   <input id="mf_${k}" data-num="1" type="text" inputmode="decimal" value="${mfDisp(k)}" placeholder="0">
   <button type="button" class="stepbtn" onclick="mfStep('${k}',1)" aria-label="plus">+</button></div></div>`};
  el.innerHTML=`<form onsubmit="return saveMeasure2(event)">
- <div class="field"><label>အထည် အမျိုးအစား (template)</label>
+ <div class="field"><label>အမျိုးအစား (template)</label>
  <div class="chiprow">${Object.entries(MEASURE_TEMPLATES).map(([k,v])=>
   `<button type="button" class="chip ${mf2.template===k?"sel":""}" onclick="mfSetTemplate('${k}')">${v.label}</button>`).join("")}</div></div>
  <div class="field"><label>လက် ပုံစံ</label>${chipRow(["လက်ပါ","လက်မပါ"],mf2.sleeveless?"လက်မပါ":"လက်ပါ","mfSetSleeve")}</div>
  <div class="field"><label>ယူနစ်</label>${chipRow(["inch","cm"],mfUnit,"mfSetUnit")}</div>
  ${Object.keys(mf2.last).some(k=>MEASURE_FIELDS.find(([x])=>x===k))?
-  `<button type="button" class="btn ghost" style="width:100%;margin-bottom:14px" onclick="mfCopyPrev()">⧉ အရင် ကိုယ်တိုင်း ကူးမယ် (${fmtDate(mf2.last.date)})</button>`:""}
+  `<button type="button" class="btn ghost" style="width:100%;margin-bottom:14px" onclick="mfCopyPrev()">⧉ အရင်ဟာ ကူး (${fmtDate(mf2.last.date)})</button>`:""}
  <div class="formgrid measures">${mfFields().map(inp).join("")}</div>
  ${fld("မှတ်ချက်",`<input id="mf_note" type="text">`)}
- <p class="fhelp">${MEASURE_TEMPLATES[mf2.template].label} အတွက် လိုတဲ့ ကိုယ်တိုင်းပဲ ပြထားတယ် · −/+ က ${step} စီ တိုး/လျှော့ · Version အသစ် သိမ်းမယ်။</p>
+ <p class="fhelp">${MEASURE_TEMPLATES[mf2.template].label}</p>
  <div class="formactions"><button class="btn gold">ကိုယ်တိုင်း သိမ်းမယ်</button></div></form>`};
 function mfSetTemplate(t){captureMF();mf2.template=t;renderMF()}
 function mfSetSleeve(v){captureMF();mf2.sleeveless=v==="လက်မပါ";renderMF()}
@@ -639,19 +639,19 @@ function mfStep(k,dir){const el=document.getElementById("mf_"+k);if(!el)return;
  el.value=v?String(Math.round(v*100)/100):"";el.dispatchEvent(new Event("input",{bubbles:true}))}
 function mfCopyPrev(){mf2.vals={};MEASURE_FIELDS.forEach(([k])=>{if(mf2.last[k])mf2.vals[k]=mf2.last[k]});
  if(mf2.last.template&&MEASURE_TEMPLATES[mf2.last.template])mf2.template=mf2.last.template;
- mf2.sleeveless=!!mf2.last.sleeveless;renderMF();toast("အရင် ကိုယ်တိုင်း ကူးပြီးပြီ — ပြင်စရာရှိရင် ပြင်ပါ")}
+ mf2.sleeveless=!!mf2.last.sleeveless;renderMF();toast("ကူးပြီး")}
 saveMeasure2=function(e){e.preventDefault();captureMF();
  const c=db.customers.find(x=>x.id===mf2.cid);
  const m={id:uid(),date:today(),unit:"inch",template:mf2.template,sleeveless:mf2.sleeveless,
   note:document.getElementById("mf_note")?.value||""};
  let any=false;mfFields().forEach(k=>{if(mf2.vals[k]>0){m[k]=mf2.vals[k];any=true}});
  if(!any){toast("ကိုယ်တိုင်း တစ်ခုခု ထည့်ပါ");return false}
- c.measurements.push(m);save();closeModal();render();toast("ကိုယ်တိုင်း သိမ်းပြီးပါပြီ");return false};
+ c.measurements.push(m);save();closeModal();render();toast("ကိုယ်တိုင်း သိမ်းပြီး");return false};
 measureHistory=function(cid){const c=db.customers.find(x=>x.id===cid);
  openModal(`<h2>${esc(c.name)} — ကိုယ်တိုင်း History</h2>${c.measurements.map((m,i)=>({m,i})).reverse()
  .map(({m,i})=>`<div class="garmentbox"><b>${fmtDate(m.date)}</b>${m.template?` <span class="badge">${(MEASURE_TEMPLATES[m.template]||{}).label||m.template}</span>`:""}${m.sleeveless?' <span class="badge amber">လက်မပါ</span>':""}
  <br><small>${MEASURE_FIELDS.filter(([k])=>m[k]).map(([k,t])=>`${t} ${m[k]}"`).join(" · ")}</small>${m.note?`<br><small>${esc(m.note)}</small>`:""}
- <br><button class="btn small ghost" style="margin-top:8px" onclick="measureForm('${cid}',db.customers.find(c=>c.id==='${cid}').measurements[${i}])">⧉ ဒီ version ကူးပြီး အသစ်လုပ်မယ်</button></div>`).join("")||"<p>မရှိပါ</p>"}`)};
+ <br><button class="btn small ghost" style="margin-top:8px" onclick="measureForm('${cid}',db.customers.find(c=>c.id==='${cid}').measurements[${i}])">⧉ ကူးမယ်</button></div>`).join("")||"<p>မရှိပါ</p>"}`)};
 
 /* --- 2+4. Order draft autosave/recovery + due chips + fitting validation --- */
 const DRAFT_KEY="posOrderDraftV1";let draftTimer=null,suppressDraft=false;
@@ -721,7 +721,7 @@ function openPaySheet(){if(!cart.length)return;
 function renderPaySheet(total){const el=document.getElementById("paysheet");if(!el)return;
  const digital=payMethod!=="Cash";
  el.innerHTML=`<h2>ငွေရှင်းရန်</h2>
- <div class="paytotal"><div class="label" style="color:var(--muted)">ရှင်းရမယ့် ပမာဏ</div>
+ <div class="paytotal"><div class="label" style="color:var(--muted)">ရှင်းရန်</div>
  <div class="amt">${money(total)}</div>
  <div class="fhelp">${cart.reduce((a,i)=>a+i.qty,0)} ထည် · ${cart.map(i=>esc(i.name)).join(", ")}</div></div>
  <div class="paymethods" style="grid-template-columns:1fr 1fr 1fr">
@@ -730,15 +730,15 @@ function renderPaySheet(total){const el=document.getElementById("paysheet");if(!
  ${!digital?`<div class="field"><label>လက်ခံငွေ</label>
  <div class="presetrow">${cashPresets(total).map(v=>`<button type="button" class="preset ${payPreset===v?"sel":""}"
   onclick="payPreset=${v};document.getElementById('cashGiven').value=${v};updChange(${total});renderPaySheetKeep(${total})">${v===total?"အတိအကျ ":""}${money(v)}</button>`).join("")}</div>
- <input id="cashGiven" data-num="1" type="text" inputmode="numeric" placeholder="လက်ခံငွေ ထည့်ပါ (၁၂၅၀၀ လို့လည်း ရ)"
+ <input id="cashGiven" data-num="1" type="text" inputmode="numeric" placeholder="0"
   value="${payPreset||""}" oninput="payPreset=null;updChange(${total})"></div>
  <div class="changerow"><span>အမ်းငွေ</span><span id="changeOut">${money(Math.max(0,(payPreset||0)-total))}</span></div>`
  :`${payMethod==="PromptPay"?`<div class="qrbox">PromptPay ID: <b>${esc(db.settings.promptpayId||"Settings မှာ ထည့်ပါ")}</b><br>Customer ကို ID ပေးပြီး ငွေလွှဲခိုင်းပါ · ငွေ တကယ်ဝင်တာ ဘဏ် app မှာ စစ်ပြီးမှ အတည်ပြုပါ</div>`:""}
- <div class="field"><label>Payment reference / slip နောက်ဆုံး ၄ လုံး *</label>
- <input id="payRef" type="text" inputmode="numeric" placeholder="ဘဏ် app မှာ စစ်ပြီး ထည့်ပါ"></div>
- <label class="checkrow"><input type="checkbox" id="payVerified"> ငွေ တကယ်ဝင်တာ စစ်ပြီးပြီ *</label>`}
+ <div class="field"><label>Ref *</label>
+ <input id="payRef" type="text" inputmode="numeric" placeholder="Ref"></div>
+ <label class="checkrow"><input type="checkbox" id="payVerified"> ငွေဝင်ပြီး *</label>`}
  ${moreBox(fld("ဖောက်သည်နာမည်",`<input type="text" id="buyerName" placeholder="Buyer name">`)+
- fld("ဖုန်းနံပါတ်",`<input type="tel" id="buyerPhone" placeholder="09...">`))}
+ fld("ဖုန်း",`<input type="tel" id="buyerPhone" placeholder="09...">`))}
  <div class="formactions"><button type="button" class="btn ghost" onclick="closeModal();vPOS()">နောက်ပြန်</button>
  <button type="button" class="btn gold" id="payConfirm" onclick="confirmPay()">အတည်ပြု · ${money(total)}</button></div>`;
  convertNumInputs(el)}

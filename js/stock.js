@@ -28,7 +28,7 @@ function renderAdj(keepQty){
   <input id="adj_qty" type="number" inputmode="decimal" min="0" step="${adjCtx.step}" value="${qty}" oninput="adjPreview()">
   <button class="adjstep" onclick="adjStep(1)" aria-label="တိုး">${IC.plus}</button></div>
  <div class="adjpreview" id="adj_preview"></div>
- <div class="formactions"><button class="btn ghost" onclick="closeModal()">မလုပ်တော့ဘူး</button>
+ <div class="formactions"><button class="btn ghost" onclick="closeModal()">မလုပ်</button>
  <button class="btn gold" onclick="confirmAdj()">အတည်ပြုမယ်</button></div>`;
  adjPreview();
 }
@@ -50,7 +50,7 @@ function confirmAdj(){if(!adjCtx)return;
   db.stockMoves.unshift({id:uid(),item:"အထည်စ "+f.name,change:delta,
    reason:adjMode==="in"?"အဝင်":adjMode==="out"?"အထွက်":"လက်ကျန်ပြင်",date:today(),by:"Owner"});
   audit("FABRIC_ADJUST",`${f.name} ${adjCtx.cur}m→${nv}m`)}
- save();closeModal();vProducts();toast("လက်ကျန် ပြင်ပြီးပါပြီ")}
+ save();closeModal();vProducts();toast("ပြင်ပြီး")}
 vProducts=function(){
  const q=searchQ.toLowerCase();
  if(!["all","fabric","ready"].includes(stockTab))stockTab="all";
@@ -91,7 +91,7 @@ vProducts=function(){
  +(showF?sect13(`အထည်စ <span class="cnt">${fabrics.length}</span>`,fabricRows):"")
  +(showR?sect13(`အသင့်ချုပ် <span class="cnt">${products.length}</span>`,productRows):"")
  +((!showF||!fabricRows)&&(!showR||!productRows)
-   ?`<div class="empty">${stockLow?"လက်ကျန်နည်းတာ မရှိပါ":q?"မတွေ့ပါ":"ပစ္စည်း မရှိသေးပါ"}</div>`:"");
+   ?`<div class="empty">${stockLow?"မရှိပါ":q?"မတွေ့ပါ":"မရှိပါ"}</div>`:"");
 };
 
 /* ---------- Reports ---------- */

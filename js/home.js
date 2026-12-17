@@ -59,13 +59,13 @@ vDashboard=function(){
  $("#main").innerHTML=pageHead("ပင်မ",bkkDateLabel())+`
  <div class="qa13">
   <button class="btn gold qa-primary" onclick="orderForm()">${IC.plus}<span>အော်ဒါအသစ်</span></button>
-  <button class="btn qa-outline" onclick="go('pos')">${ICONS.pos}<span>အရောင်းမှတ်ရန်</span></button>
+  <button class="btn qa-outline" onclick="go('pos')">${ICONS.pos}<span>အရောင်း</span></button>
  </div>
- ${isEmpty?`<div class="empty"><b style="font-size:17px;color:var(--ink)">ဆိုင်အသစ် စတင်ရန်</b><br>အရင်ဆုံး ပစ္စည်း ဒါမှမဟုတ် ဖောက်သည် ထည့်ပါ။<br>
+ ${isEmpty?`<div class="empty">
  <button class="btn gold" onclick="productForm()">+ ပစ္စည်း ထည့်မယ်</button><button class="btn ghost" onclick="customerForm()">+ ဖောက်သည် ထည့်မယ်</button></div>`:""}
  ${sect13(`ရက်ကျော် <span class="cnt">${overdue.length}</span>`,overdue.map(o=>orderRow13(o,true)).join(""),"red")}
- ${sect13(`ဒီနေ့ အစမ်းဝတ်ရန် <span class="cnt">${fittings.length}</span>`,fittings.map(o=>orderRow13(o,true)).join(""))}
- ${sect13(`ဒီနေ့ အပ်ရန် <span class="cnt">${dueToday.length}</span>`,dueToday.map(o=>orderRow13(o,true)).join(""))}
+ ${sect13(`Fitting <span class="cnt">${fittings.length}</span>`,fittings.map(o=>orderRow13(o,true)).join(""))}
+ ${sect13(`ဒီနေ့ ယူ <span class="cnt">${dueToday.length}</span>`,dueToday.map(o=>orderRow13(o,true)).join(""))}
  ${sect13(`လက်ကျန်နည်း <span class="cnt">${lowP.length+lowF.length}</span>`,
    lowP.map(x=>`<button class="grow" onclick="stockTab='ready';go('products')"><span class="gmain"><span class="gtitle">${esc(x.p.name)}</span>
     <span class="gsub"><span>${esc(x.v.size)} / ${esc(x.v.color)}</span></span></span>
@@ -73,10 +73,10 @@ vDashboard=function(){
   +lowF.map(f=>`<button class="grow" onclick="stockTab='fabric';go('products')"><span class="gmain"><span class="gtitle">အထည်စ ${esc(f.name)}</span>
     <span class="gsub"><span>${esc(f.color||"")}</span></span></span>
     <span class="gright"><span class="gamt">ကျန် ${(f.meters-(f.reserved||0)).toFixed(1)}m</span></span><span class="chev">${IC.chevR}</span></button>`).join(""))}
- ${!isEmpty&&nothing?`<div class="empty">ဒီနေ့ လုပ်စရာ အထူး မရှိပါ — အားလုံး အဆင်ပြေတယ်</div>`:""}
+ ${!isEmpty&&nothing?`<div class="empty">မရှိပါ</div>`:""}
  <button class="salesstrip" onclick="go('reports')" aria-label="အစီရင်ခံစာ ကြည့်ရန်">
   <span class="ss"><span class="ssl">ဒီနေ့ ရောင်းရငွေ</span><span class="ssv">${money(salesNet+orderValue)}</span></span>
-  <span class="ss"><span class="ssl">ငွေလက်ခံရရှိမှု</span><span class="ssv">${money(received)}</span></span>
+  <span class="ss"><span class="ssl">လက်ခံငွေ</span><span class="ssv">${money(received)}</span></span>
  </button>`;
 };
 

@@ -8,10 +8,10 @@ let money=n=>"฿"+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const offsetDate=d=>{const x=new Date(today()+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+d);return x.toISOString().slice(0,10)};
-const fmtDate=d=>d?new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"-";
+let fmtDate=d=>d?new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"-";
 const STATUSES=["New","Cutting","Sewing","Fitting","Alteration","QC","Ready","Delivered","On Hold","Rework","Cancelled"];
 const STATUS_MM={New:"အပ်ထား",Cutting:"ပိတ်စဖြတ်",Sewing:"ချုပ်နေ",Fitting:"Fitting",Alteration:"ပြင်ဆင်",QC:"QC စစ်",Ready:"ပြီးပြီ",Delivered:"ယူပြီး","On Hold":"ရပ်ထား",Rework:"ပြန်လုပ်",Cancelled:"ဖျက်သိမ်း"};
-const PAY_MM={unpaid:"မရှင်းရသေး",deposit:"စရံရှင်းပြီး",paid:"အပြည့်ရှင်းပြီး",refunded:"ပြန်အမ်းပြီး"};
+const PAY_MM={unpaid:"မရှင်းရသေး",deposit:"စရံရှင်းပြီး",paid:"အပြည့်ရှင်းပြီး",refunded:"အမ်းပြီး"};
 const ROLES={owner:{name:"Owner / Designer"},tailor:{name:"Tailor"},cashier:{name:"Cashier"}};
 const MEASURE_FIELDS=[["shoulder","ပခုံး"],["bust","ရင်"],["waist","ခါး"],["hip","တင်"],["armhole","လက်မောင်း"],["sleeve","လက်အရှည်"],["wrist","လက်ကောက်ဝတ်"],["bodyLength","ကိုယ်အရှည်"],["dressLength","ဂါဝန်အရှည်"],["neck","လည်ပင်း"],["backWidth","ကျောအကျယ်"]];
 
@@ -35,12 +35,12 @@ const isOverdue=o=>!["Delivered","Cancelled"].includes(o.status)&&o.deliveryDate
 function toast(msg){$("#toastroot").innerHTML=`<div class="toast">${esc(msg)}</div>`;setTimeout(()=>$("#toastroot").innerHTML="",2600)}
 function renderNav(){
  $("#nav").innerHTML=NAV.map(([v,t])=>`<button class="navbtn ${view===v?"active":""}" onclick="go('${v}')">${ICONS[v]}<span class="navfull">${t}</span><span class="navshort">${{dashboard:"Home",pos:"POS",orders:"Orders",customers:"Customers",products:"Stock",reports:"Reports",settings:"Settings"}[v]}</span></button>`).join("");
- $("#rolebox").innerHTML=`<span class="ownerlabel">ဆိုင်ပိုင်ရှင်</span><br><b>${esc((window.sbProfile&&sbProfile.display_name)||"Owner")}</b>`;
+ $("#rolebox").innerHTML=`<span class="ownerlabel">Owner</span><br><b>${esc((window.sbProfile&&sbProfile.display_name)||"Owner")}</b>`;
 }
 function go(v){view=v;searchQ="";render()}
 function enhanceTables(root){(root||document).querySelectorAll("table").forEach(t=>{const heads=[...t.querySelectorAll("tr:first-child th")].map(h=>h.textContent.trim());t.querySelectorAll("tr:not(:first-child)").forEach(tr=>[...tr.children].forEach((td,i)=>{if(heads[i])td.dataset.label=heads[i]}))})}
 function render(){renderNav();({dashboard:vDashboard,pos:vPOS,orders:vOrders,customers:vCustomers,products:vProducts,reports:vReports,settings:vSettings}[view])();enhanceTables();window.scrollTo(0,0)}
-function head(title,sub,btn=""){return `<div class="topbar"><div><div class="eyebrow">Atelier Studio</div><h1>${title}</h1><div class="sub">${sub}</div></div>${btn}</div>`}
+function head(title,sub,btn=""){return `<div class="topbar"><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:""}</div>${btn}</div>`}
 function statusBadge(o){const cls=o.status==="Ready"||o.status==="Delivered"?"green":o.status==="Cancelled"?"red":o.status==="On Hold"||o.status==="Rework"?"amber":"blue";return `<span class="badge ${cls}">${STATUS_MM[o.status]} · ${o.status}</span>`}
 function payBadge(o){const cls=o.paymentStatus==="paid"?"green":o.paymentStatus==="deposit"?"amber":"red";return `<span class="badge ${cls}">${PAY_MM[o.paymentStatus]}</span>`}
 

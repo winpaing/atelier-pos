@@ -27,10 +27,10 @@ vOrders=function(){
     ["နောက်ပိုင်း",list.filter(o=>o.deliveryDate>offsetDate(7)),""]];
  const body=list.length?groups.filter(g=>g[1].length).map(([title,os,cls])=>
    `<div class="grouphead ${cls}">${title}<span class="cnt">${os.length}</span></div>${glist(os.map(o=>orderRow13(o,false)).join(""))}`).join("")
-  :`<div class="empty">${q?"မတွေ့ပါ":"ဒီအမျိုးအစားမှာ အော်ဒါ မရှိပါ"}<br><button class="btn gold" onclick="orderForm()">+ အော်ဒါအသစ်</button></div>`;
+  :`<div class="empty">${q?"မတွေ့ပါ":"မရှိပါ"}<br><button class="btn gold" onclick="orderForm()">+ အော်ဒါအသစ်</button></div>`;
  $("#main").innerHTML=pageHead("အော်ဒါ",`လုပ်ဆောင်ဆဲ ${counts.doing} ခု · လာယူရန် ${counts.pickup} ခု`,
   `<button class="btn gold addbtn" onclick="orderForm()">+ အော်ဒါအသစ်</button>`)
- +searchRow("အော်ဒါနံပါတ် / ဖောက်သည် / အထည် ရှာပါ","vOrders")
+ +searchRow("ရှာပါ","vOrders")
  +`<div class="seg">${ORD_SEGS.map(([v,label])=>
    `<button class="${ordSeg===v?"sel":""}" onclick="ordSeg='${v}';vOrders()">${label} (${counts[v]})</button>`).join("")}</div>
   <div class="chipbar">${quicks.map(([v,label,n])=>

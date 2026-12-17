@@ -11,7 +11,7 @@ function tileHTML(p){
  <span class="tmeta">${esc(p.category||"")} · ${esc(p.sku||"")}</span>
  <span class="trow"><span class="tprice">${money(p.price)}</span><span class="addbtn">${IC.plus}</span></span></span></button>`}
 function cartLinesHTML(){
- if(!cart.length)return `<div class="cartempty">${IC.bag}<b>ခြင်းတောင်း အလွတ်ဖြစ်နေတယ်</b>ပစ္စည်း နှိပ်ပြီး ထည့်ပါ</div>`;
+ if(!cart.length)return `<div class="cartempty">${IC.bag}<b>အလွတ်</b></div>`;
  return cart.map((i,idx)=>{const p=prodOf(i);return `<div class="cline">
  <span class="cthumb">${p&&p.photo?`<img src="${esc(p.photo)}" alt="">`:IC.shirt}</span>
  <div><div class="cname">${esc(i.name)}</div><div class="cmeta">${esc(i.size)} / ${esc(i.color)}</div>
@@ -45,7 +45,7 @@ function tapProduct(pid){
  const avail=p.variants.map((v,i)=>({...v,i})).filter(v=>v.stock>0);
  if(!avail.length)return;
  if(avail.length===1)return addVariant(pid,avail[0].i);
- openModal(`<h2>${esc(p.name)}</h2><p class="sub" style="margin-bottom:16px">Size / အရောင် ရွေးပါ</p>
+ openModal(`<h2>${esc(p.name)}</h2>
  <div class="varlist">${p.variants.map((v,i)=>`<button class="varopt" ${v.stock<=0?"disabled":""} onclick="addVariant('${pid}',${i})">
  <span class="vmain"><span class="vname">${esc(v.size)} / ${esc(v.color)}</span><br>
  <span class="vstock">${v.stock>0?"လက်ကျန် "+v.stock+" ထည်":"ကုန်ပြီ"}</span></span>
@@ -57,7 +57,7 @@ function addVariant(pid,vi){
  const ex=cart.find(i=>i.pid===pid&&i.size===v.size&&i.color===v.color);
  if(ex){if(ex.qty>=v.stock)return toast("လက်ကျန် မလုံလောက်ပါ");ex.qty++}
  else cart.push({pid,name:p.name,size:v.size,color:v.color,price:p.price,qty:1});
- lastAddedPid=pid;lastAddedAt=Date.now();closeModal();vPOS();toast(p.name+" ("+v.size+"/"+v.color+") ခြင်းတောင်းထဲ ထည့်ပြီးပြီ");setTimeout(()=>{const t=document.querySelector(".tile.justadded");if(t)t.classList.remove("justadded")},1600)}
+ lastAddedPid=pid;lastAddedAt=Date.now();closeModal();vPOS();toast(p.name+" ("+v.size+"/"+v.color+") ထည့်ပြီး");setTimeout(()=>{const t=document.querySelector(".tile.justadded");if(t)t.classList.remove("justadded")},1600)}
 const _cartQty10=cartQty;
 cartQty=function(idx,d){
  const i=cart[idx];if(!i)return;
@@ -73,24 +73,24 @@ vPOS=function(){
   (!q||p.name.toLowerCase().includes(q)||(p.sku||"").toLowerCase().includes(q)||(p.category||"").toLowerCase().includes(q)));
  const count=cart.reduce((a,i)=>a+i.qty,0);
  $("#main").innerHTML=`
- <div class="poshead"><div><h1>အရောင်းကောင်တာ</h1><div class="sub">ပစ္စည်း ရွေးပြီး ငွေချေပါ</div></div></div>
+ <div class="poshead"><div><h1>အရောင်းကောင်တာ</h1></div></div>
  <div class="poslayout">
   <div class="posleft">
    <div class="posbar">
     <div class="possearch">${IC.search}
-     <input class="search" type="search" placeholder="ပစ္စည်း နာမည် / SKU ရှာပါ" value="${esc(searchQ)}" aria-label="ပစ္စည်း ရှာရန်"
+     <input class="search" type="search" placeholder="ရှာပါ" value="${esc(searchQ)}" aria-label="ပစ္စည်း ရှာရန်"
       oninput="searchQ=this.value;vPOS();const el=document.querySelector('.possearch input');el.focus();el.setSelectionRange(el.value.length,el.value.length)">
      ${searchQ?`<button class="posclear" onclick="searchQ='';vPOS()" aria-label="ရှင်းရန်">${IC.x}</button>`:""}
     </div>
     <div class="catrail">${cats.map(c=>`<button class="catbtn ${posCat===c?"sel":""}" onclick="posCat='${esc(c)}';vPOS()">${c==="all"?"အားလုံး":esc(c)}</button>`).join("")}</div>
    </div>
    <div class="posgrid">${list.map(tileHTML).join("")||
-    `<div class="empty posempty"><b>${db.products.length?"ပစ္စည်း မတွေ့ပါ":"ပစ္စည်း မရှိသေးပါ"}</b><br>${db.products.length?"ရှာတဲ့ စာလုံး / အမျိုးအစား ပြောင်းကြည့်ပါ":"Stock မှာ ပစ္စည်း အရင် ထည့်ပါ"}${db.products.length?"":`<br><button class="btn" onclick="productForm()">+ ပစ္စည်း ထည့်မယ်</button>`}</div>`}
+    `<div class="empty posempty"><b>${db.products.length?"ပစ္စည်း မတွေ့ပါ":"မရှိပါ"}</b><br>${db.products.length?"မတွေ့ပါ":""}${db.products.length?"":`<br><button class="btn" onclick="productForm()">+ ပစ္စည်း ထည့်မယ်</button>`}</div>`}
    </div>
   </div>
   <aside class="cartpanel">
    <div class="carthead">${IC.bag}<h2>ခြင်းတောင်း</h2><span class="cartcount">${count} ထည်</span>
-   ${cart.length?`<button class="clearcart" onclick="cart=[];cartDiscount=0;vPOS()">အကုန်ဖယ်မည်</button>`:""}</div>
+   ${cart.length?`<button class="clearcart" onclick="cart=[];cartDiscount=0;vPOS()">အကုန်ဖယ်</button>`:""}</div>
    <div class="cartlines">${cartLinesHTML()}</div>
    <div class="cartfoot">${cartFootHTML(false)}</div>
   </aside>
@@ -134,7 +134,7 @@ function orderRow(o,tag){return `<button class="lrow" onclick="orderDetail('${o.
  <span class="chev">${IC.chevR}</span></button>`}
 function sect(title,rows,cls=""){if(!rows)return"";return `<div class="sect"><h2 class="${cls}">${title}</h2><div class="lcard">${rows}</div></div>`}
 function searchRow(ph,fn){return `<div class="searchrow">${IC.search}<input placeholder="${ph}" value="${esc(searchQ)}" oninput="searchQ=this.value;${fn}();const el=document.querySelector('.searchrow input');el.focus();el.setSelectionRange(el.value.length,el.value.length)"></div>`}
-function pageHead(title,sub,btn=""){return `<div class="pagehead"><div><h1>${title}</h1><div class="sub">${sub}</div></div>${btn}</div>`}
+function pageHead(title,sub,btn=""){return `<div class="pagehead"><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:""}</div>${btn}</div>`}
 
 /* ---------- Home ---------- */
 vDashboard=function(){
@@ -162,7 +162,7 @@ vDashboard=function(){
   <button class="sum" onclick="go('orders')"><span class="sl">ရရန်ရှိငွေ</span><br><span class="sv">${money(outstanding)}</span></button>
   <button class="sum ${overdue.length?"red":""}" onclick="orderFilter='overdue';view='orders';render()"><span class="sl">ရက်ကျော်</span><br><span class="sv">${overdue.length}</span></button>
  </div>
- ${isEmpty?`<div class="empty"><b style="font-size:17px;color:var(--ink)">ဆိုင်အသစ် စတင်ရန်</b><br>အရင်ဆုံး ပစ္စည်း ဒါမှမဟုတ် customer ထည့်ပါ။<br>
+ ${isEmpty?`<div class="empty">
  <button class="btn gold" onclick="productForm()">+ ပစ္စည်း ထည့်မယ်</button><button class="btn ghost" onclick="customerForm()">+ Customer ထည့်မယ်</button></div>`:""}
  ${sect(`ရက်ကျော် <span class="cnt">${overdue.length}</span>`,overdue.map(o=>orderRow(o)).join(""),"red")}
  ${sect(`ဒီနေ့ / မနက်ဖြန် ယူရက် <span class="cnt">${dueSoon.length}</span>`,dueSoon.map(o=>orderRow(o)).join(""))}
@@ -172,7 +172,7 @@ vDashboard=function(){
  ${sect(`Stock နည်း <span class="cnt">${lowP.length+lowF.length}</span>`,
    lowP.map(x=>`<button class="lrow" onclick="go('products')"><span class="lmain"><span class="ltitle">${esc(x.p.name)}</span><br><span class="lsub">${x.v.size} / ${esc(x.v.color)}</span></span><span class="lright"><span class="lamt ${x.v.stock<=0?"red":""}">ကျန် ${x.v.stock}</span></span><span class="chev">${IC.chevR}</span></button>`).join("")
   +lowF.map(f=>`<button class="lrow" onclick="go('products')"><span class="lmain"><span class="ltitle">ပိတ်စ ${esc(f.name)}</span><br><span class="lsub">${esc(f.color||"")}</span></span><span class="lright"><span class="lamt">ကျန် ${(f.meters-(f.reserved||0)).toFixed(1)}m</span></span><span class="chev">${IC.chevR}</span></button>`).join(""))}
- ${!isEmpty&&nothing?`<div class="empty">ဒီနေ့ လုပ်စရာ အထူး မရှိပါ — အားလုံး အဆင်ပြေတယ်</div>`:""}`;
+ ${!isEmpty&&nothing?`<div class="empty">မရှိပါ</div>`:""}`;
 };
 
 /* ---------- Orders ---------- */
@@ -215,7 +215,7 @@ vCustomers=function(){
  const list=db.customers.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.phone||"").includes(q));
  $("#main").innerHTML=pageHead("Customers",`${db.customers.length} ယောက်`,
   `<button class="btn gold addbtn" onclick="customerForm()">+ အသစ်</button>`)
- +searchRow("နာမည် / ဖုန်း ရှာပါ","vCustomers")
+ +searchRow("ရှာပါပါ","vCustomers")
  +(list.length?`<div class="lcard">${list.map(c=>{
    const os=db.orders.filter(o=>o.customerId===c.id);
    const bal=os.filter(o=>!["Delivered","Cancelled"].includes(o.status)).reduce((a,o)=>a+balOf(o),0);
@@ -241,7 +241,7 @@ function customerProfile(cid){const c=db.customers.find(x=>x.id===cid);if(!c)ret
  ${c.measurements.length?`<div class="lcard"><div class="lrow"><span class="lmain" style="white-space:normal;line-height:1.8">
    ${MEASURE_FIELDS.filter(([k])=>m[k]).map(([k,t])=>`${t} <b>${m[k]}"</b>`).join(" · ")}</span></div>
    <button class="lrow" onclick="measureHistory('${c.id}')"><span class="lmain"><span class="ltitle" style="color:var(--primary)">History ကြည့်ရန် (${c.measurements.length} ကြိမ်)</span></span><span class="chev">${IC.chevR}</span></button></div>`
-  :`<div class="empty" style="padding:26px">ကိုယ်တိုင်း မရှိသေးပါ</div>`}</div>
+  :`<div class="empty" style="padding:26px">မရှိပါ</div>`}</div>
  <div class="sect"><h2>Order မှတ်တမ်း <span class="cnt">${os.length}</span></h2>
  ${os.length?`<div class="lcard">${os.map(o=>orderRow(o)).join("")}</div>`:`<div class="empty" style="padding:26px">Order မရှိသေးပါ</div>`}</div>`);
  const wrap=document.querySelector(".modalwrap"),modal=document.querySelector(".modal");
@@ -269,7 +269,7 @@ vProducts=function(){
     <span class="stocknum ${v.stock<=0?"out":v.stock<=2?"low":""}">${v.stock}</span>
     <span class="step48"><button onclick="adjustStock('${p.id}',${i},1)" aria-label="တိုး">${IC.plus}</button></span></div>`).join("")}
   </div>`).join("")
-  :`<div class="empty">${stockLow?"Stock နည်းတာ မရှိပါ":q?"မတွေ့ပါ":"ပစ္စည်း မရှိသေးပါ"}<br><button class="btn gold" onclick="productForm()">+ ပစ္စည်း အသစ်</button></div>`;
+  :`<div class="empty">${stockLow?"မရှိပါ":q?"မတွေ့ပါ":"မရှိပါ"}<br><button class="btn gold" onclick="productForm()">+ ပစ္စည်း အသစ်</button></div>`;
  }else{
   let list=db.fabrics.filter(f=>(!q||f.name.toLowerCase().includes(q))&&(!stockLow||f.meters-(f.reserved||0)<3));
   body=list.length?`<div class="lcard">${list.map(f=>{const avail=f.meters-(f.reserved||0);return `<div class="lrow">
@@ -278,7 +278,7 @@ vProducts=function(){
    <span class="step48"><button onclick="adjustFabric('${f.id}',-0.5)" aria-label="လျှော့">${IC.minus}</button></span>
    <span class="stocknum ${avail<3?"low":""}" style="min-width:56px">${avail.toFixed(1)}m</span>
    <span class="step48"><button onclick="adjustFabric('${f.id}',0.5)" aria-label="တိုး">${IC.plus}</button></span></div>`}).join("")}</div>`
-  :`<div class="empty">${stockLow?"ပိတ်စ နည်းတာ မရှိပါ":q?"မတွေ့ပါ":"ပိတ်စ မရှိသေးပါ"}<br><button class="btn gold" onclick="fabricForm()">+ ပိတ်စ အသစ်</button></div>`;
+  :`<div class="empty">${stockLow?"မရှိပါ":q?"မတွေ့ပါ":"မရှိပါ"}<br><button class="btn gold" onclick="fabricForm()">+ ပိတ်စ အသစ်</button></div>`;
  }
  $("#main").innerHTML=pageHead("Stock",stockTab==="products"?"ပစ္စည်း လက်ကျန်":"ပိတ်စ လက်ကျန်",
   stockTab==="products"?`<button class="btn gold addbtn" onclick="productForm()">+ ပစ္စည်း</button>`
@@ -293,8 +293,8 @@ function adjustFabric(fid,d){const f=db.fabrics.find(x=>x.id===fid);if(!f)return
  db.stockMoves.unshift({id:uid(),item:"ပိတ်စ "+f.name,change:d,reason:"လက်နဲ့ ညှိချက်",date:today(),by:"Owner"});
  audit("FABRIC_ADJUST",f.name+" "+(d>0?"+":"")+d+"m");save();vProducts()}
 function fabricForm(){openModal(`<h2>ပိတ်စ အသစ်</h2><form onsubmit="return saveFabric(event)">
- ${fld("ပိတ်စ နာမည် *",`<input id="fb_name" type="text" placeholder="ဥပမာ ပိုးသား">`)}
- <div class="formgrid">${fld("အမျိုးအစား",`<input id="fb_type" type="text" placeholder="ပိုး / ချည် / ဇာ">`)}
+ ${fld("နာမည် *",`<input id="fb_name" type="text" placeholder="">`)}
+ <div class="formgrid">${fld("အမျိုးအစား",`<input id="fb_type" type="text" placeholder="">`)}
  ${fld("အရောင်",`<input id="fb_color" type="text">`)}</div>
  <div class="formgrid">${fld("မီတာ *",`<input id="fb_meters" type="number" inputmode="decimal" step="0.5" min="0" value="10">`)}
  ${fld("တစ်မီတာ ကုန်ကျ (฿)",`<input id="fb_cost" type="number" inputmode="numeric" min="0" value="0">`)}</div>
@@ -306,7 +306,7 @@ function saveFabric(e){e.preventDefault();
   color:document.getElementById("fb_color").value.trim(),
   meters:parseFloat(document.getElementById("fb_meters").value)||0,reserved:0,
   costPerMeter:parseFloat(document.getElementById("fb_cost").value)||0});
- audit("FABRIC_ADD",name);save();closeModal();stockTab="fabrics";render();toast("ပိတ်စ သိမ်းပြီးပါပြီ");return false}
+ audit("FABRIC_ADD",name);save();closeModal();stockTab="fabrics";render();toast("ပိတ်စ သိမ်းပြီး");return false}
 
 /* ---------- Reports ---------- */
 let reportRange="today";
@@ -331,7 +331,7 @@ vReports=function(){
  const top={};sales.forEach(s=>s.items.forEach(i=>{top[i.name]=(top[i.name]||0)+i.qty}));
  const topList=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
  const session=db.cashSessions.find(s=>!s.closedAt);
- $("#main").innerHTML=pageHead("Reports","အရောင်း အကျဉ်းချုပ်",
+ $("#main").innerHTML=pageHead("Reports","",
   `<button class="btn ghost addbtn" onclick="exportReportCSV()">Export</button>`)
  +`<div class="seg">${[["today","ဒီနေ့"],["week","၇ ရက်"],["month","၃၀ ရက်"]].map(([v,t])=>
    `<button class="${reportRange===v?"sel":""}" onclick="reportRange='${v}';vReports()">${t}</button>`).join("")}</div>
@@ -341,7 +341,7 @@ vReports=function(){
   <div class="sum"><span class="sl">အပ်ထည် ငွေလက်ခံ</span><br><span class="sv">${money(deposits)}</span></div>
   <div class="sum ${refundAmt?"red":""}"><span class="sl">Refund</span><br><span class="sv">${money(refundAmt)}</span></div>
  </div>
- <div class="sect"><h2>နေ့အလိုက် ဝင်ငွေ</h2><div class="lcard"><div class="bars">
+ <div class="sect"><h2>နေ့အလိုက်</h2><div class="lcard"><div class="bars">
   ${barData.map(x=>`<div class="bar"><span class="bv">${x.v?Math.round(x.v/100)/10+"k":""}</span>
    <span class="b ${x.v?"":"zero"}" style="height:${Math.max(3,x.v/maxV*100)}%"></span>
    <span class="bl">${new Date(x.d+"T00:00:00").getDate()}/${new Date(x.d+"T00:00:00").getMonth()+1}</span></div>`).join("")}
@@ -375,13 +375,13 @@ function exportReportCSV(){
 /* ---------- Settings ---------- */
 vSettings=function(){const s=db.settings;
  const syncTxt=window.sbStatusText?sbStatusText():"Cloud sync";
- $("#main").innerHTML=pageHead("Settings","ဆိုင် · Account · Data")+`
+ $("#main").innerHTML=pageHead("Settings","")+`
  <div class="setcard"><h2>ဆိုင် အချက်အလက်</h2>
  <form onsubmit="return saveShop(event)">
  ${fld("ဆိုင်နာမည်",`<input name="shopName" value="${esc(s.shopName)}">`)}
  ${fld("လိပ်စာ",`<input name="address" value="${esc(s.address||"")}">`)}
  <div class="formgrid"> </div>
- ${fld("PromptPay ID",`<input name="promptpayId" value="${esc(s.promptpayId||"")}" placeholder="ဖုန်းနံပါတ်">`)}
+ ${fld("PromptPay ID",`<input name="promptpayId" value="${esc(s.promptpayId||"")}" placeholder="ဖုန်း">`)}
  <button class="btn gold" style="width:100%">သိမ်းမယ်</button></form></div>
  <div class="setcard"><h2>Account / Cloud Sync</h2>
  <div class="setrow"><span class="avatar">${esc(((window.sbProfile&&sbProfile.display_name)||"O")[0])}</span>
@@ -394,7 +394,7 @@ vSettings=function(){const s=db.settings;
   <button class="btn small ${lang==="th"?"gold":"ghost"}" onclick="setLang('th')">ไทย</button></div>
  <button class="btn ghost" style="width:100%;margin-top:12px" onclick="sbSignOut()">Sign out</button></div>
  <div class="setcard"><h2>Data Backup</h2>
- <p style="font-size:14px;color:var(--muted);margin-bottom:12px">Cloud မှာ sync သိမ်းထားပေမယ့် backup file လည်း တစ်ခါတစ်ခါ ထုတ်သိမ်းထားပါ။</p>
+ 
  <div style="display:flex;gap:10px;flex-wrap:wrap">
   <button class="btn gold" style="flex:1" onclick="exportData()">Backup Export</button>
   <label class="btn ghost" style="flex:1">Restore Import<input type="file" accept=".json" hidden onchange="importData(event)"></label></div>
@@ -403,7 +403,7 @@ vSettings=function(){const s=db.settings;
  ${db.audit.length?`<div class="lcard">${db.audit.slice(0,20).map(a=>
   `<div class="lrow"><span class="lmain"><span class="ltitle" style="font-size:14px">${esc(a.action)} · ${esc(a.detail)}</span><br>
   <span class="lsub">${new Date(a.at).toLocaleString("en-GB")}</span></span></div>`).join("")}</div>`
-  :`<p style="color:var(--muted);font-size:14px">မှတ်တမ်း မရှိသေးပါ</p>`}</div>`)}
+  :`<p style="color:var(--muted);font-size:14px">မရှိပါ</p>`}</div>`)}
  </div>`;
 };
 

@@ -3,7 +3,7 @@ function vOrders(){
  let list=db.orders.filter(o=>(orderFilter==="all"||o.status===orderFilter)&&(!q||o.no.toLowerCase().includes(q)||custName(o.customerId).toLowerCase().includes(q)));
  const cols=["New","Cutting","Sewing","Fitting","Ready"];
  $("#main").innerHTML=head("အပ်ထည် Orders","Production status နဲ့ payment status သီးခြား ကြည့်နိုင်တယ်",`<button class="btn gold" onclick="orderForm()">+ အပ်ထည် အသစ်</button>`)+`
- <div class="toolbar"><input class="search" placeholder="Order နံပါတ် / customer ရှာပါ..." value="${esc(searchQ)}" oninput="searchQ=this.value;vOrders();const el=$('.search');el.focus();el.setSelectionRange(el.value.length,el.value.length)">
+ <div class="toolbar"><input class="search" placeholder="ရှာပါ" value="${esc(searchQ)}" oninput="searchQ=this.value;vOrders();const el=$('.search');el.focus();el.setSelectionRange(el.value.length,el.value.length)">
  <select style="width:auto" onchange="orderFilter=this.value;vOrders()"><option value="all">Status အားလုံး</option>${STATUSES.map(s=>`<option ${orderFilter===s?"selected":""} value="${s}">${STATUS_MM[s]} (${s})</option>`).join("")}</select></div>
  ${orderFilter==="all"&&!q?`<div class="kanban">${cols.map(c=>`<div class="kcol"><h3><span>${STATUS_MM[c]} · ${c}</span><span class="count">${list.filter(o=>o.status===c).length}</span></h3>
  ${list.filter(o=>o.status===c).map(o=>orderCard(o)).join("")||`<p style="color:var(--muted);font-size:13px">မရှိပါ</p>`}</div>`).join("")}</div>
@@ -22,7 +22,7 @@ function orderTable(list){if(!list.length)return `<div class="empty">Order မ�
 let garmentCount=1;
 function garmentFields(i){const sel=(name,opts)=>`<div class="field"><label>${name}</label><select name="g${i}_${name}">${opts.map(o=>`<option>${o}</option>`).join("")}</select></div>`;
  return `<div class="garmentbox"><b>အထည် ${i+1}</b><div class="formgrid" style="margin-top:10px">
- <div class="field"><label>အထည် အမျိုးအစား</label><input type="text" name="g${i}_type" placeholder="ဂါဝန် / ရင်ဖုံး / ရှပ်" required></div>
+ <div class="field"><label>အမျိုးအစား</label><input type="text" name="g${i}_type" placeholder="" required></div>
  <div class="field"><label>ချုပ်ခ (฿)</label><input type="number" name="g${i}_fee" min="0" value="1500" required></div>
  ${sel("neckline",["Round","V","Boat","Halter","Square","မပါ"])}
  ${sel("sleeve",["လက်တို","လက်ရှည်","လက်ဖောင်း","လက်မပါ","လက်သုံးပုံ"])}
@@ -46,7 +46,7 @@ function orderForm(){
  <div id="garments">${garmentFields(0)}</div>
  <button type="button" class="btn ghost small" onclick="addGarment()">+ အထည် ထပ်ထည့်</button>
  <label class="checkrow" style="margin-top:12px"><input type="checkbox" name="approved" checked> Quotation ကို customer အတည်ပြုပြီးပြီ</label>
- <p style="font-size:13px;color:var(--muted)">ကိုယ်တိုင်းကို customer ရဲ့ နောက်ဆုံး version ကနေ order ထဲ snapshot ကူးသိမ်းမယ် — နောက်ပိုင်း ပြင်ရင်တောင် ဒီ order မပြောင်းဘူး။</p>
+ 
  <button class="btn gold" style="width:100%;padding:13px;margin-top:12px">Order ဖွင့်မယ်</button></form>`);
 }
 function addGarment(){$("#garments").insertAdjacentHTML("beforeend",garmentFields(garmentCount++))}
@@ -65,7 +65,7 @@ function saveOrder(e){e.preventDefault();const f=new FormData(e.target);
   snapshot:JSON.parse(JSON.stringify(cust.measurements[cust.measurements.length-1]||{})),
   garments,alterations:[],qc:{stitch:false,size:false,closure:false,clean:false,iron:false},
   payments:deposit?[{id:uid(),amount:deposit,method:f.get("payMethod"),date:today(),note:"စရံ"}]:[]};
- db.orders.unshift(order);save();closeModal();view="orders";render();toast(order.no+" ဖွင့်ပြီးပါပြီ · စုစုပေါင်း "+money(total));return false}
+ db.orders.unshift(order);save();closeModal();view="orders";render();toast(order.no+" ဖွင့်ပြီး · စုစုပေါင်း "+money(total));return false}
 function orderDetail(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
  const snap=o.snapshot||{};
  openModal(`<h2>${o.no} — ${esc(custName(o.customerId))}</h2>
@@ -87,9 +87,9 @@ function orderDetail(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
  <div class="section"><h2>Status ပြောင်းရန်</h2><div style="display:flex;gap:8px;flex-wrap:wrap">
  ${STATUSES.map(s=>`<button class="btn small ${o.status===s?"gold":"ghost"}" onclick="setStatus('${o.id}','${s}')">${STATUS_MM[s]}</button>`).join("")}</div></div>
  <div class="section"><h2>Fitting / Alteration မှတ်တမ်း</h2>
- ${o.alterations.map(a=>`<p style="font-size:14px">• ${fmtDate(a.date)} — ${esc(a.note)}</p>`).join("")||`<p style="color:var(--muted);font-size:14px">မှတ်တမ်း မရှိသေးပါ</p>`}
+ ${o.alterations.map(a=>`<p style="font-size:14px">• ${fmtDate(a.date)} — ${esc(a.note)}</p>`).join("")||`<p style="color:var(--muted);font-size:14px">မရှိပါ</p>`}
  <form onsubmit="return addAlteration(event,'${o.id}')" style="display:flex;gap:8px;margin-top:8px">
- <input type="text" name="note" placeholder="ဥပမာ ခါး ၁ လက်မ ကျဉ်း" required style="flex:1"><button class="btn ghost">ထည့်</button></form></div>
+ <input type="text" name="note" placeholder="" required style="flex:1"><button class="btn ghost">ထည့်</button></form></div>
  <div class="section"><h2>QC Checklist</h2>
  ${[["stitch","ချုပ်ရိုး သပ်ရပ်"],["size","အတိုင်းအတာ ကိုယ်တိုင်းနဲ့ ကိုက်"],["closure","ဇစ်/ကြယ်သီး အလုပ်လုပ်"],["clean","အစွန်းအထင်း မရှိ"],["iron","မီးပူတိုက်ပြီး"]].map(([k,t])=>`<label class="checkrow"><input type="checkbox" ${o.qc[k]?"checked":""} onchange="setQC('${o.id}','${k}',this.checked)"> ${t}</label>`).join("")}
  </div>`);
@@ -108,7 +108,7 @@ function vCustomers(){
  const q=searchQ.toLowerCase();
  const list=db.customers.filter(c=>!q||c.name.toLowerCase().includes(q)||c.phone.includes(q));
  $("#main").innerHTML=head("Customers","ကိုယ်တိုင်း မှတ်တမ်းနဲ့တကွ",`<button class="btn gold" onclick="customerForm()">+ Customer အသစ်</button>`)+`
- <div class="toolbar"><input class="search" placeholder="နာမည် / ဖုန်း ရှာပါ..." value="${esc(searchQ)}" oninput="searchQ=this.value;vCustomers();const el=$('.search');el.focus();el.setSelectionRange(el.value.length,el.value.length)"></div>
+ <div class="toolbar"><input class="search" placeholder="ရှာပါ" value="${esc(searchQ)}" oninput="searchQ=this.value;vCustomers();const el=$('.search');el.focus();el.setSelectionRange(el.value.length,el.value.length)"></div>
  <div class="grid cards">${list.map(c=>{const m=c.measurements[c.measurements.length-1]||{};const orders=db.orders.filter(o=>o.customerId===c.id).length;
  return `<div class="card"><div style="display:flex;justify-content:space-between"><b style="font-size:18px">${esc(c.name)}</b>${c.vip?`<span class="badge rose">${c.vip}</span>`:""}</div>
  <div class="hint">${esc(c.phone)}${c.line?" · LINE "+esc(c.line):""} · Order ${orders} ခု</div>
@@ -126,17 +126,17 @@ function customerForm(){openModal(`<h2>Customer အသစ်</h2><form onsubmit=
  <button class="btn gold" style="width:100%;padding:13px;margin-top:10px">သိမ်းမယ်</button></form>`)}
 function saveCustomer(e){e.preventDefault();const f=new FormData(e.target);
  db.customers.unshift({id:uid(),name:f.get("name"),phone:f.get("phone"),line:f.get("line")||"",note:f.get("note")||"",vip:"",measurements:[]});
- save();closeModal();render();toast("Customer သိမ်းပြီးပါပြီ");return false}
+ save();closeModal();render();toast("Customer သိမ်းပြီး");return false}
 function measureForm(cid){const c=db.customers.find(x=>x.id===cid);const last=c.measurements[c.measurements.length-1]||{};
  openModal(`<h2>${esc(c.name)} — ကိုယ်တိုင်း အသစ် (လက်မ)</h2><form onsubmit="return saveMeasure(event,'${cid}')">
  <div class="formgrid measures">${MEASURE_FIELDS.map(([k,t])=>`<div class="field"><label>${t}</label><input type="number" step="0.25" min="0" name="${k}" value="${last[k]||""}"></div>`).join("")}</div>
  <div class="field"><label>မှတ်ချက်</label><input type="text" name="note"></div>
- <p style="font-size:13px;color:var(--muted)">Version အသစ်အဖြစ် သိမ်းမယ် — အဟောင်း မပျက်ဘူး။</p>
+ 
  <button class="btn gold" style="width:100%;padding:13px">ကိုယ်တိုင်း သိမ်းမယ်</button></form>`)}
 function saveMeasure(e,cid){e.preventDefault();const f=new FormData(e.target);const c=db.customers.find(x=>x.id===cid);
  const m={id:uid(),date:today(),unit:"inch",note:f.get("note")||""};
  MEASURE_FIELDS.forEach(([k])=>{const v=parseFloat(f.get(k));if(v)m[k]=v});
- c.measurements.push(m);save();closeModal();render();toast("ကိုယ်တိုင်း version အသစ် သိမ်းပြီးပါပြီ");return false}
+ c.measurements.push(m);save();closeModal();render();toast("ကိုယ်တိုင်း version အသစ် သိမ်းပြီး");return false}
 function measureHistory(cid){const c=db.customers.find(x=>x.id===cid);
  openModal(`<h2>${esc(c.name)} — ကိုယ်တိုင်း History</h2>${[...c.measurements].reverse().map(m=>`<div class="garmentbox"><b>${fmtDate(m.date)}</b><br><small>${MEASURE_FIELDS.filter(([k])=>m[k]).map(([k,t])=>`${t} ${m[k]}"`).join(" · ")}</small>${m.note?`<br><small>${esc(m.note)}</small>`:""}</div>`).join("")||"<p>မရှိပါ</p>"}`)}
 /* ---------- Products ---------- */
@@ -149,7 +149,7 @@ function vProducts(){
  <div class="section"><h2>ပိတ်စ Stock (မီတာ)</h2><table><tr><th>ပိတ်စ</th><th>အမျိုးအစား</th><th>အရောင်</th><th>ကျန်မီတာ</th><th>တစ်မီတာ ကုန်ကျ</th></tr>
  ${db.fabrics.map(f=>`<tr><td><b>${esc(f.name)}</b></td><td>${f.type}</td><td>${esc(f.color)}</td><td>${f.meters<3?`<span class="badge red">${f.meters}m</span>`:`${f.meters}m`}</td><td>${money(f.costPerMeter)}</td></tr>`).join("")}</table></div>
  <div class="section"><h2>Stock Movement မှတ်တမ်း</h2>${db.stockMoves.length?`<table><tr><th>ရက်</th><th>ပစ္စည်း</th><th>အပြောင်း</th><th>အကြောင်း</th><th>လုပ်သူ</th></tr>
- ${db.stockMoves.slice(0,15).map(m=>`<tr><td>${fmtDate(m.date)}</td><td>${esc(m.item)}</td><td>${m.change>0?"+":""}${m.change}</td><td>${esc(m.reason)}</td><td>${esc(m.by)}</td></tr>`).join("")}</table>`:`<div class="empty">မှတ်တမ်း မရှိသေးပါ</div>`}</div>`;
+ ${db.stockMoves.slice(0,15).map(m=>`<tr><td>${fmtDate(m.date)}</td><td>${esc(m.item)}</td><td>${m.change>0?"+":""}${m.change}</td><td>${esc(m.reason)}</td><td>${esc(m.by)}</td></tr>`).join("")}</table>`:`<div class="empty">မရှိပါ</div>`}</div>`;
 }
 function adjustStock(pid,i,d){const p=db.products.find(x=>x.id===pid);const v=p.variants[i];if(v.stock+d<0)return;
  v.stock+=d;db.stockMoves.unshift({id:uid(),item:`${p.name} ${v.size}/${v.color}`,change:d,reason:"လက်နဲ့ ညှိချက်",date:today(),by:ROLES[role].name});save();vProducts()}
@@ -164,7 +164,7 @@ function productForm(){openModal(`<h2>Product အသစ်</h2><form onsubmit="r
 function saveProduct(e){e.preventDefault();const f=new FormData(e.target);
  db.products.unshift({id:uid(),name:f.get("name"),sku:f.get("sku"),category:"Ready-made",price:+f.get("price"),cost:0,color:"#9d4e5a",
  variants:[{size:f.get("size"),color:f.get("color"),stock:+f.get("stock")||0}]});
- save();closeModal();render();toast("Product သိမ်းပြီးပါပြီ");return false}
+ save();closeModal();render();toast("Product သိမ်းပြီး");return false}
 /* ---------- Reports / Settings ---------- */
 function vReports(){
  const byDay={};db.sales.forEach(s=>byDay[s.date]=(byDay[s.date]||0)+s.total);
@@ -183,7 +183,7 @@ function vReports(){
 function vSettings(){
  $("#main").innerHTML=head("Settings","ဆိုင် + ဝန်ထမ်း + Data")+`
  <div class="grid cards">
- <div class="card"><h2>Data Backup</h2><p style="font-size:14px">Data က Supabase cloud မှာ sync သိမ်းထားပြီး ဒီ device မှာလည်း offline cache ရှိတယ်။ Backup file လည်း ထုတ်သိမ်းထားပါ။</p>
+ <div class="card"><h2>Data Backup</h2>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
  <button class="btn gold" onclick="exportData()">Backup Export (JSON)</button>
  <button class="btn ghost" onclick="clearLocalData()">Local Data ရှင်းမယ်</button></div></div>
