@@ -31,7 +31,7 @@ function garmentFields(i){const sel=(name,opts)=>`<div class="field"><label>${na
  ${sel("pockets",["မပါ","ဘေးအိတ်ကပ်","ရင်အိတ်ကပ်"])}
  ${sel("closure",["ဇစ်","ကြယ်သီး","ကြိုးချည်","မပါ"])}
  <div class="field"><label>ပိတ်စ ပိုင်ရှင်</label><select name="g${i}_fabricSource"><option value="shop">ဆိုင်ပိတ်စ</option><option value="customer">Customer ပိတ်စ</option></select></div>
- <div class="field"><label>ပိတ်စ</label><select name="g${i}_fabricId">${db.fabrics.map(f=>`<option value="${f.id}">${esc(f.name)} (${fmtFabric(f.meters)} ကျန်)</option>`).join("")}</select></div>
+ <div class="field"><label>ပိတ်စ</label><select name="g${i}_fabricId">${activeFabrics().map(f=>`<option value="${f.id}">${esc(f.name)} (${fmtFabric(f.meters)} ကျန်)</option>`).join("")}</select></div>
  </div><div class="field"><label>Design မှတ်ချက်</label><input type="text" name="g${i}_note" placeholder="ဥပမာ ခါးကျဉ်းကျဉ်း၊ ဇာအနားသတ်"></div></div>`}
 function orderForm(){
  garmentCount=1;

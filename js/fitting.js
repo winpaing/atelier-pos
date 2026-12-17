@@ -118,11 +118,11 @@ function rtwManager(){
   `<div class="garmentbox">${esc(t.name)} ${esc(t.size)}/${esc(t.color)} — <b>${esc(t.result)}</b>
    <br><small>${esc(custName(t.customerId))} · ${fmtDate(t.date)}${t.note?" · "+esc(t.note):""}</small></div>`).join("")}`:""}
  <div class="grouphead">လက်ကျန် (ရောင်းနိုင်တာ / စုစုပေါင်း)</div>
- ${db.products.map(p=>p.variants.map(v=>{const h=holdQty(p.id,v.size,v.color);
+ ${activeProducts().map(p=>p.variants.map(v=>{const h=holdQty(p.id,v.size,v.color);
    return `<div class="totalrow"><span>${esc(p.name)} ${esc(v.size)}/${esc(v.color)}${h?` <small>(hold ${h})</small>`:""}</span>
    <span><b>${availQty(p,v)}</b> / ${v.stock}</span></div>`}).join("")).join("")||`<div class="empty">ပစ္စည်း မရှိပါ</div>`}`)}
 function variantOptions(onlyAvail){
- return db.products.flatMap(p=>p.variants.map((v,i)=>{
+ return activeProducts().flatMap(p=>p.variants.map((v,i)=>{
   const a=availQty(p,v);if(onlyAvail&&a<=0)return "";
   return `<option value="${p.id}|${i}">${esc(p.name)} ${esc(v.size)}/${esc(v.color)} — ရောင်းနိုင် ${a}/${v.stock} · ${money(varPrice(p,v))}</option>`})).join("")}
 function pickVariant(val){const [pid,i]=String(val).split("|");

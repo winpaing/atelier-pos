@@ -58,24 +58,27 @@ vProducts=function(){
  if(!["all","fabric","ready"].includes(stockTab))stockTab="all";
  const tabs=[["all","အားလုံး"],["fabric","အထည်စ"],["ready","အသင့်ချုပ်"]];
  const showF=stockTab!=="ready",showR=stockTab!=="fabric";
- const fabrics=db.fabrics.filter(f=>(!q||f.name.toLowerCase().includes(q)||(f.color||"").toLowerCase().includes(q))
-  &&(!stockLow||f.meters-(f.reserved||0)<3));
- const products=db.products.filter(p=>(!q||p.name.toLowerCase().includes(q)||(p.sku||"").toLowerCase().includes(q))
-  &&(!stockLow||p.variants.some(v=>v.stock<=2)));
+ const owner=isOwnerRole(),arch=owner&&stockArchived;
+ const fabrics=db.fabrics.filter(f=>isArchived(f)===arch&&(!q||f.name.toLowerCase().includes(q)||(f.color||"").toLowerCase().includes(q))
+  &&(arch||!stockLow||f.meters-(f.reserved||0)<3));
+ const products=db.products.filter(p=>isArchived(p)===arch&&(!q||p.name.toLowerCase().includes(q)||(p.sku||"").toLowerCase().includes(q))
+  &&(arch||!stockLow||p.variants.some(v=>v.stock<=2)));
+ const archCount=db.products.filter(isArchived).length+db.fabrics.filter(isArchived).length;
+ const outCount=outOfStockItems().products.length+outOfStockItems().fabrics.length;
  const fabricRows=fabrics.map(f=>{const avail=f.meters-(f.reserved||0);return `
-  <button class="grow" onclick="stockAdjustSheet('fabric','${f.id}')">
+  <div class="grow" onclick="stockAdjustSheet('fabric','${f.id}')" role="button">
    <span class="prodthumb">${IC.ruler}</span>
    <span class="gmain"><span class="gtitle">${esc(f.name)}</span>
    <span class="gsub"><span>${esc(f.type||"")} · ${esc(f.color||"")}${f.reserved?` · reserve ${fmtFabric(f.reserved)}`:""} · ${fmtFabricCost(f.costPerMeter)}</span></span></span>
    <span class="gright"><span class="gamt" ${avail<3?'style="color:var(--amber)"':""}>${fmtFabric(avail)}</span>
-   <span class="gmeta">${avail<3?"လက်ကျန်နည်း":"လက်ကျန်"}</span></span><span class="chev">${IC.chevR}</span></button>`}).join("");
+   <span class="gmeta">${avail<3?"လက်ကျန်နည်း":"လက်ကျန်"}</span></span>${stockActionBtn("fabric",f.id)}<span class="chev">${IC.chevR}</span></div>`}).join("");
  const productRows=products.map(p=>{
   const total=p.variants.reduce((a,v)=>a+v.stock,0);
   return `<div class="grow" style="border-bottom:0" onclick="productForm('${p.id}')" role="button" aria-label="ပြင်ရန်">
    <span class="prodthumb">${p.photo?`<img src="${esc(p.photo)}" alt="">`:IC.shirt}</span>
    <span class="gmain"><span class="gtitle">${esc(p.name)}</span>
    <span class="gsub"><span>${typeof prodAudience==="function"?esc(prodAudience(p))+" · ":""}${esc(p.category||"")} · ${esc(p.sku||"")}</span></span></span>
-   <span class="gright"><span class="gamt">${money(p.price)}</span><span class="gmeta">စုစုပေါင်း ${total} ထည်</span></span></div>`
+   <span class="gright"><span class="gamt">${money(p.price)}</span><span class="gmeta">စုစုပေါင်း ${total} ထည်</span></span>${stockActionBtn("ready",p.id)}</div>`
   +p.variants.map((v,i)=>`<button class="varsubrow" onclick="stockAdjustSheet('ready','${p.id}',${i})">
    <span class="gmain"><span class="gtitle" style="font-size:14px;font-weight:500">${esc(v.size)} / ${esc(v.color)} · ${money(varPrice(p,v))}</span></span>
    <span class="gright"><span class="gamt" ${v.stock<=0?'style="color:var(--red)"':v.stock<=2?'style="color:var(--amber)"':""}>${v.stock<=0?"ကုန်ပြီ":"ကျန် "+v.stock}</span></span>
@@ -84,12 +87,14 @@ vProducts=function(){
   :stockTab==="ready"?`<button class="btn gold addbtn" onclick="productForm()">+ အသင့်ချုပ်</button>`
   :`<span class="headacts"><button class="btn ghost addbtn" onclick="fabricForm()">+ အထည်စ</button>
     <button class="btn gold addbtn" onclick="productForm()">+ အသင့်ချုပ်</button></span>`;
- $("#main").innerHTML=pageHead("ပစ္စည်း",`အထည်စ ${db.fabrics.length} · အသင့်ချုပ် ${db.products.length}`,addBtns)
+ $("#main").innerHTML=pageHead("ပစ္စည်း",`အထည်စ ${activeFabrics().length} · အသင့်ချုပ် ${activeProducts().length}`,arch?"":addBtns)
  +`<div class="seg">${tabs.map(([v,label])=>
    `<button class="${stockTab===v?"sel":""}" onclick="stockTab='${v}';vProducts()">${label}</button>`).join("")}</div>`
  +searchRow("ပစ္စည်း / SKU / အထည်စ ရှာပါ","vProducts")
- +`<div class="chipbar"><button class="fchip ${!stockLow?"sel":""}" onclick="stockLow=false;vProducts()">အားလုံး</button>
-   <button class="fchip ${stockLow?"sel":""}" onclick="stockLow=true;vProducts()">လက်ကျန်နည်းတာပဲ</button></div>`
+ +`<div class="chipbar"><button class="fchip ${!stockLow&&!arch?"sel":""}" onclick="stockLow=false;stockArchived=false;vProducts()">အားလုံး</button>
+   <button class="fchip ${stockLow&&!arch?"sel":""}" onclick="stockLow=true;stockArchived=false;vProducts()">လက်ကျန်နည်းတာပဲ</button>
+   ${owner?`<button class="fchip ${arch?"sel":""}" onclick="stockArchived=!stockArchived;vProducts()">${icon("archive")} ဖျောက်ထားတာ <b>${archCount}</b></button>`:""}
+   ${owner&&!arch&&outCount?`<button class="fchip" onclick="bulkArchiveSheet()">${icon("archive")} ကုန်တာဖျောက် <b>${outCount}</b></button>`:""}</div>`
  +(showF?sect13(`အထည်စ <span class="cnt">${fabrics.length}</span>`,fabricRows):"")
  +(showR?sect13(`အသင့်ချုပ် <span class="cnt">${products.length}</span>`,productRows):"")
  +((!showF||!fabricRows)&&(!showR||!productRows)

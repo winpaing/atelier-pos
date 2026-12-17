@@ -103,9 +103,9 @@ function notifList(){
  if(roleNow!=="tailor")active.filter(o=>balOf(o)>0).forEach(o=>
   out.push({kind:"unpaid",icon:"💰",title:"ကျန်ငွေ — "+custName(o.customerId),
    sub:o.no+" · "+money(balOf(o))+" · ယူရက် "+fmtDate(o.deliveryDate),orderId:o.id,pri:o.deliveryDate<=tm?2:3}));
- db.products.forEach(p=>p.variants.forEach(v=>{if(v.stock<=2)out.push({kind:"stock",icon:"⚠️",
+ activeProducts().forEach(p=>p.variants.forEach(v=>{if(v.stock<=2)out.push({kind:"stock",icon:"⚠️",
   title:"လက်ကျန်နည်း — "+p.name,sub:v.size+" / "+v.color+" · ကျန် "+v.stock,view:"products",pri:3})}));
- db.fabrics.filter(f=>f.meters-(f.reserved||0)<3).forEach(f=>out.push({kind:"stock",icon:"⚠️",
+ activeFabrics().filter(f=>f.meters-(f.reserved||0)<3).forEach(f=>out.push({kind:"stock",icon:"⚠️",
   title:"ပိတ်စ နည်း — "+f.name,sub:"ကျန် "+fmtFabric(f.meters-(f.reserved||0)),view:"products",pri:3}));
  return out.sort((a,b)=>a.pri-b.pri)}
 function notifEnabled(){return db.settings&&db.settings.reminders!==false}

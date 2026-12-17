@@ -55,8 +55,8 @@ vDashboard=function(){
  const dueTmr=active.filter(o=>o.deliveryDate===tm&&!isOverdue(o)).sort(byDue);
  const balDue=active.filter(o=>balOf(o)>0).sort(byDue);
  const balTotal=balDue.reduce((a,o)=>a+balOf(o),0);
- const lowP=db.products.flatMap(p=>p.variants.map((v,i)=>({p,v,i}))).filter(x=>x.v.stock<=2);
- const lowF=db.fabrics.filter(f=>f.meters-(f.reserved||0)<3);
+ const lowP=activeProducts().flatMap(p=>p.variants.map((v,i)=>({p,v,i}))).filter(x=>x.v.stock<=2);
+ const lowF=activeFabrics().filter(f=>f.meters-(f.reserved||0)<3);
  const salesNet=db.sales.filter(s=>s.date===t).reduce((a,s)=>a+s.total-(s.refunded||0),0);
  const newOrders=db.orders.filter(o=>o.createdAt===t&&o.status!=="Cancelled");
  const orderValue=newOrders.reduce((a,o)=>a+o.total,0);

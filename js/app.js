@@ -38,7 +38,7 @@ vDashboard=function(){
  const active=db.orders.filter(o=>!["Delivered","Cancelled"].includes(o.status));
  const overdue=active.filter(isOverdue),outstanding=active.reduce((a,o)=>a+o.total-o.paid,0);
  const appts=active.filter(o=>o.fittingDate===t||o.deliveryDate===t);
- const low=db.products.flatMap(p=>p.variants.map(v=>({p,v}))).filter(x=>x.v.stock<=2);
+ const low=activeProducts().flatMap(p=>p.variants.map(v=>({p,v}))).filter(x=>x.v.stock<=2);
  const session=db.cashSessions.find(s=>!s.closedAt);
  $("#main").innerHTML=head(lang==="th"?"แดชบอร์ด":"Dashboard",(lang==="th"?"วันนี้ ":"ဒီနေ့ ")+fmtDate(t),
  `<button class="btn ghost kbdonly" onclick="go('pos')">အရောင်းကောင်တာ (F2)</button> <button class="btn gold" onclick="orderForm()">+ ${lang==="th"?"ออเดอร์ใหม่":"အပ်ထည် အသစ်"}</button>`)+`
@@ -52,7 +52,7 @@ vDashboard=function(){
  ${[...overdue,...appts.filter(o=>!overdue.includes(o))].map(o=>`<tr onclick="orderDetail('${o.id}')"><td><b>${o.no}</b></td><td>${esc(custName(o.customerId))}</td><td>${o.fittingDate===t?"Fitting":o.deliveryDate===t?"ယူရက်":"Overdue"}</td><td>${statusBadge(o)} ${payBadge(o)}</td><td>${deadlineBadge(o)}</td><td>${money(o.total-o.paid)}</td></tr>`).join("")}</table>`:`<div class="empty">ဒီနေ့ ရက်ချိန်း မရှိပါ</div>`}</div>
  <div class="section"><h2>သတိပေးချက်များ</h2><div class="card">
  ${low.map(x=>`<div class="alertrow click" onclick="go('products')"><span class="adot amber"></span><p><b>${esc(x.p.name)}</b> (${x.v.size}/${esc(x.v.color)}) လက်ကျန် ${x.v.stock}</p></div>`).join("")}
- ${db.fabrics.filter(f=>f.meters-(f.reserved||0)<3).map(f=>`<div class="alertrow click" onclick="go('products')"><span class="adot amber"></span><p>ပိတ်စ <b>${esc(f.name)}</b> သုံးလို့ရ ${fmtFabric(f.meters-(f.reserved||0))} (reserve ${fmtFabric(f.reserved||0)})</p></div>`).join("")}
+ ${activeFabrics().filter(f=>f.meters-(f.reserved||0)<3).map(f=>`<div class="alertrow click" onclick="go('products')"><span class="adot amber"></span><p>ပိတ်စ <b>${esc(f.name)}</b> သုံးလို့ရ ${fmtFabric(f.meters-(f.reserved||0))} (reserve ${fmtFabric(f.reserved||0)})</p></div>`).join("")}
  ${!low.length?"<p>Stock သတိပေးချက် မရှိပါ</p>":""}</div></div>`;
 };
 
@@ -441,7 +441,7 @@ function saveProduct2(e){e.preventDefault();
   ...pf.extra.filter(v=>+v.stock>0).map(v=>({size:v.size||"Free",color:v.color||"—",stock:+v.stock,price:+v.price||0}))];
  if(!variants.length)return toast("Size လက်ကျန် အနည်းဆုံး တစ်ခု ထည့်ပါ"),false;
  const rec={id:pf.id||uid(),name,sku,category:pf.cat,audience:pf.aud||"Unisex",price,cost:+(document.getElementById("pf_cost")||{}).value||0,
-  color:"#9d4e5a",photo:pf.photo||"",variants};
+  color:"#9d4e5a",photo:pf.photo||"",archived:!!(pf.id&&(db.products.find(x=>x.id===pf.id)||{}).archived),variants};
  const ix=db.products.findIndex(x=>x.id===rec.id);if(ix>=0)db.products[ix]=rec;else db.products.unshift(rec);
  save();closeModal();render();toast("Product သိမ်းပြီး");return false}
 
@@ -489,7 +489,7 @@ function saveMeasure2(e){e.preventDefault();const c=db.customers.find(x=>x.id===
 let ow=null;
 const GARMENT_TYPES=["ဂါဝန်","ရင်ဖုံး","ရှပ်","ထဘီ","အင်္ကျီ","အခြား"];
 orderForm=function(){ow={step:1,customerId:db.customers[0]?.id||"",newCust:false,ncName:"",ncPhone:"",q:"",
- garments:[{type:lastVals.garmentType||"ဂါဝန်",custom:"",fee:lastVals.fee||1500,fabricPrice:db.fabrics[0]?Math.round((db.fabrics[0].costPerMeter||0)*fuFactor()):0,fabricFree:false,custodyReceived:0,custodyRequired:fuDefaultQty(),custodyNote:"",fabricSource:"shop",fabricId:db.fabrics[0]?.id||"",
+ garments:[{type:lastVals.garmentType||"ဂါဝန်",custom:"",fee:lastVals.fee||1500,fabricPrice:activeFabrics()[0]?Math.round((activeFabrics()[0].costPerMeter||0)*fuFactor()):0,fabricFree:false,custodyReceived:0,custodyRequired:fuDefaultQty(),custodyNote:"",fabricSource:"shop",fabricId:activeFabrics()[0]?.id||"",
   spec:{neckline:"Round",sleeve:"လက်တို",collar:"မပါ",lining:"မပါ",pockets:"မပါ",closure:"ဇစ်",note:""}}],
  deliveryDate:offsetDate(7),fittingDate:offsetDate(3),deposit:null,payMethod:lastVals.payMethod||"Cash",
  tailor:lastVals.tailor||"",approved:true};
@@ -515,7 +515,7 @@ function renderOW(){const el=document.getElementById("owbody");if(!el)return;let
   ${fld("ချုပ်ခ ("+curSym()+")",`<input type="number" inputmode="numeric" min="0" value="${g.fee}" oninput="ow.garments[${i}].fee=+this.value||0;ow.deposit=null">`)}
   <div class="field"><label>ပိတ်စ</label>${chipRow(["ဆိုင်ပိတ်စ","Customer ပိတ်စ"],g.fabricSource==="shop"?"ဆိုင်ပိတ်စ":"Customer ပိတ်စ",`owFabric(${i},`)}</div>
   ${g.fabricSource==="shop"?`<div class="formgrid measures">${fld("ပိတ်စ ပမာဏ ("+fuLabel()+")",`<input type="number" inputmode="decimal" step="${fuStep()}" min="0" value="${Math.round(mToFu(g.fabricMeters==null?fuToM(fuDefaultQty()):g.fabricMeters)*100)/100}" onchange="ow.garments[${i}].fabricMeters=fuToM(parseFloat(this.value)||0);ow.deposit=null;renderOW()">`)}${fld("ပိတ်စဈေး ("+curSym()+"/"+fuLabel()+")",`<input type="number" inputmode="numeric" min="0" value="${g.fabricPrice||0}" onchange="ow.garments[${i}].fabricPrice=parseFloat(this.value)||0;ow.deposit=null;renderOW()">`)}</div><div class="totalrow"><span>ပိတ်စဖိုး</span><b>${money(owFabricAmt(g))}</b></div>${(+g.fabricPrice||0)<=0?`<label class="checkrow"><input type="checkbox" ${g.fabricFree?"checked":""} onchange="ow.garments[${i}].fabricFree=this.checked"> ပိတ်စ အခမဲ့ (အကြောင်းရှိမှ)</label>`:""}`:`<div class="formgrid measures">${fld("Customer ပိတ်စ လက်ခံရရှိ ("+fuLabel()+")",`<input type="number" inputmode="decimal" step="${fuStep()}" min="0" value="${g.custodyReceived||0}" onchange="ow.garments[${i}].custodyReceived=parseFloat(this.value)||0;renderOW()">`)}${fld("လိုအပ်သော ပမာဏ ("+fuLabel()+")",`<input type="number" inputmode="decimal" step="${fuStep()}" min="0" value="${g.custodyRequired||0}" onchange="ow.garments[${i}].custodyRequired=parseFloat(this.value)||0;renderOW()">`)}</div>${(+g.custodyReceived||0)<(+g.custodyRequired||0)?`<p class="ferr">⚠ ပိတ်စ မလောက်ပါ — လို ${Math.round(((+g.custodyRequired||0)-(+g.custodyReceived||0))*100)/100} ${fuLabel()} ထပ်လိုတယ်</p>`:`<p class="fhelp">ပိတ်စဖိုး မယူပါ · ဆိုင် stock မနှုတ်ပါ</p>`}${fld("ပိတ်စ မှတ်ချက်",`<input type="text" value="${esc(g.custodyNote||"")}" oninput="ow.garments[${i}].custodyNote=this.value" placeholder="အရောင် / အခြေအနေ">`)}`}
-  ${moreBox((g.fabricSource==="shop"&&db.fabrics.length?fld("ပိတ်စ ရွေးပါ",`<select onchange="ow.garments[${i}].fabricId=this.value">${db.fabrics.map(f=>`<option value="${f.id}" ${g.fabricId===f.id?"selected":""}>${esc(f.name)} (${fmtFabric(f.meters)})</option>`).join("")}</select>`):"")+
+  ${moreBox((g.fabricSource==="shop"&&activeFabrics().length?fld("ပိတ်စ ရွေးပါ",`<select onchange="ow.garments[${i}].fabricId=this.value">${activeFabrics().map(f=>`<option value="${f.id}" ${g.fabricId===f.id?"selected":""}>${esc(f.name)} (${fmtFabric(f.meters)})</option>`).join("")}</select>`):"")+
    [["neckline","လည်ပင်း",["Round","V","Boat","Halter","Square","မပါ"]],
     ["sleeve","လက်",["လက်တို","လက်ရှည်","လက်ဖောင်း","လက်မပါ","လက်သုံးပုံ"]],
     ["collar","ကော်လာ",["မပါ","ကော်လာပါ","တရုတ်ကော်လာ","Shirt collar"]],

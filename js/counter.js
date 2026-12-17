@@ -100,10 +100,10 @@ cartQty=function(idx,d){
  if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS()};
 vPOS=function(){
  const q=searchQ.trim().toLowerCase();
- const types=[...new Set(db.products.map(p=>prodType(p)).filter(Boolean))];
- const cats=["all",...AUDIENCES.filter(a=>db.products.some(p=>prodAudience(p)===a)),...types];
+ const types=[...new Set(activeProducts().map(p=>prodType(p)).filter(Boolean))];
+ const cats=["all",...AUDIENCES.filter(a=>activeProducts().some(p=>prodAudience(p)===a)),...types];
  if(!cats.includes(posCat))posCat="all";
- const list=db.products.filter(p=>(posCat==="all"||prodType(p)===posCat||prodAudience(p)===posCat)&&
+ const list=activeProducts().filter(p=>(posCat==="all"||prodType(p)===posCat||prodAudience(p)===posCat)&&
   (!q||p.name.toLowerCase().includes(q)||(p.sku||"").toLowerCase().includes(q)||(p.category||"").toLowerCase().includes(q)||prodAudience(p).toLowerCase().includes(q)));
  const count=cart.reduce((a,i)=>a+i.qty,0);
  $("#main").innerHTML=`
@@ -119,7 +119,7 @@ vPOS=function(){
     <div class="catrail">${cats.map(c=>`<button class="catbtn ${posCat===c?"sel":""}" onclick="posCat='${esc(c)}';vPOS()">${c==="all"?"အားလုံး":esc(c)}</button>`).join("")}</div>
    </div>
    <div class="posgrid">${list.map(tileHTML).join("")||
-    `<div class="empty posempty"><b>${db.products.length?"ပစ္စည်း မတွေ့ပါ":"မရှိပါ"}</b><br>${db.products.length?"မတွေ့ပါ":""}${db.products.length?"":`<br><button class="btn" onclick="productForm()">+ ပစ္စည်း ထည့်မယ်</button>`}</div>`}
+    `<div class="empty posempty"><b>${activeProducts().length?"ပစ္စည်း မတွေ့ပါ":"မရှိပါ"}</b><br>${activeProducts().length?"မတွေ့ပါ":""}${activeProducts().length?"":`<br><button class="btn" onclick="productForm()">+ ပစ္စည်း ထည့်မယ်</button>`}</div>`}
    </div>
   </div>
   <aside class="cartpanel">
