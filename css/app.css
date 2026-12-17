@@ -1218,3 +1218,48 @@ body[data-role="tailor"] .salesstrip{display:none}
  .paybox .paymethod{min-height:46px;font-size:13.5px}
  .paygo{min-height:52px}
 }
+
+/* ===== v27 login P0/P1 (Gemini+Codex review): compact header, persistent
+   labels, contrast borders, show/hide, lang selector, auth states ===== */
+.loginbrand{display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.loginlang{display:flex;gap:4px;position:relative;z-index:1;margin-top:22px}
+.loginlang button{min-height:38px;padding:6px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);
+ background:transparent;color:#fff;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.loginlang button.sel{background:#fff;color:var(--primary);border-color:#fff}
+.loginlang button:focus-visible,.pweye:focus-visible,.forgotlink:focus-visible{outline:3px solid rgba(185,210,198,.8);outline-offset:2px}
+.lfield{margin-bottom:14px}
+.lfield>label{display:block;font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 6px;line-height:1.5}
+.lfield input{width:100%;height:52px;min-height:52px;padding:10px 14px;font-size:16px;line-height:1.35;
+ background:#fff;border:1.5px solid #8FA79A;border-radius:10px;color:var(--ink)}
+.lfield input::placeholder{color:#7C8B82}
+.lfield input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(23,75,59,.18);outline:none}
+.pwwrap{position:relative}
+.pwwrap input{padding-right:56px}
+.pweye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:46px;height:46px;
+ display:flex;align-items:center;justify-content:center;border:0;border-radius:8px;
+ background:transparent;color:var(--primary);cursor:pointer}
+.pweye svg.duo{width:22px;height:22px}
+.pweye.on{background:var(--primary-soft);color:var(--primary-hover)}
+.loginrow{display:flex;justify-content:flex-end;margin:-4px 0 14px}
+.forgotlink{border:0;background:none;padding:8px 2px;font:inherit;font-size:13.5px;font-weight:700;
+ color:var(--primary);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:40px}
+.loginnotice{background:var(--primary-soft);color:var(--primary-hover);border:1.5px solid #9DB3A8;
+ border-radius:12px;padding:11px 14px;font-size:14px;margin-bottom:14px;line-height:1.7}
+.loginerr{border:1.5px solid #E5A3A3}
+.loginpanel .btn,.googlebtn{min-height:52px}
+.googlebtn{border:1.5px solid #8FA79A;color:var(--ink)}
+.loginpanel .btn:disabled,.googlebtn:disabled,.lfield input:disabled,.pweye:disabled,.forgotlink:disabled{opacity:.55;cursor:wait}
+@media(max-width:820px){
+ .loginshell{grid-template-rows:auto 1fr}
+ .loginhero{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 16px;min-height:0}
+ .loginbrand{gap:10px;min-width:0}
+ .heromark{width:38px;height:38px;font-size:21px;border-radius:9px;margin:0;flex:0 0 auto}
+ .herologo{font-size:24px;line-height:1.2}
+ .herosub{font-size:10px;letter-spacing:.14em;margin-top:0}
+ .loginlang{margin-top:0;flex:0 0 auto}
+ .loginlang button{min-height:36px;padding:5px 10px;font-size:12.5px}
+ .loginpanel{padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
+ .loginpanel h1{font-size:24px;margin-bottom:14px}
+ .lfield input{height:52px;min-height:52px}
+}

@@ -73,6 +73,11 @@ const TR={
 "ခွင့်မရှိပါ":["ไม่มีสิทธิ์","No permission"],"Role ပြောင်းပြီး":["เปลี่ยนบทบาทแล้ว","Role changed"],
 "ဖယ်ပြီး":["ลบแล้ว","Removed"],"ဖိတ်စာ ဖျက်ပြီး":["ยกเลิกคำเชิญแล้ว","Invite cancelled"],
 "ဒီ email က ဝန်ထမ်း ဖြစ်ပြီးသား":["อีเมลนี้เป็นพนักงานแล้ว","Already staff"],
+"Password မေ့သွားလား?":["ลืมรหัสผ่าน?","Forgot password?"],
+"Password ပြရန်":["แสดงรหัสผ่าน","Show password"],"Password ဖျောက်ရန်":["ซ่อนรหัสผ่าน","Hide password"],
+"ပြန်ကြိုးစားမယ်":["ลองอีกครั้ง","Try again"],"စမယ်":["เริ่ม","Start"],
+"Email အရင် မှန်အောင် ထည့်ပါ":["กรอกอีเมลให้ถูกต้องก่อน","Enter a valid email first"],
+"Password အနည်းဆုံး ၈ လုံး ထားပါ":["รหัสผ่านอย่างน้อย 8 ตัว","Password must be at least 8 characters"],
 };
 const TRKEYS=Object.keys(TR).sort((a,b)=>b.length-a.length);
 function trText(s){

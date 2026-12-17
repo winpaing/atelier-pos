@@ -36,40 +36,58 @@ function sbInit(){ if(sbInited)return; sbInited=true;
 }
 
 const GOOGLE_SVG='<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
+let sbAuthBusy="", sbAuthNotice="";
+const EYE_SVG='<svg class="duo" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" opacity=".20" stroke="none"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/></g><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></g></svg>';
+function sbLangBar(){
+  const cur=(typeof lang!=="undefined"&&lang)||"my";
+  return `<div class="loginlang" role="group" aria-label="Language">${[["my","မြန်မာ"],["th","ไทย"],["en","EN"]].map(([v,t])=>
+   `<button type="button" class="${cur===v?"sel":""}" aria-pressed="${cur===v}" onclick="sbSetLang('${v}')">${t}</button>`).join("")}</div>`;
+}
+function sbSetLang(l){ if(typeof setLang==="function")setLang(l); sbGate(); }
+function sbTogglePw(btn){
+  const inp=btn.parentElement.querySelector("input"); if(!inp)return;
+  const show=inp.type==="password"; inp.type=show?"text":"password";
+  btn.setAttribute("aria-pressed",show); btn.classList.toggle("on",show);
+  btn.setAttribute("aria-label",show?"Password ဖျောက်ရန်":"Password ပြရန်"); inp.focus();
+}
 function sbGate(err){
   const root=document.getElementById("loginroot"); if(!root)return;
   if(sbUser&&sbProfile){document.body.classList.add("authed");root.innerHTML="";return}
   document.body.classList.remove("authed");
-  const hero=`<section class="loginhero"><div class="heromark">A</div><div class="herologo">Atelier<span>.</span></div><div class="herosub">Fashion Studio POS</div></section>`;
+  const busy=!!sbAuthBusy;
+  const hero=`<section class="loginhero"><div class="loginbrand"><div class="heromark">A</div><div><div class="herologo">Atelier<span>.</span></div><div class="herosub">Fashion Studio POS</div></div></div>${sbLangBar()}</section>`;
+  const notice=sbAuthNotice?`<div class="loginnotice" role="status">${esc(sbAuthNotice)}</div>`:"";
+  const errBox=err?`<div class="loginerr" role="alert">${esc(err)}</div>`:"";
   if(sbUser&&!sbProfile&&sbInviteBlock){
     root.innerHTML=`<div class="loginshell">${hero}<section class="loginpanel"><div class="inner">
      <h1>ဝန်ထမ်း ဖိတ်စာ</h1><div class="sub">${esc(sbUser.email||"")}</div>
-     <div class="loginerr">${esc(sbInviteBlock)}</div>
+     <div class="loginerr" role="alert">${esc(sbInviteBlock)}</div>
      <p class="sub" style="margin-top:10px">ဆိုင် အသစ် မဖွင့်ပါနဲ့ — ဖိတ်ထားတဲ့ ဆိုင်ထဲ ဝင်ဖို့ ပြန်ကြိုးစားပါ။ မရသေးရင် Owner ကို ဒီ error ပြပါ။</p>
-     <button class="btn gold" onclick="sbRetryClaim()">ပြန်ကြိုးစားမယ်</button>
-     <button class="btn ghost" style="margin-top:12px" onclick="sbSignOut()">Sign out</button></div></section></div>`;
+     <button class="btn gold" ${busy?"disabled aria-busy=true":""} onclick="sbRetryClaim()">${busy?"စစ်ဆေးနေတယ်…":"ပြန်ကြိုးစားမယ်"}</button>
+     <button class="btn ghost" style="margin-top:12px" ${busy?"disabled":""} onclick="sbSignOut()">Sign out</button></div></section></div>`;
     return}
   if(sbUser&&!sbProfile){
     root.innerHTML=`<div class="loginshell">${hero}<section class="loginpanel"><div class="inner">
      <h1>ဆိုင်</h1><div class="sub">${esc(sbUser.email||"")}</div>
-     ${err?`<div class="loginerr">${esc(err)}</div>`:""}
-     <form onsubmit="return sbBootstrap(event)">
-      <div class="float"><input name="shop" placeholder=" " value="${esc((db.settings&&db.settings.shopName)||"Atelier Fashion Studio")}" required><label>ဆိုင်နာမည်</label></div>
-      <div class="float"><input name="name" placeholder=" " value="${esc((sbUser.email||"").split("@")[0])}" required><label>သင့်နာမည်</label></div>
-      <button class="btn gold">စမယ်</button></form>
+     ${errBox}${notice}
+     <form onsubmit="return sbBootstrap(event)" aria-busy="${busy}">
+      <div class="lfield"><label for="sb-shop">ဆိုင်နာမည်</label><input id="sb-shop" name="shop" value="${esc((db.settings&&db.settings.shopName)||"Atelier Fashion Studio")}" required ${busy?"disabled":""}></div>
+      <div class="lfield"><label for="sb-name">သင့်နာမည်</label><input id="sb-name" name="name" value="${esc((sbUser.email||"").split("@")[0])}" required ${busy?"disabled":""}></div>
+      <button class="btn gold" ${busy?"disabled aria-busy=true":""}>${busy?"စစ်ဆေးနေတယ်…":"စမယ်"}</button></form>
      <p class="sub" style="margin-top:10px">ဝန်ထမ်း ဖိတ်ထားရင် ဒီ email နဲ့ပဲ ဝင်ပါ — ဆိုင် အသစ် မဖွင့်ပါနဲ့။ မဝင်ရသေးရင် Owner ကို staff SQL run ခိုင်းပါ။</p>
-     <button class="btn ghost" style="margin-top:12px" onclick="sbSignOut()">Sign out</button></div></section></div>`;
+     <button class="btn ghost" style="margin-top:12px" ${busy?"disabled":""} onclick="sbSignOut()">Sign out</button></div></section></div>`;
     return}
   root.innerHTML=`<div class="loginshell">${hero}<section class="loginpanel"><div class="inner">
    <h1>Sign in</h1>
-   ${err?`<div class="loginerr">${esc(err)}</div>`:""}
-   <button class="googlebtn" onclick="sbGoogleAuth()">${GOOGLE_SVG}Google Sign in</button>
+   ${errBox}${notice}
+   <button class="googlebtn" ${busy?"disabled aria-busy=true":""} onclick="sbGoogleAuth()">${GOOGLE_SVG}${sbAuthBusy==="google"?"စစ်ဆေးနေတယ်…":"Google Sign in"}</button>
    <div class="ordiv">Email</div>
-   <form onsubmit="return sbDoAuth(event)">
-    <div class="float"><input type="email" name="email" placeholder=" " required autocomplete="email" inputmode="email"><label>Email</label></div>
-    <div class="float"><input type="password" name="password" placeholder=" " required minlength="8" autocomplete="current-password"><label>Password</label></div>
-    <button class="btn gold" name="mode" value="in">Sign in</button>
-    <button class="btn ghost" style="margin-top:12px" name="mode" value="up" formnovalidate>Account အသစ်</button>
+   <form onsubmit="return sbDoAuth(event)" aria-busy="${busy}">
+    <div class="lfield"><label for="sb-email">Email</label><input id="sb-email" type="email" name="email" placeholder="name@example.com" required autocomplete="email" inputmode="email" ${busy?"disabled":""}></div>
+    <div class="lfield"><label for="sb-password">Password</label><div class="pwwrap"><input id="sb-password" type="password" name="password" required minlength="8" autocomplete="current-password" ${busy?"disabled":""}><button type="button" class="pweye" aria-label="Password ပြရန်" aria-pressed="false" ${busy?"disabled":""} onclick="sbTogglePw(this)">${EYE_SVG}</button></div></div>
+    <div class="loginrow"><button type="button" class="forgotlink" ${busy?"disabled":""} onclick="sbForgotPw()">Password မေ့သွားလား?</button></div>
+    <button class="btn gold" name="mode" value="in" ${busy?"disabled aria-busy=true":""}>${sbAuthBusy==="in"?"စစ်ဆေးနေတယ်…":"Sign in"}</button>
+    <button class="btn ghost" style="margin-top:12px" name="mode" value="up" formnovalidate ${busy?"disabled":""}>${sbAuthBusy==="up"?"စစ်ဆေးနေတယ်…":"Account အသစ်"}</button>
    </form>
    <p class="loginlinks"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a></p></div></section></div>`;
 }
@@ -173,18 +191,41 @@ function sbRenderBox(){
 }
 function sbAuthForm(){sbGate()}
 async function sbGoogleAuth(){
-  if(!sb)return toast("Supabase မချိတ်ရသေးပါ");
+  if(!sb||sbAuthBusy)return sbGate("Supabase မချိတ်ရသေးပါ");
+  sbAuthBusy="google";sbAuthNotice="";sbGate();
   const {error}=await sb.auth.signInWithOAuth({provider:"google",
     options:{redirectTo:window.location.origin+window.location.pathname}});
-  if(error)toast("Google sign in မရပါ: "+error.message+" (Supabase မှာ Google provider ဖွင့်ထားဖို့ လိုတယ်)");
+  if(error){sbAuthBusy="";sbGate("Google sign in မရပါ: "+error.message)}
 }
-async function sbDoAuth(e){e.preventDefault();const f=new FormData(e.target);
+async function sbForgotPw(){
+  if(!sb||sbAuthBusy)return;
+  const inp=document.getElementById("sb-email");
+  const email=inp?inp.value.trim():"";
+  if(!email||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+    sbGate("Email အရင် မှန်အောင် ထည့်ပါ");return}
+  sbAuthBusy="forgot";sbAuthNotice="";sbGate();
+  const {error}=await sb.auth.resetPasswordForEmail(email,
+    {redirectTo:window.location.origin+window.location.pathname});
+  sbAuthBusy="";
+  if(error)return sbGate("Password reset မရပါ: "+error.message);
+  sbAuthNotice="Password reset link ကို "+email+" သို့ ပို့ပြီးပါပြီ — email စစ်ပါ။";
+  sbGate();
+}
+async function sbDoAuth(e){e.preventDefault();if(sbAuthBusy)return false;
+  const f=new FormData(e.target);
   const email=f.get("email").trim(),password=f.get("password"),mode=e.submitter?e.submitter.value:"in";
-  const fn=mode==="up"?sb.auth.signUp({email,password}):sb.auth.signInWithPassword({email,password});
-  const {data,error}=await fn;
-  if(error)return sbGate("မရပါ: "+error.message),false;
-  if(mode==="up"&&!data.session){toast("Account ဖွင့်ပြီး — email ထဲက အတည်ပြု link နှိပ်ပြီး sign in ဝင်ပါ");closeModal();return false}
-  toast("Sign in ဝင်ပြီး");closeModal();return false}
+  if(mode==="up"&&password.length<8)return sbGate("Password အနည်းဆုံး ၈ လုံး ထားပါ"),false;
+  sbAuthBusy=mode;sbAuthNotice="";sbGate();
+  try{
+    const {data,error}=await (mode==="up"?sb.auth.signUp({email,password})
+      :sb.auth.signInWithPassword({email,password}));
+    sbAuthBusy="";
+    if(error)return sbGate("မရပါ: "+error.message),false;
+    if(mode==="up"&&!data.session){
+      sbAuthNotice="Account ဖွင့်ပြီး — email ထဲက အတည်ပြု link နှိပ်ပြီး sign in ဝင်ပါ";
+      sbGate();return false}
+    toast("Sign in ဝင်ပြီး");return false;
+  }catch(err){sbAuthBusy="";sbGate("မရပါ: "+(err.message||err));return false}}
 async function sbSignOut(){
  if(sbMeta.pending&&!confirm("Sync မပြီးသေးတဲ့ data ရှိတယ်။ Sign out လုပ်ရင် ဒီ device က local data ရှင်းမယ် — ဆက်လုပ်မလား?"))return;
  try{await sb.auth.signOut()}catch(_){}
@@ -201,10 +242,12 @@ function sbBootstrapForm(){
    <div class="field"><label>သင့်နာမည် (Owner)</label><input name="name" value="${esc((sbUser.email||"").split("@")[0])}" required></div>
    <button class="btn gold" style="width:100%;padding:13px">ဆိုင် ဖန်တီးမယ်</button></form>`);
 }
-async function sbBootstrap(e){e.preventDefault();
+async function sbBootstrap(e){e.preventDefault();if(sbAuthBusy)return false;
   if(sbInviteBlock){sbGate();return false} /* pending invite: never create a second shop */
   const f=new FormData(e.target);
+  sbAuthBusy="setup";sbGate();
   const {data,error}=await sb.rpc("pos_bootstrap_shop",{p_shop_name:f.get("shop"),p_display_name:f.get("name")});
+  sbAuthBusy="";
   if(error){
     openModal(`<h2>Setup SQL တစ်ကြိမ် run ရမယ်</h2>
     <p style="font-size:14px">RLS ကြောင့် app ကနေ ပထမဆုံး ဆိုင်/owner ကို တိုက်ရိုက် ဖန်တီးခွင့် မရှိဘူး။ Supabase Dashboard → SQL Editor မှာ <code>bootstrap-rpc.sql</code> file ထဲက SQL ကို တစ်ကြိမ် run ပေးပါ။ ပြီးရင် ဒီနေရာကနေ ပြန် setup လုပ်လို့ရမယ်။</p>
