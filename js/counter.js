@@ -2,8 +2,11 @@ let posCat="all",cartDiscount=0,lastAddedPid=null,lastAddedAt=0;
 const cartSubtotal=()=>cart.reduce((a,i)=>a+i.price*i.qty,0);
 const cartTotal=()=>Math.max(0,cartSubtotal()-Math.min(cartDiscount,cartSubtotal()));
 const prodOf=i=>db.products.find(p=>p.id===i.pid);
+const varStock=v=>{const n=Number(v&&(v.stock??v.qty??v.stock_qty));return isFinite(n)?Math.max(0,n):0};
+const varAvail=(p,v)=>Math.max(0,varStock(v)-(typeof holdQty==="function"?holdQty(p.id,v.size,v.color):0));
+const prodAvail=p=>(p.variants||[]).reduce((a,v)=>a+varAvail(p,v),0);
 function tileHTML(p){
- const stock=p.variants.reduce((a,v)=>a+v.stock,0);
+ const stock=prodAvail(p);
  const badge=stock<=0?`<span class="stockbadge out">ကုန်ပြီ</span>`:stock<=3?`<span class="stockbadge low">ကျန် ${stock} ထည်</span>`:"";
  return `<button class="tile ${stock<=0?"out":""} ${p.id===lastAddedPid&&Date.now()-lastAddedAt<1600?"justadded":""}" ${stock<=0?"disabled":""} onclick="tapProduct('${p.id}')" aria-label="${esc(p.name)}">
  <span class="thumb">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="eager" onerror="this.remove()">`:IC.shirt}${badge}</span>
@@ -42,26 +45,26 @@ function openCartDrawer(){
  if(wrap)wrap.classList.add("sheetwrap");if(modal)modal.classList.add("sheet")}
 function tapProduct(pid){
  const p=db.products.find(x=>x.id===pid);if(!p)return;
- const avail=p.variants.map((v,i)=>({...v,i})).filter(v=>v.stock>0);
+ const avail=p.variants.map((v,i)=>({...v,i})).filter(v=>varAvail(p,v)>0);
  if(!avail.length)return;
  if(avail.length===1)return addVariant(pid,avail[0].i);
  openModal(`<div class="varhead"><span class="varthumb">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" onerror="this.remove()">`:IC.shirt}</span>
  <span class="varheadmain"><b>${esc(p.name)}</b><small>${esc(p.category||"")} · ${money(p.price)}</small></span></div>
- <div class="vargrid">${p.variants.map((v,i)=>`<button class="varchip ${v.stock<=0?"out":v.stock<=2?"low":""}" ${v.stock<=0?"disabled":""} onclick="addVariant('${pid}',${i})" aria-label="${esc(v.size)} ${esc(v.color)}">
- <b>${esc(v.size)}</b><small>${esc(v.color)}</small><span>${v.stock>0?"ကျန် "+v.stock:"ကုန်ပြီ"} · ${money(varPrice(p,v))}</span></button>`).join("")}</div>`);
+ <div class="vargrid">${p.variants.map((v,i)=>`<button class="varchip ${varAvail(p,v)<=0?"out":varAvail(p,v)<=2?"low":""}" ${varAvail(p,v)<=0?"disabled":""} onclick="addVariant('${pid}',${i})" aria-label="${esc(v.size)} ${esc(v.color)}">
+ <b>${esc(v.size)}</b><small>${esc(v.color)}</small><span>${varAvail(p,v)>0?"ကျန် "+varAvail(p,v):"ကုန်ပြီ"} · ${money(varPrice(p,v))}</span></button>`).join("")}</div>`);
  const wrap=document.querySelector(".modalwrap"),modal=document.querySelector(".modal");
  if(wrap)wrap.classList.add("sheetwrap");if(modal)modal.classList.add("sheet")}
 function addVariant(pid,vi){
- const p=db.products.find(x=>x.id===pid),v=p.variants[vi];if(!v||v.stock<=0)return;
+ const p=db.products.find(x=>x.id===pid),v=p.variants[vi];if(!v||varAvail(p,v)<=0)return;
  const ex=cart.find(i=>i.pid===pid&&i.size===v.size&&i.color===v.color);
- if(ex){if(ex.qty>=v.stock)return toast("လက်ကျန် မလုံလောက်ပါ");ex.qty++}
+ if(ex){if(ex.qty>=varAvail(p,v))return toast("လက်ကျန် မလုံလောက်ပါ");ex.qty++}
  else cart.push({pid,name:p.name,size:v.size,color:v.color,price:varPrice(p,v),qty:1});
  lastAddedPid=pid;lastAddedAt=Date.now();closeModal();vPOS();toast(p.name+" ("+v.size+"/"+v.color+") ထည့်ပြီး");setTimeout(()=>{const t=document.querySelector(".tile.justadded");if(t)t.classList.remove("justadded")},1600)}
 const _cartQty10=cartQty;
 cartQty=function(idx,d){
  const i=cart[idx];if(!i)return;
  if(d>0){const p=prodOf(i),v=p&&p.variants.find(x=>x.size===i.size&&x.color===i.color);
-  if(v&&i.qty>=v.stock)return toast("လက်ကျန် မလုံလောက်ပါ")}
+  if(v&&i.qty>=varAvail(p,v))return toast("လက်ကျန် မလုံလောက်ပါ")}
  i.qty+=d;if(i.qty<=0)cart.splice(idx,1);if(!cart.length)cartDiscount=0;
  if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS()};
 vPOS=function(){

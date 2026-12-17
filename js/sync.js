@@ -275,7 +275,7 @@ async function sbPush(){
   const shop=sbProfile.shop_id, staff=sbProfile.id, isTailor=sbProfile.role==="tailor", isOwner=sbProfile.role==="owner", isCashier=sbProfile.role==="cashier";
   /* RLS-scoped push: each role only writes what DB allows (see staff-invites.sql §7) */
   const custId=c=>sbId("customer",c), prodId=p=>sbId("product",p), fabId=f=>sbId("fabric",f);
-  const varId=(p,v)=>sbId("variant",p.id+"|"+v.size+"|"+v.color);
+  const varId=(p,v)=>sbId("variant",prodId(p.id)+"|"+v.size+"|"+v.color);
   /* shop settings */
   if(sbProfile.role==="owner")await sb.from("pos_shops").update({
     name:db.settings.shopName||"Atelier Fashion Studio",address:db.settings.address||null,
@@ -449,7 +449,7 @@ async function sbPull(){
     fittings:(window._sbFit&&window._sbFit.fittings)||db.fittings||[],tryons:(window._sbFit&&window._sbFit.tryons)||db.tryons||[],reservations:(window._sbFit&&window._sbFit.reservations)||db.reservations||[],
     products:products.map(p=>({id:p.id,name:p.name,sku:p.sku||"",category:p.category==="accessories"?"Accessories":"Ready-made",
       price:num(p.base_price),cost:num(p.cost_price),color:"#9d4e5a",photo:(p.photo_path&&/^(data:image\/|https:\/\/)/.test(p.photo_path))?p.photo_path:(oldProdPhotos[p.id]||""),
-      variants:variants.filter(v=>v.product_id===p.id).map(v=>({size:v.size,color:v.color,stock:v.stock_qty,price:v.price_override!=null?num(v.price_override):0}))})),
+      variants:Object.values(variants.filter(v=>v.product_id===p.id).reduce((m,v)=>{const k=v.size+"|"+v.color;const r={size:v.size,color:v.color,stock:num(v.stock_qty),price:v.price_override!=null?num(v.price_override):0};if(!m[k]||r.stock>m[k].stock)m[k]=r;return m},{}))})),
     fabrics:fabrics.map(f=>({id:f.id,name:f.name,type:f.fabric_type||"",color:f.color||"",
       meters:num(f.stock_meters),costPerMeter:num(f.cost_per_meter),reserved:0})),
     customers:customers.map(c=>({id:c.id,name:c.name,phone:c.phone||"",line:c.line_id||"",note:c.note||"",
