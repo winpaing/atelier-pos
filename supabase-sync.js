@@ -23,12 +23,7 @@ const dateOrNull=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?d:null;
 
 let sbInited=false;
 function sbInit(){ if(sbInited)return; sbInited=true;
-  if(!window.supabase){ /* CDN fallback */
-    const sc=document.createElement("script");
-    sc.src="https://unpkg.com/@supabase/supabase-js@2";
-    sc.onload=()=>{sbInited=false;sbInit()};
-    sc.onerror=()=>sbGate("Supabase library တင်မရပါ — internet စစ်ပြီး refresh လုပ်ပါ");
-    document.head.appendChild(sc); sbRenderBox(); return}
+  if(!window.supabase){sbGate("Supabase library တင်မရပါ — refresh လုပ်ပါ");sbRenderBox();return}
   sb=window.supabase.createClient(SB_URL,SB_KEY);
   sb.auth.onAuthStateChange((_e,session)=>{sbUser=session?session.user:null;sbAfterAuth()});
   sb.auth.getSession().then(({data})=>{sbUser=data.session?data.session.user:null;sbAfterAuth()});
@@ -62,7 +57,7 @@ function sbGate(err){
    <div class="ordiv">သို့မဟုတ် Email</div>
    <form onsubmit="return sbDoAuth(event)">
     <div class="float"><input type="email" name="email" placeholder=" " required autocomplete="email" inputmode="email"><label>Email</label></div>
-    <div class="float"><input type="password" name="password" placeholder=" " required minlength="6" autocomplete="current-password"><label>Password (အနည်းဆုံး ၆ လုံး)</label></div>
+    <div class="float"><input type="password" name="password" placeholder=" " required minlength="8" autocomplete="current-password"><label>Password (အနည်းဆုံး ၈ လုံး)</label></div>
     <button class="btn gold" name="mode" value="in">Sign in</button>
     <button class="btn ghost" style="margin-top:12px" name="mode" value="up" formnovalidate>Account အသစ် ဖွင့်မယ်</button>
    </form>
@@ -132,7 +127,14 @@ async function sbDoAuth(e){e.preventDefault();const f=new FormData(e.target);
   if(error)return sbGate("မရပါ: "+error.message),false;
   if(mode==="up"&&!data.session){toast("Account ဖွင့်ပြီး — email ထဲက အတည်ပြု link နှိပ်ပြီး sign in ဝင်ပါ");closeModal();return false}
   toast("Sign in ဝင်ပြီးပါပြီ");closeModal();return false}
-async function sbSignOut(){await sb.auth.signOut();sbUser=null;sbProfile=null;sbShop=null;localStorage.removeItem("posCachedProfile");sbGate();sbRenderBox();toast("Sign out ပြီးပါပြီ")}
+async function sbSignOut(){
+ if(sbMeta.pending&&!confirm("Sync မပြီးသေးတဲ့ data ရှိတယ်။ Sign out လုပ်ရင် ဒီ device က local data ရှင်းမယ် — ဆက်လုပ်မလား?"))return;
+ try{await sb.auth.signOut()}catch(_){}
+ sbUser=null;sbProfile=null;sbShop=null;sbMeta={map:{}};cart=[];
+ ["posFashionV1","posFashionV1.bak","posSyncMeta","posCachedProfile","posLast","posOrderDraftV1"].forEach(k=>localStorage.removeItem(k));
+ try{indexedDB.deleteDatabase("atelier-pos")}catch(_){}
+ db=emptyDb();migrate();
+ sbGate();sbRenderBox();render();toast("Sign out ပြီးပါပြီ — local data ရှင်းပြီး")}
 function sbBootstrapForm(){
   openModal(`<h2>ဆိုင် Setup (ပထမအကြိမ်)</h2>
   <p style="font-size:14px;color:var(--muted)">ဒီ account ကို ဆိုင်ပိုင်ရှင် (owner) အဖြစ် သတ်မှတ်ပြီး ဆိုင် ဖန်တီးမယ်။ တစ်ကြိမ်ပဲ လုပ်ရတယ်။</p>
