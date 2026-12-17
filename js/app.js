@@ -400,29 +400,28 @@ function renderPF(){const el=document.getElementById("pfbody");if(!el)return;
  <div class="field"><label>အမျိုးအစား</label>${chipRow(["Ready-made","ဂါဝန်","အင်္ကျီ","ထဘီ","ပိတ်စ","အခြား"],pf.cat,"pfCat")}</div>
  <div class="field"><label>အရောင်</label>
   <input type="text" placeholder="ဥပမာ အနက်" value="${esc(pf.color||"")}" oninput="pf.color=this.value"></div>
- <div class="field"><label>Size အလိုက် လက်ကျန်</label>
+ <div class="field" data-notr><label>Size · # · ${curSym()}</label>
   <div class="sizematrix">${PF_SIZES.map(s=>`<div class="sizecell ${pf.sizes[s]>0?"has":""}"><span class="szname">${s}</span>
-   <label class="szlab">အရေအတွက်<input type="number" inputmode="numeric" min="0" value="${pf.sizes[s]||""}" placeholder="0"
-    oninput="pf.sizes['${s}']=+this.value||0;this.closest('.sizecell').classList.toggle('has',+this.value>0);pfTotal()" aria-label="${s} အရေအတွက်"></label>
-   <label class="szlab">ဈေး (${curSym()})<input class="sizeprice" type="number" inputmode="numeric" min="0" value="${pf.prices[s]||""}" placeholder="အခြေခံ"
-    oninput="pf.prices['${s}']=+this.value||0" aria-label="${s} ဈေး"></label></div>`).join("")}</div>
-  <div class="sizetotal" id="pf_total"></div>
-  <p class="hint">ဥပမာ S 5, XL 1။ Size ဈေး မတူရင် အောက်ကွက်မှာ ထည့်ပါ (ဥပမာ 2XL ပိုဈေးကြီး) — မထည့်ရင် အခြေခံဈေးပဲ သုံးမယ်။</p></div>
- <div class="field"><label>အရောင် အခြား (ရှိရင်)</label>
+   <input type="number" inputmode="numeric" min="0" value="${pf.sizes[s]||""}" placeholder="#"
+    oninput="pf.sizes['${s}']=+this.value||0;this.closest('.sizecell').classList.toggle('has',+this.value>0);pfTotal()" aria-label="${s} qty">
+   <input class="sizeprice" type="number" inputmode="numeric" min="0" value="${pf.prices[s]||""}" placeholder="${curSym()}"
+    oninput="pf.prices['${s}']=+this.value||0" aria-label="${s} price"></div>`).join("")}</div>
+  <div class="sizetotal" id="pf_total"></div></div>
+ <div class="field"><label>အရောင် အခြား</label>
  ${pf.extra.map((v,i)=>`<div class="vrow"><div class="vgrid">
   <input type="text" placeholder="အရောင်" value="${esc(v.color)}" oninput="pf.extra[${i}].color=this.value">
   <input type="text" placeholder="Size" value="${esc(v.size)}" oninput="pf.extra[${i}].size=this.value">
-  <input type="number" inputmode="numeric" min="0" placeholder="လက်ကျန်" value="${v.stock}" oninput="pf.extra[${i}].stock=+this.value||0">
-  <input type="number" inputmode="numeric" min="0" placeholder="ဈေး (အခြေခံ)" value="${v.price||""}" oninput="pf.extra[${i}].price=+this.value||0"></div>
-  <button type="button" class="btn small danger" style="margin-top:8px" onclick="pf.extra.splice(${i},1);renderPF()">ဖျက်</button></div>`).join("")}
- <button type="button" class="btn ghost" style="width:100%" onclick="pf.extra.push({size:'M',color:'',stock:0,price:0});renderPF()">+ အရောင် အခြား ထပ်ထည့်</button></div>
+  <input type="number" inputmode="numeric" min="0" placeholder="#" value="${v.stock}" oninput="pf.extra[${i}].stock=+this.value||0">
+  <input type="number" inputmode="numeric" min="0" placeholder="${curSym()}" value="${v.price||""}" oninput="pf.extra[${i}].price=+this.value||0"></div>
+  <button type="button" class="btn small danger" style="margin-top:6px" onclick="pf.extra.splice(${i},1);renderPF()">✕</button></div>`).join("")}
+ <button type="button" class="btn ghost" style="width:100%" onclick="pf.extra.push({size:'M',color:'',stock:0,price:0});renderPF()">+ အရောင်</button></div>
  ${moreBox(fld("SKU",`<input id="pf_sku" type="text" value="${esc(pf.sku||"")}" placeholder="auto">`)+
  fld("ကုန်ကျစရိတ် ("+curSym()+")",`<input id="pf_cost" type="number" inputmode="numeric" min="0" value="${esc(pf.cost||"")}">`))}
  <div class="formactions"><button class="btn gold">သိမ်းမယ်</button></div></form>`;pfTotal()}
 function pfTotal(){const el=document.getElementById("pf_total");if(!el)return;
  const parts=PF_SIZES.filter(s=>pf.sizes[s]>0).map(s=>s+" "+pf.sizes[s]);
  const tot=PF_SIZES.reduce((a,s)=>a+(+pf.sizes[s]||0),0);
- el.textContent=tot?("စုစုပေါင်း "+tot+" ထည် · "+parts.join(" · ")):"Size လက်ကျန် ထည့်ပါ"}
+ el.textContent=tot?("Σ "+tot+" · "+parts.join(" · ")):"S 5 · XL 1"}
 function pfCat(c){pf.cat=c;renderPF()}
 function pfPhoto(e){const file=e.target.files[0];if(!file)return;const img=new Image();
  img.onload=()=>{const c=document.createElement("canvas");const sc=Math.min(1,640/img.width);
@@ -759,7 +758,7 @@ function renderPaySheet(total){const el=document.getElementById("paysheet");if(!
  <input id="cashGiven" data-num="1" type="text" inputmode="numeric" placeholder="0"
   value="${payPreset||""}" oninput="payPreset=null;updChange(${total})"></div>
  <div class="changerow"><span>အမ်းငွေ</span><span id="changeOut">${money(Math.max(0,(payPreset||0)-total))}</span></div>`
- :`${payMethod==="PromptPay"?`<div class="qrbox">PromptPay ID: <b>${esc(db.settings.promptpayId||"Settings မှာ ထည့်ပါ")}</b><br>Customer ကို ID ပေးပြီး ငွေလွှဲခိုင်းပါ · ငွေ တကယ်ဝင်တာ ဘဏ် app မှာ စစ်ပြီးမှ အတည်ပြုပါ</div>`:""}
+ :`${payMethod==="PromptPay"?promptPayQrHtml(total):""}
  <div class="field"><label>Ref *</label>
  <input id="payRef" type="text" inputmode="numeric" placeholder="Ref"></div>
  <label class="checkrow"><input type="checkbox" id="payVerified"> ငွေဝင်ပြီး *</label>`}

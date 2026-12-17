@@ -89,8 +89,11 @@ const TR={
 const TRKEYS=Object.keys(TR).sort((a,b)=>b.length-a.length);
 function trText(s){
  if(lang==="my"||!s)return s;
- let out=s;const idx=lang==="th"?0:1;
- for(const k of TRKEYS){if(out.includes(k))out=out.split(k).join(TR[k][idx])}
+ const idx=lang==="th"?0:1,t=String(s).trim();
+ if(TR[t])return String(s).replace(t,TR[t][idx]);
+ /* substring only for long phrases: short keys (ပါ/ရင်/ဈေး) mangle inside words */
+ let out=s;
+ for(const k of TRKEYS){if(k.length>=6&&out.includes(k))out=out.split(k).join(TR[k][idx])}
  return out;
 }
 let _trBusy=false;
@@ -100,7 +103,7 @@ function translateDOM(root){
   const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT);
   const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
   for(const n of nodes){
-   const p=n.parentElement;if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName))continue;
+   const p=n.parentElement;if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest("[data-notr]"))continue;
    if(/[\u1000-\u109f]/.test(n.nodeValue))n.nodeValue=trText(n.nodeValue);
   }
   document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>{
