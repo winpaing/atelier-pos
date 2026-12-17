@@ -167,7 +167,7 @@ function maybeBrowserNotify(force){
  try{new Notification("Atelier POS — အသိပေးချက် "+list.length+" ခု",
   {body:list.slice(0,3).map(n=>n.title).join("\n"),icon:"manifest.json"})}catch(e){}}
 const _render24=render;
-render=function(){_render24();ensureBell()};
+render=function(){try{_render24()}finally{ensureBell()}};
 setTimeout(()=>{ensureBell();maybeBrowserNotify()},1500);
 
 /* ---- calendar / tasks ---- */

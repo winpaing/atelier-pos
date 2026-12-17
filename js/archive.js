@@ -1,8 +1,6 @@
 /* Store archive/delete: history items hide (is_active=false), no-history hard delete */
 let stockArchived=false;
-const isArchived=x=>!!(x&&x.archived);
-const activeProducts=()=>(db.products||[]).filter(p=>!isArchived(p));
-const activeFabrics=()=>(db.fabrics||[]).filter(f=>!isArchived(f));
+/* isArchived/activeProducts/activeFabrics live in core.js (initial render needs them) */
 const isOwnerRole=()=>(typeof myRole==="function"?myRole():role)==="owner";
 function itemHasHistory(kind,item){
  if(kind==="ready"){

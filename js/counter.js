@@ -133,9 +133,9 @@ vPOS=function(){
    <div class="cartfoot">${cartFootHTML(false)}</div>
   </aside>
  </div>
- ${cart.length?`<div class="cartbar"><button class="cbleft" onclick="openCartDrawer()" aria-label="ခြင်းတောင်း">${IC.bag}
+ ${cart.length?`<div class="cartbar"><button type="button" class="cbleft" onclick="openCartDrawer()" aria-label="ခြင်းတောင်း">${IC.bag}
   <span class="cbmain"><span class="cbcount">${count} ထည်</span><br><span class="cbtotal">${money(cartTotal())}</span></span></button>
-  <button class="cbcharge" onclick="openPaySheet()">${IC.wallet} ငွေရှင်းမယ်</button></div>`:""}`;
+  <button type="button" class="cbcharge" onclick="openPaySheet()">${IC.wallet} ငွေရှင်းမယ်</button></div>`:""}`;
  const s=document.querySelector(".possearch input");
  if(s&&document.activeElement!==s&&!searchQ&&window.innerWidth>820)s.focus()};
 /* payment sheet + checkout honour discount */
