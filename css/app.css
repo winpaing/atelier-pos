@@ -1611,3 +1611,8 @@ details.more>summary{min-height:42px;display:flex;align-items:center;
 @media(max-width:430px){
  .pagehead .btn,.pagehead .btn.gold{padding:5px 10px;font-size:13px}
 }
+
+/* ===== v54 search icon force fix (still overlapping on phone) ===== */
+.searchrow,.possearch{position:relative!important}
+.searchrow>svg,.possearch>svg{position:absolute!important;left:14px!important;top:50%!important;transform:translateY(-50%)!important;width:18px!important;height:18px!important;pointer-events:none!important;z-index:2!important}
+.searchrow input,.possearch input{padding-left:44px!important}
