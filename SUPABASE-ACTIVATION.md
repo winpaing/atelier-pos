@@ -219,3 +219,12 @@ Code အဆင်သင့်ဖြစ်ရင်:
 
 *ရေးဆွဲသူ — Muse (manager) · Schema — `supabase-schema.sql` ·
 Final approval — ဆိုင်ရှင်/Designer + owner*
+
+## Staff roles (v21)
+Run `staff-invites.sql` ONCE in SQL Editor BEFORE invited staff sign in.
+It adds invites table, claim/bootstrap RPCs, role-change/remove RPCs, and
+RLS hardening (cashier = own money rows only, no reports/settings/costs;
+tailor = no money tables or order totals/fees via money-free views).
+Then owner: Settings > ဝန်ထမ်း > invite by email + role. Staff signs in
+with that exact email (Google or email) and joins the owner's shop.
+Fabric unit: Settings > ပိတ်စ ယူနစ် (ကိုက် default / ပေ / မီတာ); stored in metres.
