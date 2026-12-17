@@ -966,7 +966,7 @@ async function sbPushInner(){
   }
   if(isOwner||isCashier)await sbUpsert("pos_orders",db.orders.filter(o=>!sbBadOrders.has(o.id)).map(o=>({id:sbId("order",o.id),shop_id:shop,
     order_no:o.no,client_txn_id:o.clientTxnId||("local-"+o.id),customer_id:custId(o.customerId),
-    measurement_snapshot:o.snapshot||{},production_status:SB_STATUS[o.status]||"new",
+    measurement_snapshot:{...(o.snapshot||{}),...(o.archived?{_archive:{at:o.archivedAt||new Date().toISOString(),by:o.archivedBy||"",source:o.archivedSource||"manual",reason:o.archivedReason||""}}:{})},production_status:SB_STATUS[o.status]||"new",
     payment_status:o.paymentStatus==="deposit"?"deposit_paid":o.paymentStatus==="paid"?"paid":
       o.paymentStatus==="refunded"?"refunded":"unpaid",
     quotation_total:nn(o.total),quotation_approved_at:o.approved?new Date().toISOString():null,
@@ -1028,7 +1028,8 @@ async function sbPushInner(){
       subtotal:nn(s.subtotal||s.total+(+s.discount||0)),discount_amount:nn(s.discount),total_amount:nn(s.total),
       vat_amount:0,
       payment_method:SB_METHOD[s.method]||"cash",sold_at:tsOrNow(s.at||((s.date||today())+"T12:00:00+07:00")),
-      note:[s.buyerName?"Buyer: "+s.buyerName:"",s.buyerTaxId?"TaxID: "+s.buyerTaxId:""].filter(Boolean).join(" ")||null})));
+      note:[s.buyerName?"Buyer: "+s.buyerName:"",s.buyerTaxId?"TaxID: "+s.buyerTaxId:"",
+        s.archived?"[ARCHIVED:"+(s.archivedAt||new Date().toISOString())+"]":""].filter(Boolean).join(" ")||null})));
     await sbUpsert("pos_sale_items",db.sales.filter(s=>!sbBadSales.has(s.id)).flatMap(s=>s.items.map((i,idx)=>{
       const p=db.products.find(x=>x.id===i.pid);
       const v=p?p.variants.find(x=>x.size===i.size&&x.color===i.color):null;
@@ -1205,7 +1206,9 @@ async function sbPull(expectedRev){
   const oldPhotos={};db.orders.forEach(o=>o.garments.forEach(g=>{if(g.photos&&g.photos.length)oldPhotos[sbId("garment",g.id)]=g.photos}));
   /* preserve local-only custody/revisions/requests/audit (pre-v61 data or
      offline edits): merged into pulled db, then re-pushed by sbSync */
-  const oldCustody={},oldRevisions={};
+  const oldCustody={},oldRevisions={},oldArchOrders={},oldArchSales={};
+  db.orders.forEach(o=>{if(o.archived)oldArchOrders[sbId("order",o.id)]=o});
+  db.sales.forEach(x=>{if(x.archived)oldArchSales[sbId("sale",x.id)]=x});
   db.orders.forEach(o=>{oldRevisions[sbId("order",o.id)]=o.revisions||[];
     o.garments.forEach(g=>{if(g.custody)oldCustody[sbId("garment",g.id)]=g.custody})});
   const oldRefundReqs=db.refundRequests||[],oldAudit=db.audit||[],oldDeleted=db.deletedItems||[];
@@ -1267,7 +1270,18 @@ async function sbPull(expectedRev){
         .sort((a,b)=>a.measured_at<b.measured_at?-1:1).map(m=>{
           const r={id:m.id,date:m.measured_at,unit:m.unit,note:m.note||""};
           SB_MEAS.forEach(([k,col])=>{if(m[col]!=null)r[k]=num(m[col])});return r})})),
-    orders:orders.map(o=>({id:o.id,no:o.order_no,clientTxnId:o.client_txn_id,customerId:o.customer_id,
+    orders:orders.map(o=>{const _arch=(o.measurement_snapshot||{})._archive;
+      const _localArch=oldArchOrders[o.id];
+      const _moneyOk=o.production_status==="delivered"&&num(o.total_amount)-num(o.amount_paid)<=0;
+      const _archived=!!((_arch||(firstPull&&_localArch))&&_moneyOk);
+      if((_arch||_localArch)&&!_moneyOk)preservedLocal=true;
+      if(firstPull&&_localArch&&!_arch)preservedLocal=true;
+      return{id:o.id,no:o.order_no,clientTxnId:o.client_txn_id,customerId:o.customer_id,
+      archived:_archived,archivedAt:_archived?((_arch&&_arch.at)||(_localArch&&_localArch.archivedAt)):undefined,
+      archivedBy:_archived?((_arch&&_arch.by)||(_localArch&&_localArch.archivedBy)||""):undefined,
+      archivedSource:_archived?((_arch&&_arch.source)||(_localArch&&_localArch.archivedSource)||"manual"):undefined,
+      archivedReason:_archived?((_arch&&_arch.reason)||(_localArch&&_localArch.archivedReason)||""):undefined,
+      archiveConflict:!!((_arch||_localArch)&&!_moneyOk),
       status:SB_STATUS_REV[o.production_status]||"New",
       paymentStatus:o.payment_status==="deposit_paid"?"deposit":o.payment_status,
       total:num(o.total_amount),subtotal:num(o.subtotal),discount:num(o.discount_amount),paid:num(o.amount_paid),fittingDate:o.fitting_date||"",
@@ -1296,8 +1310,14 @@ async function sbPull(expectedRev){
         date:(p.paid_at||"").slice(0,10),note:p.note||"",payRef:p.bank_ref||"",
         status:p.status||"verified",verified:p.status==="verified",
         verifiedAt:p.verified_at||(oldPayments[p.id]&&oldPayments[p.id].verifiedAt)||null,
-        receivedBy:p.received_by||null,verifiedBy:p.verified_by||null}))})),
-    sales:sales.map(s=>({id:s.id,clientTxnId:s.client_txn_id,no:s.sale_no,
+        receivedBy:p.received_by||null,verifiedBy:p.verified_by||null}))}}),
+    sales:sales.map(s=>{const _m=/\[ARCHIVED:([^\]]+)\]/.exec(String(s.note||""));
+      const _localArch=oldArchSales[s.id];
+      if(firstPull&&_localArch&&!_m)preservedLocal=true;
+      return{id:s.id,clientTxnId:s.client_txn_id,no:s.sale_no,
+      archived:!!(_m||(firstPull&&_localArch)),
+      archivedAt:_m?_m[1]:(_localArch&&_localArch.archivedAt),
+      archivedCloseId:_localArch&&_localArch.archivedCloseId,
       date:(s.sold_at||"").slice(0,10),at:s.sold_at,status:s.status,
       refunded:refunds.filter(r=>r.sale_id===s.id&&r.status==="completed").reduce((a,r)=>a+num(r.amount),0),
       items:items.filter(i=>i.sale_id===s.id).map(i=>({pid:i.product_id,name:i.name_snapshot,
@@ -1310,11 +1330,11 @@ async function sbPull(expectedRev){
           (sbProfile.display_name||sbProfile.role||""):""),
       cashierId:s.cashier_id||null,
       buyerName:(oldSales[s.id]&&oldSales[s.id].buyerName)||
-        String(s.note||"").replace(/^Buyer: /,"").split(" TaxID:")[0]||"",
+        String(s.note||"").replace(/\s*\[ARCHIVED:[^\]]+\]/,"").replace(/^Buyer: /,"").split(" TaxID:")[0]||"",
       payRef:(payments.find(p=>p.sale_id===s.id)||{}).bank_ref||
         (oldSales[s.id]&&oldSales[s.id].payRef)||"",
       verified:(()=>{const p=payments.find(x=>x.sale_id===s.id);
-        return p?p.status==="verified":!!(oldSales[s.id]&&oldSales[s.id].verified)})()})),
+        return p?p.status==="verified":!!(oldSales[s.id]&&oldSales[s.id].verified)})()}}),
     /* only completed rows are real refunds; pending/rejected = requests */
     refunds:refunds.filter(r=>r.status==="completed").map(r=>{const o=orders.find(x=>x.id===r.order_id),s=sales.find(x=>x.id===r.sale_id);
       const meta=sbParseRefundNote(r.note);

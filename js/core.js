@@ -97,7 +97,7 @@ const _ptrUp=()=>{if(!_ptrDown)return;_ptrDown=false;
  if(_renderQueued){_renderQueued=false;setTimeout(()=>render(),0)}};
 document.addEventListener("pointerup",_ptrUp,true);
 document.addEventListener("pointercancel",_ptrUp,true);
-function go(v){if(v===view&&$("#main").children.length)return;view=v;searchQ="";_scrollTopNext=true;render()}
+function go(v){if(v===view&&$("#main").children.length)return;view=v;searchQ="";if(v==="orders"&&typeof ordSeg!=="undefined"&&ordSeg==="archive")ordSeg="doing";_scrollTopNext=true;render()}
 function enhanceTables(root){(root||document).querySelectorAll("table").forEach(t=>{const heads=[...t.querySelectorAll("tr:first-child th")].map(h=>h.textContent.trim());t.querySelectorAll("tr:not(:first-child)").forEach(tr=>[...tr.children].forEach((td,i)=>{if(heads[i])td.dataset.label=heads[i]}))})}
 function render(){
  if(_ptrDown){_renderQueued=true;return}

@@ -36,7 +36,7 @@ function orderRow13(o,acts,warn){
  return `<div class="grow">
   <button class="gmain" onclick="orderDetail('${o.id}')">
    <span class="gtitle"><span class="gtxt">${esc(custName(o.customerId))} · ${esc(garmentTypes(o)[0])}</span>${garmentChip(o)}</span>
-   <span class="gsub">${statusChip(o)}<span>${esc(o.no)}</span></span></button>
+   <span class="gsub">${statusChip(o)}${o.archived?`<span class="stchip gray">သိမ်းထား</span>`:""}<span>${esc(o.no)}</span></span></button>
   <span class="gright">${bal>0?`<span class="gamt ${warn?"red":""}">${money(bal)}</span><span class="gmeta ${warn?"red":""}">ကျန်ငွေ</span>`:`<span class="gmeta">ရှင်းပြီး</span>`}${dueLabel(o)}</span>
   ${acts?`<span class="rowacts">${phone}${ready}</span>`:`<span class="chev">${IC.chevR}</span>`}</div>`;
 }
@@ -65,7 +65,7 @@ vDashboard=function(){
  const orderValue=newOrders.reduce((a,o)=>a+o.total,0);
  const received=salesNet+db.orders.flatMap(o=>o.payments).filter(p=>p.date===t).reduce((a,p)=>a+p.amount,0)
   -db.refunds.filter(r=>r.date===t&&r.type==="order").reduce((a,r)=>a+r.amount,0);
- const recent=[...db.orders].filter(o=>o.status!=="Cancelled")
+ const recent=[...db.orders].filter(o=>!o.archived&&o.status!=="Cancelled")
   .sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))||String(b.no).localeCompare(String(a.no))).slice(0,5);
  const isEmpty=!db.products.length&&!db.customers.length&&!db.orders.length;
  const nothing=!overdue.length&&!fittings.length&&!fitTmr.length&&!dueToday.length&&!dueTmr.length&&!balDue.length&&!lowP.length&&!lowF.length;

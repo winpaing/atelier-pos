@@ -180,7 +180,8 @@ function doCancelOrder(e,id){e.preventDefault();const f=new FormData(e.target),o
 const _addPayment=addPayment;
 addPayment=function(e,id){const o=db.orders.find(x=>x.id===id),before=o.paid;const r=_addPayment(e,id);
  if(o.paid>before){const p=o.payments[o.payments.length-1];p.clientTxnId=txnId();p.verified=true;
-  audit("ORDER_PAYMENT",o.no+" "+money(o.paid-before)+" "+p.method);save()}return r};
+  audit("ORDER_PAYMENT",o.no+" "+money(o.paid-before)+" "+p.method);save();
+  if(typeof maybeAutoArchiveOrder==="function")maybeAutoArchiveOrder(id)}return r};
 
 /* Photo upload + costing in order detail */
 const _orderDetail=orderDetail;

@@ -116,6 +116,12 @@ function notifList(){
  if(!tailor)active.filter(o=>balOf(o)>0).forEach(o=>
   push({kind:"unpaid",warn:1,icon:IC.warn,title:"ကျန်ငွေ — "+custName(o.customerId),
    sub:o.no+" · "+money(balOf(o))+" · ယူရက် "+fmtDate(o.deliveryDate),orderId:o.id,pri:o.deliveryDate<=tm?1:2}));
+ if(!tailor&&typeof lateClosedSales==="function")lateClosedSales().forEach(s=>
+  push({kind:"lateclose",warn:1,icon:IC.warn,title:"Z ပိတ်ပြီး နောက်ဝင်အရောင်း — "+s.no,
+   sub:fmtDate(s.date)+" · "+money(s.total),view:"reports",pri:1}));
+ (db.orders||[]).filter(o=>o.archiveConflict).forEach(o=>
+  push({kind:"archconflict",warn:1,icon:IC.warn,title:"Archive conflict — "+o.no,
+   sub:"ငွေစာရင်း အရင် — စစ်ပါ",orderId:o.id,pri:1}));
  if(roleNow==="owner")(db.refundRequests||[]).filter(r=>r.status==="pending").forEach(r=>
   push({kind:"refund",warn:1,icon:IC.warn,title:"ငွေပြန်အမ်း တောင်းထား",
    sub:(r.refNo||"")+" · "+money(r.amount||0),view:"reports",pri:1}));

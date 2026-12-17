@@ -1840,3 +1840,10 @@ input::placeholder,textarea::placeholder{font-family:var(--font);line-height:1.6
 .mobilebrand .syncdot{order:2}
 .mobilebrand .bellbtn{order:4;margin-left:0;flex:0 0 auto}
 .mobilebrand #headAction{order:5}
+
+/* v78 records archive */
+.seg button .duo{width:16px;height:16px;vertical-align:-3px}
+.archrow .iconact{flex:0 0 auto}
+.archsect .duo{width:18px;height:18px;vertical-align:-3px}
+.toast button{background:#fff;color:var(--primary);border:0;border-radius:999px;
+ padding:6px 12px;font-weight:700;margin-left:10px;min-height:36px}

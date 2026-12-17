@@ -87,6 +87,10 @@ function dailyClose(){
 }
 function doDailyClose(e){e.preventDefault();const f=new FormData(e.target);
  const t=today(),d=zData(t,t);
+ const prevClose=(db.dayCloses||[]).find(c=>c.date===t);
+ let reopenReason="";
+ if(prevClose){reopenReason=prompt("ဒီနေ့ Z ပိတ်ပြီးသား — ပြန်ဖွင့်/ပြင်ရန် အကြောင်းရင်း ရေးပါ:");
+  if(!reopenReason||!reopenReason.trim())return toast("အကြောင်းရင်း မရေးရင် Z မပြင်ပါ"),false}
  const session=db.cashSessions.find(s=>!s.closedAt);
  const float=session?+session.openingFloat||0:0;
  const expected=float+d.cashNet, counted=+f.get("counted")||0;
@@ -95,8 +99,13 @@ function doDailyClose(e){e.preventDefault();const f=new FormData(e.target);
   salesGross:d.salesGross,orderPay:d.orderPay,refundAmt:d.refundAmt,net:d.net,
   byMethod:d.byMethod,saleCount:d.sales.length,newOrders:d.newOrders.length,
   outstanding:d.outstanding,cogs:d.cogs,salesProfit:d.salesProfit,orderProfit:d.orderProfit,grossProfit:d.grossProfit,margin:d.margin};
+ if(prevClose){rec.revisions=[...(prevClose.revisions||[]),
+   {at:new Date().toISOString(),reason:reopenReason.trim(),
+    old:{counted:prevClose.counted,expected:prevClose.expected,net:prevClose.net}}];
+  audit("DAY_CLOSE_REOPEN",t+" "+reopenReason.trim())}
  db.dayCloses=(db.dayCloses||[]).filter(c=>c.date!==t);
  db.dayCloses.unshift(rec);
+ rec.archivedSales=typeof archiveSalesForClose==="function"?archiveSalesForClose(t,rec.id):0;
  if(session){session.expected=expected;session.counted=counted;
   session.variance=rec.variance;session.closedAt=rec.closedAt;
   session.closedBy=ROLES[role].name;session.note=rec.note}
@@ -121,6 +130,8 @@ function zPrint(rec,d){
  <div class="totalrow grand"><span>ကွာခြားချက် (variance)</span>
  <span style="color:${rec.variance===0?"inherit":"#B42318"}">${money(rec.variance)}</span></div>
  ${rec.note?`<p style="font-size:13px;line-height:1.7">မှတ်ချက်: ${esc(rec.note)}</p>`:""}
+ ${rec.archivedSales?`<p style="font-size:13px;line-height:1.7">${icon("archive")} အရောင်း ${rec.archivedSales} ဘောင်ချာ သိမ်းထားပြီး (Report ထဲ ဆက်ပါ)
+ <button class="btn small ghost" onclick="undoCloseArchive('${rec.id}')">ပြန်ယူမယ်</button></p>`:""}
  <p style="font-size:13px;color:var(--muted);line-height:1.7">ပိတ်သူ: ${esc(rec.by||"")} ·
  ${new Date(rec.closedAt).toLocaleString("en-GB")}</p></div>
  <div style="display:flex;gap:8px;margin-top:14px">
@@ -185,6 +196,13 @@ vReports=function(){_vReports48();
  bar.innerHTML=`<button class="btn gold" style="flex:1" onclick="dailyClose()">စာရင်းပိတ် (Z)</button>
  <button class="btn ghost" style="flex:1" onclick="pdfReport()">PDF Report</button>`;
  if(seg)seg.after(bar);else main.prepend(bar);
+ const late=typeof lateClosedSales==="function"?lateClosedSales():[];
+ if(late.length)main.insertAdjacentHTML("beforeend",
+  sect13(`⚠ Z ပိတ်ပြီး နောက်ဝင်အရောင်း <span class="cnt">${late.length}</span>`,
+   late.map(s=>`<div class="grow"><span class="gmain"><span class="gtitle">${esc(s.no)} · ${money(s.total)}</span>
+    <span class="gsub"><span>${fmtDate(s.date)} · Z total မပြောင်းပါ — စစ်ပြီး သိမ်းပါ</span></span></span>
+    ${typeof recRole==="function"&&recRole()==="owner"?
+      `<button class="btn small ghost" onclick="archiveRecord('sale','${s.id}','exception')">${icon("archive")} သိမ်းထား</button>`:""}</div>`).join(""),"red"));
  const closes=(db.dayCloses||[]).slice(0,7);
  if(closes.length)main.insertAdjacentHTML("beforeend",
   sect13("စာရင်းပိတ် မှတ်တမ်း",closes.map(c=>`<div class="grow click"

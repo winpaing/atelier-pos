@@ -164,7 +164,7 @@ checkout=function(){
 
 /* ===== v12: simple + useful tabs (Home/Orders/Customers/Stock/Reports/Settings) ===== */
 const balOf=o=>Math.max(0,o.total-o.paid);
-const activeOrders=()=>db.orders.filter(o=>!["Delivered","Cancelled"].includes(o.status));
+const activeOrders=()=>db.orders.filter(o=>!o.archived&&!["Delivered","Cancelled"].includes(o.status));
 const dueLabel=o=>{const d=daysLeft(o);return d<0?`<span class="lmeta red">${-d} ရက် ကျော်ပြီ</span>`:d===0?`<span class="lmeta amber">ဒီနေ့ ယူရက်</span>`:d===1?`<span class="lmeta amber">မနက်ဖြန် ယူရက်</span>`:`<span class="lmeta">ယူရက် ${fmtDate(o.deliveryDate)}</span>`};
 function orderRow(o,tag){return `<button class="lrow" onclick="orderDetail('${o.id}')">
  <span class="lmain"><span class="ltitle"><span class="gtxt">${esc(custName(o.customerId))} · ${esc(garmentTypes(o)[0])}</span>${garmentChip(o)}</span><br>

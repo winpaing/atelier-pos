@@ -45,8 +45,8 @@ vReports=function(){
  +sect13("Top 5",topList.map(([n,q],i)=>
    `<div class="grow"><span class="avatar" style="width:36px;height:36px;font-size:14px">${i+1}</span>
     <span class="gmain"><span class="gtitle">${esc(n)}</span></span><span class="gamt">${q} ထည်</span></div>`).join(""))
- +sect13(`ဘောင်ချာများ <span class="cnt">${sales.length}</span>`,
-  sales.slice(0,20).map(s=>`<div class="grow"><span class="gmain">
+ +sect13(`ဘောင်ချာများ <span class="cnt">${sales.filter(s=>!s.archived).length}</span>`,
+  sales.filter(s=>!s.archived).slice(0,20).map(s=>`<div class="grow"><span class="gmain">
    <span class="gtitle">${esc(s.no)} · ${esc(s.method)}</span>
    <span class="gsub"><span>${fmtDate(s.date)} · ${s.items.map(i=>esc(i.name)+" x"+i.qty).join(", ")}${s.refunded?" · refund "+money(s.refunded):""}</span></span></span>
    <span class="gright"><span class="gamt">${money(s.total)}</span></span>

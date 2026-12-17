@@ -47,6 +47,7 @@ setStatus=function(id,s){
       short.map(g=>fmtFabric(g.custody.requiredM-g.custody.receivedM)+" လို").join(", ")+")။ ဆက်ဖြတ်မလား?"))return;
   }
   _setStatus59(id,s);
+  if(s==="Delivered"&&typeof maybeAutoArchiveOrder==="function")maybeAutoArchiveOrder(id);
 };
 
 /* --- Refund control: Cashier requests, Owner executes --- */
@@ -161,6 +162,7 @@ orderDetail=function(id){_orderDetail59(id);
   if(!tailor&&o.paid>o.total)h+=`<div class="section"><h2>ပြန်အမ်းရန် / Credit</h2><div class="totalrow grand"><span>Customer ကို ပြန်ပေးရန်</span><span>${money(o.paid-o.total)}</span></div></div>`;
   if(o.revisions&&o.revisions.length)h+=`<div class="section"><h2>ပြောင်းလဲမှု မှတ်တမ်း</h2>${o.revisions.slice().reverse().map(r=>
     `<p class="payhist">${esc((r.at||"").slice(0,10))} · ${esc(r.by||"")} · ${esc(r.note||"")}${!tailor&&r.oldTotal!=null?` · ${money(r.oldTotal)} → ${money(r.newTotal)}`:""}</p>`).join("")}</div>`;
+  if(typeof archiveDetailHTML==="function")h+=archiveDetailHTML(o);
   if(h)modal.insertAdjacentHTML("beforeend",h);
 };
 

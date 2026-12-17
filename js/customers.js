@@ -24,7 +24,7 @@ vCustomers=function(){
 };
 customerProfile=function(cid){const c=db.customers.find(x=>x.id===cid);if(!c)return;
  const os=db.orders.filter(o=>o.customerId===c.id);
- const act=os.filter(o=>!["Delivered","Cancelled"].includes(o.status));
+ const act=os.filter(o=>!o.archived&&!["Delivered","Cancelled"].includes(o.status));
  const prev=os.filter(o=>["Delivered","Cancelled"].includes(o.status));
  const bal=custBal(c),m=c.measurements[c.measurements.length-1]||{};
  openModal(`

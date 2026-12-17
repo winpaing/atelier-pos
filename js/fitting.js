@@ -245,7 +245,7 @@ printOrderSlip=function(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
 const _vOrders25=vOrders;
 vOrders=function(){_vOrders25();fitDb();
  const tb=document.querySelector(".chipbar");
- if(tb&&!tb.querySelector(".fitbtn"))tb.insertAdjacentHTML("beforeend",
+ if(tb&&ordSeg!=="archive"&&!tb.querySelector(".fitbtn"))tb.insertAdjacentHTML("beforeend",
   `<button class="fchip fitbtn" onclick="fittingManager()">${IC.calendar}<span>Fitting ရက်ချိန်း</span><b>${db.fittings.filter(f=>f.status==="booked").length}</b>${IC.chevR}</button>`)} ;
 const _vProducts25=vProducts;
 vProducts=function(){_vProducts25();fitDb();

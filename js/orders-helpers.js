@@ -116,6 +116,14 @@ function addPayment(e,id){e.preventDefault();const f=new FormData(e.target);cons
  o.paid+=amt;o.payments.push({id:uid(),amount:amt,method:f.get("method"),date:today(),note:"ကျန်ငွေ"});
  o.paymentStatus=o.paid>=o.total?"paid":"deposit";save();orderDetail(id);toast("ငွေလက်ခံပြီး "+money(amt));return false}
 function addAlteration(e,id){e.preventDefault();const f=new FormData(e.target);const o=db.orders.find(x=>x.id===id);
+ if(o.archived){const reason=prompt("Alteration ပြန်ဖွင့်ရန် အကြောင်းရင်း ရေးပါ:");
+  if(!reason||!reason.trim())return toast("အကြောင်းရင်း မရေးရင် မဖွင့်ပါ"),false;
+  o.archived=false;delete o.archivedAt;delete o.archivedBy;
+  if(o.snapshot)delete o.snapshot._archive;o.status="Alteration";
+  o.revisions=o.revisions||[];o.revisions.push({at:new Date().toISOString(),
+   by:(typeof recName==="function"?recName():""),note:"Archive မှ Alteration ပြန်ဖွင့်: "+reason.trim(),
+   oldTotal:o.total,newTotal:o.total});
+  audit("ORDER_REOPEN",o.no+" "+reason.trim())}
  o.alterations.push({id:uid(),date:today(),note:f.get("note")});save();orderDetail(id);return false}
 
 /* ---------- Customers ---------- */
