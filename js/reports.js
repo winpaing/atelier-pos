@@ -100,5 +100,5 @@ function saveShop13(e){const r=saveShop(e);closeModal();vSettings();return r}
 
 save();
 
-render();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+(function(){const boot=()=>{render();if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot()})();

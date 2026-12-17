@@ -47,8 +47,8 @@ function setDiscountToggle(on,inDrawer){cartDiscountOn=!!on;if(!on)cartDiscount=
  if(inDrawer)openCartDrawer();else vPOS();
  if(on){const el=document.getElementById(inDrawer?"discD":"discP");if(el)el.focus()}}
 let _undoRemoved=null;
-function toastUndo(msg){$("#toastroot").innerHTML=`<div class="toast"><span>${esc(msg)}</span><button onclick="undoRemove()">ပြန်ထည့်မည်</button></div>`;clearTimeout(window._toastT);window._toastT=setTimeout(()=>$("#toastroot").innerHTML="",5000)}
-function undoRemove(){if(!_undoRemoved)return;cart.splice(Math.min(_undoRemoved.idx,cart.length),0,_undoRemoved.item);_undoRemoved=null;$("#toastroot").innerHTML="";if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS()}
+function toastUndo(msg){$("#toastroot").innerHTML=`<div class="toast"><span>${esc(msg)}</span><button onclick="undoRemove()">ပြန်ထည့်မည်</button></div>`;clearTimeout(_toastT);_toastT=setTimeout(()=>$("#toastroot").innerHTML="",5000)}
+function undoRemove(){if(!_undoRemoved)return;cart.splice(Math.min(_undoRemoved.idx,cart.length),0,_undoRemoved.item);_undoRemoved=null;clearTimeout(_toastT);$("#toastroot").innerHTML="";if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS()}
 function removeCartLine(idx){const item=cart[idx];if(!item)return;_undoRemoved={item,idx};cart.splice(idx,1);if(!cart.length){cartDiscount=0;cartDiscountOn=false}
  if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS();toastUndo(item.name+" ဖယ်လိုက်ပြီ")}
 function openCartDrawer(){
@@ -94,7 +94,7 @@ function addVariant(pid,vi){
  const ex=cart.find(i=>i.pid===pid&&i.size===v.size&&i.color===v.color);
  if(ex){if(ex.qty>=varAvail(p,v))return toast("လက်ကျန် မလုံလောက်ပါ");ex.qty++}
  else cart.push({pid,name:p.name,size:v.size,color:v.color,price:varPrice(p,v),qty:1});
- lastAddedPid=pid;lastAddedAt=Date.now();closeModal();vPOS();toast(p.name+" ("+v.size+"/"+v.color+") ထည့်ပြီး");setTimeout(()=>{const t=document.querySelector(".tile.justadded");if(t)t.classList.remove("justadded")},1600)}
+ lastAddedPid=pid;lastAddedAt=Date.now();closeModal();vPOS();toast(p.name+" ("+v.size+"/"+v.color+") ထည့်ပြီး");const _hlPid=pid,_hlAt=lastAddedAt;setTimeout(()=>{if(lastAddedPid!==_hlPid||lastAddedAt!==_hlAt)return;const t=document.querySelector(".tile.justadded");if(t)t.classList.remove("justadded")},1600)}
 const _cartQty10=cartQty;
 cartQty=function(idx,d){
  const i=cart[idx];if(!i)return;

@@ -1083,6 +1083,8 @@ async function sbFetch(table){const {data,error}=await sb.from(table).select("*"
 async function sbFetchView(view,fallback){try{return await sbFetch(view)}
   catch(e){return sbFetch(fallback)}} /* fallback only until staff SQL is run */
 async function sbPull(){
+  const _revStart=(typeof localRev!=="undefined")?localRev:0;
+  window.sbPullPreserved=false;
   const isTailor=sbProfile.role==="tailor", isOwner=sbProfile.role==="owner";
   /* staff read money/cost-free views; direct tables are owner-only in RLS */
   const [customers,measurements,products,variants,fabrics,orders,garments]=await Promise.all([
@@ -1112,6 +1114,8 @@ async function sbPull(){
     (cloudRevisions[a.record_id]=cloudRevisions[a.record_id]||[]).push(a.new_values)});
   let preservedLocal=false;
   const firstPull=sbMeta.initializedShopId!==sbProfile.shop_id;
+  if(typeof localRev!=="undefined"&&localRev!==_revStart){/* local edit during pull: never overwrite */
+    sbMeta.pending=true;sbSaveMeta();clearTimeout(sbTimer);sbTimer=setTimeout(()=>sbSync(false),1500);return false}
   const keepSettings=db.settings,keepCounters=db.counters;
   const _cloudSettings=sbParseJson(sbShop&&sbShop.settings);
   if(_cloudSettings){sbShop.settings=_cloudSettings;
@@ -1206,6 +1210,7 @@ async function sbPull(){
   db.counters.sale=Math.max(db.counters.sale||2000,maxNo(db.sales,"R-"));
   db.counters.order=Math.max(db.counters.order||1000,maxNo(db.orders,"ORD-"));
   localStorage.setItem("posFashionV1",JSON.stringify(db));
+  window.sbPullPreserved=!!preservedLocal;
   if(preservedLocal){sbMeta.pending=true;sbSaveMeta();
     setTimeout(()=>sbSync(false),1500)} /* upload preserved local-only rows */
   return true;
@@ -1215,13 +1220,14 @@ async function sbSync(manual){
   if(sbBusy||!sbUser||!sbProfile)return;
   if(!manual&&Date.now()<(sbMeta.nextRetry||0))return;
   sbBusy=true;sbRenderBox();
+  const _syncRev=(typeof localRev!=="undefined")?localRev:0;
   try{
     if(sbMeta.initializedShopId!==sbProfile.shop_id){
       /* first sync: cloud wins if it has data; empty cloud + empty local
          initializes clean; real local data uploads only via button */
       const pulled=await sbPull();
       const localEmpty=!db.products.length&&!db.customers.length&&!db.orders.length&&!db.sales.length;
-      if(pulled||localEmpty){sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=false;
+      if(pulled||localEmpty){sbMeta.initializedShopId=sbProfile.shop_id;sbMeta.pending=!!window.sbPullPreserved;
         sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbSaveMeta();
         if(pulled)toast("Cloud data ဆွဲယူပြီးပါပြီ");render()}
       else if(manual)toast("Cloud အလွတ်ဖြစ်နေတယ် — Settings မှာ local data တင်ရန် button နှိပ်ပါ");
@@ -1241,7 +1247,9 @@ async function sbSync(manual){
         if(view!=="settings")render();
       }else{
         const _pulled=await sbPull();
-        sbMeta.failed=[];sbMeta.pending=false;sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbMeta.failCount=0;sbMeta.nextRetry=0;sbSaveMeta();
+        const _editedDuring=(typeof localRev!=="undefined"&&localRev!==_syncRev)||window.sbPullPreserved;
+        sbMeta.failed=[];sbMeta.pending=!!_editedDuring;
+        if(_editedDuring){clearTimeout(sbTimer);sbTimer=setTimeout(()=>sbSync(false),1500)}sbMeta.lastSync=new Date().toISOString();sbMeta.lastError="";sbMeta.failCount=0;sbMeta.nextRetry=0;sbSaveMeta();
         if(manual)toast("Sync ပြီးပါပြီ ✓"); if(_pulled&&view!=="settings")render();
       }
     }

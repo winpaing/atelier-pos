@@ -15,7 +15,7 @@ function migrate(){db.audit=db.audit||[];db.refunds=db.refunds||[];db.refundRequ
 }
 migrate();
 const _save=save;
-save=function(){try{const prev=localStorage.getItem("posFashionV1");if(prev)localStorage.setItem("posFashionV1.bak",prev);
+save=function(){localRev++;try{localStorage.setItem("posLocalRev",String(localRev))}catch(e){}try{const prev=localStorage.getItem("posFashionV1");if(prev)localStorage.setItem("posFashionV1.bak",prev);
  localStorage.setItem("posFashionV1",JSON.stringify(db));idbPut(db);}catch(e){toast("⚠ သိမ်းမရပါ — storage ပြည့်နေနိုင်တယ်။ Backup export လုပ်ပါ");console.error(e)}};
 function idbPut(data){try{const r=indexedDB.open("atelier-pos",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");
  r.onsuccess=()=>{const tx=r.result.transaction("kv","readwrite");tx.objectStore("kv").put(JSON.stringify(data),"db");tx.oncomplete=()=>r.result.close()}}catch(e){}}

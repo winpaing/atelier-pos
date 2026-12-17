@@ -72,10 +72,11 @@ function purgeDemo(d){
  d.orders=(d.orders||[]).filter(x=>!dc.includes(x.customerId)&&!/^ORD-100[1-5]$/.test(x.no||""));
  d.sales=(d.sales||[]).filter(x=>!/^R-200[12]$/.test(x.no||""));
  localStorage.removeItem("posRole");localStorage.setItem("posDemoPurgedV1","1");return d}
+let localRev=+localStorage.getItem("posLocalRev")||0;
 let db;
 try{db=JSON.parse(localStorage.getItem("posFashionV1"))||null}catch(e){db=null}
 if(!db||!Array.isArray(db.products)){db=emptyDb()} db=purgeDemo(db); save();
-function save(){localStorage.setItem("posFashionV1",JSON.stringify(db))}
+function save(){localRev++;try{localStorage.setItem("posLocalRev",String(localRev))}catch(e){}localStorage.setItem("posFashionV1",JSON.stringify(db))}
 let view="dashboard", role="owner", cart=[], payMethod="Cash", searchQ="", orderFilter="all";
 const custName=id=>(db.customers.find(c=>c.id===id)||{}).name||"-";
 const isOverdue=o=>!["Delivered","Cancelled"].includes(o.status)&&o.deliveryDate<today();
