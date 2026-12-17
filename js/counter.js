@@ -10,9 +10,10 @@ function tileHTML(p){
  const badge=stock<=0?`<span class="stockbadge out">ကုန်ပြီ</span>`:stock<=3?`<span class="stockbadge low">ကျန် ${stock} ထည်</span>`:"";
  return `<button class="tile ${stock<=0?"out":""} ${p.id===lastAddedPid&&Date.now()-lastAddedAt<1600?"justadded":""}" ${stock<=0?"disabled":""} onclick="tapProduct('${p.id}')" aria-label="${esc(p.name)}">
  <span class="thumb">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="eager" onerror="this.remove()">`:IC.shirt}${badge}</span>
- <span class="tbody"><span class="tname">${esc(p.name)}</span>
+ <span class="tbody"><span class="tprice">${money(p.price)}</span>
+ <span class="tname">${esc(p.name)}</span>
  <span class="tmeta">${esc(p.category||"")} · ${esc(p.sku||"")}</span>
- <span class="trow"><span class="tprice">${money(p.price)}</span><span class="addbtn">${IC.plus}</span></span></span></button>`}
+ <span class="detailbtn">${stock<=0?"ကုန်ပြီ":"Detail · ထည့်မယ်"}</span></span></button>`}
 function cartLinesHTML(){
  if(!cart.length)return `<div class="cartempty">${IC.bag}<b>အလွတ်</b></div>`;
  return cart.map((i,idx)=>{const p=prodOf(i);return `<div class="cline">
@@ -48,21 +49,27 @@ function tapProduct(pid){
  const p=db.products.find(x=>x.id===pid);if(!p)return;
  const avail=p.variants.map((v,i)=>({...v,i})).filter(v=>varAvail(p,v)>0);
  if(!avail.length)return;
- if(avail.length===1)return addVariant(pid,avail[0].i);
- varPick={pid,qtys:{}};renderVarPick()}
+ varPick={pid,qtys:{},sel:avail[0].i};renderVarPick()}
+function varSel(vi){varPick.sel=vi;renderVarPick()}
 function varQty(vi,d){const p=db.products.find(x=>x.id===varPick.pid),v=p.variants[vi];
  const max=varAvail(p,v)-(cart.find(i=>i.pid===p.id&&i.size===v.size&&i.color===v.color)?.qty||0);
  varPick.qtys[vi]=Math.max(0,Math.min(max,(varPick.qtys[vi]||0)+d));renderVarPick()}
 function renderVarPick(){const p=db.products.find(x=>x.id===varPick.pid);if(!p)return;
  const tot=Object.values(varPick.qtys).reduce((a,b)=>a+b,0);
  const amt=p.variants.reduce((a,v,i)=>a+(varPick.qtys[i]||0)*varPrice(p,v),0);
- openModal(`<div class="varhead"><span class="varthumb">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" onerror="this.remove()">`:IC.shirt}</span>
- <span class="varheadmain"><b>${esc(p.name)}</b><small>${esc(p.category||"")} · ${money(p.price)}</small></span></div>
- <div class="varrows">${p.variants.map((v,i)=>{const av=varAvail(p,v),q=varPick.qtys[i]||0;return `<div class="varrow ${av<=0?"out":q?"sel":""}">
-  <span class="varrowmain"><b>${esc(v.size)}</b> <small>${esc(v.color)}</small><br><span class="${av<=0?"redtext":av<=2?"ambertext":""}">${av>0?"ကျန် "+av:"ကုန်ပြီ"}</span> · ${money(varPrice(p,v))}</span>
-  <span class="qtyctl big"><button ${q<=0?"disabled":""} onclick="varQty(${i},-1)" aria-label="လျှော့">${IC.minus}</button><span class="q">${q}</span>
-  <button ${av<=0||q>=av?"disabled":""} onclick="varQty(${i},1)" aria-label="တိုး">${IC.plus}</button></span></div>`}).join("")}</div>
- <button class="btn gold paybtn" ${tot?"":"disabled"} onclick="addPicked()">ခြင်းတောင်း ထည့်မယ် · ${tot} ထည် · ${money(amt)}</button>`);
+ const si=varPick.sel??0,sv=p.variants[si],sav=sv?varAvail(p,sv):0,sq=varPick.qtys[si]||0;
+ const picked=p.variants.map((v,i)=>varPick.qtys[i]?esc(v.size)+" × "+varPick.qtys[i]:"").filter(Boolean).join(" · ");
+ openModal(`<div class="vardetail">
+ <div class="varphoto">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" onerror="this.remove()">`:IC.shirt}</div>
+ <b class="varname">${esc(p.name)}</b>
+ <div class="varprice">Price: ${money(sv?varPrice(p,sv):p.price)}</div>
+ <div class="varlab">Size: <b>${sv?esc(sv.size):""}</b>${sv&&sv.color?` · ${esc(sv.color)}`:""} <span class="${sav<=0?"redtext":sav<=2?"ambertext":"varstock"}">${sav>0?"ကျန် "+sav:"ကုန်ပြီ"}</span></div>
+ <div class="sizechips">${p.variants.map((v,i)=>{const av=varAvail(p,v),q=varPick.qtys[i]||0;return `<button class="sizechip ${i===si?"sel":""} ${av<=0?"out":""}" ${av<=0?"disabled":""} onclick="varSel(${i})">${esc(v.size)}${q?`<span class="chipq">${q}</span>`:""}${v.color&&p.variants.filter(x=>x.size===v.size).length>1?`<small>${esc(v.color)}</small>`:""}</button>`}).join("")}</div>
+ <div class="varlab">Quantity to buy:</div>
+ <div class="varbuyrow"><span class="roundstep"><button ${sq<=0?"disabled":""} onclick="varQty(${si},-1)" aria-label="လျှော့">−</button><span class="q">${sq}</span>
+ <button ${sav<=0||sq>=sav?"disabled":""} onclick="varQty(${si},1)" aria-label="တိုး">+</button></span>
+ <button class="btn gold addcartbtn" ${tot?"":"disabled"} onclick="addPicked()">Add to Cart${tot?` · ${tot} ထည် · ${money(amt)}`:""}</button></div>
+ ${picked?`<div class="varpicked">ရွေးထားသည်: ${picked}</div>`:""}</div>`);
  const wrap=document.querySelector(".modalwrap"),modal=document.querySelector(".modal");
  if(wrap)wrap.classList.add("sheetwrap");if(modal)modal.classList.add("sheet")}
 function addPicked(){const p=db.products.find(x=>x.id===varPick.pid);if(!p)return;let n=0;
