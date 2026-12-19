@@ -1938,3 +1938,41 @@ body[data-role="cashier"] .mobilebrand .staffbtn,body[data-role="tailor"] .mobil
 .sidebar .brand .logo{color:var(--ink)}
 .sidebar .brand .tagline{color:#3E4C44}
 .mobilebrand .tagline{color:#3E4C44}
+
+/* ===== v82 print fix: Z-report huge archive icon + duplicate pages =====
+   Root causes (team review): bare icon("archive") svg had no size and
+   expanded to full page width; visibility:hidden print trick kept the
+   whole app layout (blank pages) and the printable sat inside the fixed
+   .modalwrap, which Chrome repeats on every page. This block is last in
+   the cascade and neutralizes the five earlier @media print blocks. */
+/* icon safety net: bare duo icons never blow up; contextual sizes still win */
+svg.duo{width:1em;height:1em;vertical-align:-.15em;flex-shrink:0}
+@media print{
+ @page{margin:10mm}
+ html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+ body>*:not(#modalroot){display:none!important}
+ #modalroot,.modalwrap,.modal{position:static!important;display:block!important;
+  width:auto!important;height:auto!important;max-height:none!important;
+  overflow:visible!important;background:none!important;backdrop-filter:none!important;
+  padding:0!important;margin:0!important;box-shadow:none!important;border-radius:0!important;
+  animation:none!important}
+ .modal>:not(.receipt):not(.slip):not(.blabel):not(.zprint):not(.pdfreport){display:none!important}
+ .receipt,.slip,.blabel,.zprint,.pdfreport{position:static!important;visibility:visible!important;
+  margin:0 auto!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .receipt *,.slip *,.blabel *,.zprint *,.pdfreport *{visibility:visible!important}
+ .zprint,.pdfreport{width:auto!important;padding:0!important;background:#fff}
+ .zprint button,.pdfreport button{display:none!important}
+ .blabel{break-inside:avoid;page-break-inside:avoid;margin-bottom:6mm!important}
+ .slip-80{width:72mm;max-width:72mm}
+ .slip-a5{width:auto;max-width:100%}
+ /* A4 portrait print width matches mobile breakpoints: undo card tables */
+ .pdftbl{display:table!important;width:100%;overflow:visible!important;font-size:12px}
+ .pdftbl thead{display:table-header-group!important}
+ .pdftbl tbody{display:table-row-group!important}
+ .pdftbl tr{display:table-row!important;page-break-inside:avoid;box-shadow:none!important}
+ .pdftbl tr:first-child{display:table-row!important}
+ .pdftbl th,.pdftbl td{display:table-cell!important;text-align:left}
+ .pdftbl td.r,.pdftbl th.r{text-align:right}
+ .pdftbl td::before{content:none!important}
+ .pdfreport h3{page-break-after:avoid}
+}
