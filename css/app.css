@@ -1847,3 +1847,65 @@ input::placeholder,textarea::placeholder{font-family:var(--font);line-height:1.6
 .archsect .duo{width:18px;height:18px;vertical-align:-3px}
 .toast button{background:#fff;color:var(--primary);border:0;border-radius:999px;
  padding:6px 12px;font-weight:700;margin-left:10px;min-height:36px}
+
+/* ===== v79 plain shop-counter look: flat, no decoration ===== */
+:root{--bg:#f4f4f2;--surface2:#f0f0ee;--line:#dddeda;--line2:#e9e9e6;--r:8px;--r-sm:6px;--r-lg:10px;--shadow:none;--shadow-lg:0 4px 16px rgba(0,0,0,.18)}
+body{background:var(--bg)}
+.logo,.herologo,.brandmark,.heromark{font-family:var(--font);font-weight:700;letter-spacing:0}
+.logo{font-size:20px}.logo span{color:inherit}
+.tagline,.herosub{letter-spacing:.04em;text-transform:none;font-size:12px}
+.sidebar{background:#fff;color:var(--ink);border-right:1px solid var(--line)}
+.brand{border-bottom:1px solid var(--line2)}
+.brandmark{background:var(--primary);color:#fff;border-radius:6px}
+.logo{color:var(--ink)}.tagline{color:var(--muted)}
+.navbtn{color:var(--ink2);border-radius:6px}
+.navbtn:hover{background:var(--surface2);color:var(--ink)}
+.navbtn.active{background:var(--primary-soft);color:var(--primary)}
+.navbtn.active::before{display:none}
+.navbtn.active svg{color:var(--primary)}
+.rolebox{background:var(--surface2);border-color:var(--line2);color:var(--ink2);border-radius:8px}
+.rolebox b{color:var(--ink)}
+.rolebox button{background:#fff;color:var(--ink);border-color:var(--line)}
+.card,.tablewrap,.kcol,.empty,table,.tile,.cartpanel,.ocard{border-radius:8px;box-shadow:none}
+.btn{border-radius:6px;box-shadow:none;font-weight:600}
+.btn:active{transform:none;box-shadow:none}
+.chip,.fchip,.catbtn,.badge,.cartcount,.actcnt{border-radius:6px;box-shadow:none}
+input,select,textarea,.search,.possearch input{border-radius:6px}
+.modal{border-radius:10px}.sheet{border-radius:10px 10px 0 0!important}
+.loginhero{background:#fff;color:var(--ink)}
+.heromark{background:var(--primary);color:#fff;border-radius:6px}
+.herologo{color:var(--ink)}.herologo span{color:inherit}.herosub{color:var(--muted)}
+.loginpanel{background:#fff}
+.googlebtn{border-radius:6px}
+.stat .ic{border-radius:6px}
+.tile .addbtn,.qtyctl,.cthumb{border-radius:6px}
+.cartbar{border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.toast{border-radius:6px}
+@media(max-width:820px){
+ .sidebar{background:#fff;border-top:1px solid var(--line)}
+ .navbtn.active{background:var(--primary-soft);color:var(--primary)}
+ .navbtn.active svg{color:var(--primary)}
+}
+.herologo{font-size:28px;line-height:1.3}
+.loginhero{justify-content:center}
+.heromark{width:44px;height:44px;font-size:22px;margin-bottom:14px}
+/* v79b reviewer fixes: neutral, single-column login, no ornaments */
+:root{--primary-soft:#f0f0ee;--gold-soft:#f0f0ee;--bg:#fff}
+body{background:#fff}
+.stat::after,.section h2::before,.product .ph::after,.loginhero::before,.loginhero::after{display:none!important}
+.eyebrow{display:none}
+.btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+.stat .ic,.setic{background:var(--surface2);color:var(--ink2)}
+.navbtn.active{background:var(--surface2);color:var(--ink)}
+h1{font-size:22px}
+.loginshell{grid-template-columns:1fr;max-width:420px;margin:0 auto;width:100%}
+.loginhero{flex-direction:row;align-items:center;justify-content:space-between;padding:28px 24px 0;min-height:0}
+.loginbrand{gap:10px}.heromark{display:none}
+.herologo{font-size:20px}.herosub{display:none}
+.loginlang{margin-top:0}
+.loginlang button{border-color:var(--line);color:var(--ink2);border-radius:6px}
+.loginlang button.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.loginpanel{justify-content:flex-start;padding:28px 24px}
+.loginpanel h1{font-size:22px}
+@media(max-width:820px){.loginhero{padding:18px 18px 0}.loginpanel{padding:22px 18px}}
+#loginroot{background:#fff}
