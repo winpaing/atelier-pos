@@ -1091,7 +1091,11 @@ async function sbPushInner(){
         order_id:ord?sbId("order",ord.id):null,sale_id:sale?sbId("sale",sale.id):null,
         amount:nn(r.amount),method:SB_METHOD[r.method]||"cash",reason:r.reason||"refund",
         status:"pending",restock:!!r.restock,requested_by:staff};
-      const srv=refundCapOk(row,ord?num(ord.paid):num(sale.total));
+      /* v83: ord.paid is already net of local cancel refunds, so cap
+         against gross paid or legit cancel refunds quarantine (REFUNDCAP) */
+      const ordGross=ord?num(ord.paid)+db.refunds.filter(x=>x.type==="order"&&x.refNo===ord.no)
+        .reduce((a,x)=>a+num(x.amount),0):0;
+      const srv=refundCapOk(row,ord?ordGross:num(sale.total));
       if(srv===false)return null;
       if(srv&&typeof srv==="object"){row.id=srv.id;row._srvStatus=srv.status}
       return row}).filter(r=>r&&r.amount>0);
@@ -1115,7 +1119,9 @@ async function sbPushInner(){
       if(!row)return null;
       const ord=db.orders.find(o=>o.id===r.saleId||o.no===r.refNo);
       const sale=db.sales.find(s=>s.id===r.saleId||s.no===r.refNo);
-      const srv=refundCapOk(row,ord?num(ord.paid):sale?num(sale.total):0);
+      const ordGross2=ord?num(ord.paid)+db.refunds.filter(x=>x.type==="order"&&x.refNo===ord.no)
+        .reduce((a,x)=>a+num(x.amount),0):0;
+      const srv=refundCapOk(row,ord?ordGross2:sale?num(sale.total):0);
       if(srv===false)return null;
       if(srv&&typeof srv==="object")row.id=srv.id;
       return row}).filter(Boolean);

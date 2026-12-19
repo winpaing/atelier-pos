@@ -69,6 +69,20 @@ refundSale=function(id){
   <option value="none">ပစ္စည်း ပြန်မပါ</option></select></div>
   <button class="btn danger" style="width:100%">${p0Role()==="owner"?"Refund အတည်ပြု":"Owner ဆီ Refund တောင်းမယ်"}</button></form>`);
 };
+/* v83: restock once, only when the sale is fully refunded. There is no
+   per-item return selection, so proportional restock on partial refunds
+   guessed quantities and rounding inflated stock (3x333 on qty 2 -> 3 back).
+   Approve path also restocked full qty on any partial amount. */
+function restockSaleOnce(s){
+  if(!(s.refunded>=s.total))return;
+  s.items.forEach(i=>{if(!i.pid)return;
+    const p=db.products.find(x=>x.id===i.pid);
+    const v=p&&p.variants.find(x=>x.size===i.size&&x.color===i.color);
+    const q=i.qty-(i.restocked||0);
+    if(v&&q>0){i.restocked=i.qty;v.stock+=q;
+      db.stockMoves.unshift({id:uid(),item:i.name+" "+i.size+"/"+i.color,
+        change:q,reason:"Return "+s.no,date:today(),by:p0Name()})}});
+}
 const _doRefund59=doRefundSale;
 doRefundSale=function(e,id){
   e.preventDefault();
@@ -87,12 +101,7 @@ doRefundSale=function(e,id){
   /* owner executes: original method locked, restock only if good */
   const before=s.refunded||0;
   s.refunded=before+amt;s.status=s.refunded>=s.total?"refunded":"partially_refunded";
-  if(cond==="good")s.items.forEach(i=>{if(!i.pid)return;
-    const p=db.products.find(x=>x.id===i.pid);
-    const v=p&&p.variants.find(x=>x.size===i.size&&x.color===i.color);
-    if(v){const q=Math.min(i.qty,Math.round(i.qty*amt/s.total)||0);
-      if(q>0){v.stock+=q;db.stockMoves.unshift({id:uid(),item:i.name+" "+i.size+"/"+i.color,
-        change:q,reason:"Return "+s.no,date:today(),by:p0Name()})}}});
+  if(cond==="good")restockSaleOnce(s);
   db.refunds.unshift({id:uid(),clientTxnId:txnId(),date:today(),type:"sale",refNo:s.no,
     amount:amt,method:s.method||"Cash",reason,condition:cond,restock:cond==="good",by:p0Name()});
   audit("REFUND",s.no+" "+money(amt)+" refunded "+money(before)+"→"+money(s.refunded)+" "+reason);
@@ -107,10 +116,7 @@ function approveRefundRequest(rid,ok){
     if(s){const amt=Math.min(r.amount,s.total-(s.refunded||0));
       if(amt>0){s.refunded=(s.refunded||0)+amt;
         s.status=s.refunded>=s.total?"refunded":"partially_refunded";
-        if(r.condition==="good")s.items.forEach(i=>{if(!i.pid)return;
-          const p=db.products.find(x=>x.id===i.pid);
-          const v=p&&p.variants.find(x=>x.size===i.size&&x.color===i.color);
-          if(v)v.stock+=i.qty});
+        if(r.condition==="good")restockSaleOnce(s);
         /* reuse request id: same pos_refunds row pending -> completed */
         db.refunds.unshift({id:r.id,clientTxnId:"req-"+r.id,date:today(),type:"sale",
           refNo:s.no,amount:amt,method:r.method,reason:r.reason,condition:r.condition,

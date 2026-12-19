@@ -96,6 +96,12 @@ checkout=function(){
  if(checkoutBusy||!cart.length)return;
  if(payMethod!=="Cash"){const ref=(document.getElementById("payRef")||{}).value?.trim();
   if(!ref||!document.getElementById("payVerified")?.checked)return toast("Payment reference + ငွေဝင်ပြီး အမှန်ခြစ်ပါ")}
+ else{/* v83: cash must cover discounted total; no pay sheet = open it, never bypass */
+  const payable=(typeof cartTotal==="function")?cartTotal():cart.reduce((a,i)=>a+i.price*i.qty,0);
+  const cg=document.getElementById("cashGiven");
+  if(!cg){if(typeof openPaySheet==="function")openPaySheet();return toast("လက်ခံငွေ ထည့်ပါ")}
+  const given=(typeof parseNum==="function")?parseNum(cg.value):(+cg.value||0);
+  if(given<payable)return toast("လက်ခံငွေ မပြည့်သေးပါ — လို "+money(payable-given)+" (ကျသင့် "+money(payable)+")")}
  for(const i of cart){const p=db.products.find(x=>x.id===i.pid);
   const v=p&&(p.variants||[]).find(x=>x.size===i.size&&x.color===i.color);
   if(!v||v.stock<i.qty)return toast("Stock မလုံလောက်: "+i.name)}
@@ -170,7 +176,10 @@ function cancelOrder(id){const o=db.orders.find(x=>x.id===id);
  <div class="field"><label>အကြောင်းရင်း</label><input type="text" name="reason" required></div>
  <button class="btn danger" style="width:100%">Order ဖျက်သိမ်းမယ်</button></form>`)}
 function doCancelOrder(e,id){e.preventDefault();const f=new FormData(e.target),o=db.orders.find(x=>x.id===id);
- const amt=+f.get("refund")||0;
+ if(!o||o.status==="Cancelled")return toast("Order ဖျက်ပြီးသားပါ"),false;
+ const amt=(typeof parseNum==="function")?parseNum(f.get("refund")):(+f.get("refund")||0);
+ /* v83: refund can never exceed amount actually paid (HTML max is bypassable) */
+ if(amt<0||amt>o.paid)return toast("Refund က ရှင်းပြီးငွေ "+money(o.paid)+" ထက် မကျော်ရပါ"),false;
  o.garments.forEach(g=>{if(g.fabricSource==="shop"){const fb=db.fabrics.find(x=>x.id===g.fabricId);
   if(fb)fb.reserved=Math.max(0,(fb.reserved||0)-(g.fabricMeters||2))}});
  o.status="Cancelled";
@@ -243,7 +252,8 @@ function doRefundSale(e,id){e.preventDefault();const f=new FormData(e.target),s=
  s.refunded=(s.refunded||0)+amt;s.status=s.refunded>=s.total?"refunded":"partially_refunded";
  if(f.get("restock")&&s.refunded>=s.total)s.items.forEach(i=>{if(!i.pid)return;const p=db.products.find(x=>x.id===i.pid);
   const v=p?.variants.find(x=>x.size===i.size&&x.color===i.color);
-  if(v){v.stock+=i.qty;db.stockMoves.unshift({id:uid(),item:i.name,change:i.qty,reason:"Return "+s.no,date:today(),by:ROLES[role].name})}});
+  const q=i.qty-(i.restocked||0); /* v83: restock each item at most once */
+  if(v&&q>0){i.restocked=i.qty;v.stock+=q;db.stockMoves.unshift({id:uid(),item:i.name,change:q,reason:"Return "+s.no,date:today(),by:ROLES[role].name})}});
  db.refunds.unshift({id:uid(),clientTxnId:txnId(),date:today(),type:"sale",refNo:s.no,amount:amt,method:f.get("method"),reason:f.get("reason"),by:ROLES[role].name});
  audit("REFUND",s.no+" "+money(amt)+" "+f.get("reason"));save();closeModal();render();toast("Refund ပြီးပါပြီ "+money(amt));return false}
 
@@ -394,7 +404,10 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Enter"&&view==="pos"&&document.activeElement.classList?.contains("search")){
   const q=searchQ.toLowerCase();const p=db.products.find(x=>!q||x.name.toLowerCase().includes(q)||x.sku.toLowerCase().includes(q));
   if(p)addCart(p.id)}
- if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&view==="pos")checkout();
+ if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&view==="pos"){
+  /* v83: Ctrl+Enter opens pay sheet; only confirms when sheet already open */
+  if(document.getElementById("cashGiven")||document.getElementById("payRef"))checkout();
+  else if(typeof openPaySheet==="function")openPaySheet()}
 });
 
 /* ===== v7: simple mobile forms (progressive disclosure) ===== */
@@ -615,7 +628,13 @@ function owSave(){
    fabricMeters:g.fabricMeters==null?fuToM(fuDefaultQty()):g.fabricMeters,fabricCharge:owFabricAmt(g),fabricPrice:g.fabricSource==="shop"?(+g.fabricPrice||0):0,custody:g.fabricSource==="customer"?{receivedM:fuToM(+g.custodyReceived||0),requiredM:fuToM(+g.custodyRequired||0),usedM:0,returnedM:0,note:g.custodyNote||""}:null,materialCost:0,labourCost:0,photos:[]})),revisions:[{at:new Date().toISOString(),by:(typeof sbProfile!=="undefined"&&sbProfile&&sbProfile.display_name)||ROLES[role].name,note:"Order ဖွင့်",oldTotal:0,newTotal:total}],
   alterations:[],qc:{stitch:false,size:false,closure:false,clean:false,iron:false},
   payments:deposit?[{id:uid(),amount:deposit,method:ow.payMethod,date:today(),note:"စရံ"}]:[]};
- db.orders.unshift(order);if(order.discount>0)audit("DISCOUNT",order.no+" −"+money(order.discount));save();closeModal();view="orders";render();
+ db.orders.unshift(order);
+ /* v83: wizard orders reserve shop fabric locally at once (was only after cloud pull,
+    so cancel/deliver released a reservation that was never taken -> oversell) */
+ order.garments.forEach(g=>{if(g.fabricSource==="shop"){const f=db.fabrics.find(x=>x.id===g.fabricId);
+  if(f){const need=+g.fabricMeters||0;f.reserved=(f.reserved||0)+need;
+   db.stockMoves.unshift({id:uid(),item:"ပိတ်စ "+f.name,change:-need,reason:"Reserve "+order.no,date:today(),by:ROLES[role].name})}}});
+ if(order.discount>0)audit("DISCOUNT",order.no+" −"+money(order.discount));save();closeModal();view="orders";render();
  toast(order.no+" ဖွင့်ပြီး · "+money(total))}
 
 /* ---- POS checkout: tax in collapsible, quick cash ---- */
@@ -834,7 +853,7 @@ function confirmPay(){if(payBusy||checkoutBusy)return;
  const before=db.sales.length;
  try{checkout()}finally{payBusy=false;checkoutBusy=false;
   if(db.sales.length===before&&btn&&document.body.contains(btn)){
-   btn.disabled=false;btn.textContent="အတည်ပြု · "+money(cart.reduce((a,i)=>a+i.price*i.qty,0))}}}
+   btn.disabled=false;btn.textContent="အတည်ပြု · "+money((typeof cartTotal==="function")?cartTotal():cart.reduce((a,i)=>a+i.price*i.qty,0))}}}
 
 
 /* ===== v10 professional POS counter ===== */

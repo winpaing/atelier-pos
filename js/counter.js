@@ -8,7 +8,15 @@ const prodAudience=p=>{if(p.audience&&AUDIENCES.includes(p.audience))return p.au
  if(/\b(men|man|male)\b/.test(n))return "Men";
  return "Unisex"};
 const cartSubtotal=()=>cart.reduce((a,i)=>a+i.price*i.qty,0);
-const cartTotal=()=>Math.max(0,cartSubtotal()-Math.min(cartDiscount,cartSubtotal()));
+/* v83: cashier 10% cap is dynamic — shrinking the cart after setting a
+   discount must shrink the discount too, not just cap it at entry time */
+const cartRole=()=>(typeof myRole==="function")?myRole():((typeof role!=="undefined")?role:"owner");
+const cartDiscountCap=()=>{const sub=cartSubtotal();
+ return cartRole()==="cashier"?Math.min(sub,Math.floor(sub*0.10)):sub};
+const effCartDiscount=()=>Math.max(0,Math.min(cartDiscount||0,cartDiscountCap()));
+const clampCartDiscount=()=>{const eff=effCartDiscount();
+ if(cartDiscount!==eff)cartDiscount=eff;return eff};
+const cartTotal=()=>Math.max(0,cartSubtotal()-effCartDiscount());
 const prodOf=i=>db.products.find(p=>p.id===i.pid);
 const varStock=v=>{const n=Number(v&&(v.stock??v.qty??v.stock_qty));return isFinite(n)?Math.max(0,n):0};
 const varAvail=(p,v)=>Math.max(0,varStock(v)-(typeof holdQty==="function"?holdQty(p.id,v.size,v.color):0));
@@ -34,7 +42,7 @@ function cartLinesHTML(){
  <button onclick="cartQty(${idx},1)" aria-label="တိုး">${IC.plus}</button></span>
  <button class="cremove" onclick="removeCartLine(${idx})" aria-label="ဖယ်ရန်">${IC.trash}</button></span></div></div>`}).join("")}
 function cartFootHTML(inDrawer){
- const sub=cartSubtotal(),disc=Math.min(cartDiscount,sub),total=sub-disc,discOn=cartDiscountOn||disc>0;
+ const sub=cartSubtotal(),disc=clampCartDiscount(),total=sub-disc,discOn=cartDiscountOn||disc>0;
  return `<div class="trow2"><span>ပစ္စည်းစုစုပေါင်း</span><span>${money(sub)}</span></div>
  <label class="checkrow discswitch"><input type="checkbox" ${discOn?"checked":""} onchange="setDiscountToggle(this.checked,${inDrawer?"true":"false"})"> ${IC.percent}<span>လျှော့ဈေး</span></label>
  ${discOn?`<div class="discrow"><label for="${inDrawer?"discD":"discP"}">လျှော့ဈေး (${curSym()})</label>
@@ -48,8 +56,8 @@ function setDiscountToggle(on,inDrawer){cartDiscountOn=!!on;if(!on)cartDiscount=
  if(on){const el=document.getElementById(inDrawer?"discD":"discP");if(el)el.focus()}}
 let _undoRemoved=null;
 function toastUndo(msg){$("#toastroot").innerHTML=`<div class="toast"><span>${esc(msg)}</span><button onclick="undoRemove()">ပြန်ထည့်မည်</button></div>`;clearTimeout(_toastT);_toastT=setTimeout(()=>$("#toastroot").innerHTML="",5000)}
-function undoRemove(){if(!_undoRemoved)return;cart.splice(Math.min(_undoRemoved.idx,cart.length),0,_undoRemoved.item);_undoRemoved=null;clearTimeout(_toastT);$("#toastroot").innerHTML="";if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS()}
-function removeCartLine(idx){const item=cart[idx];if(!item)return;_undoRemoved={item,idx};cart.splice(idx,1);if(!cart.length){cartDiscount=0;cartDiscountOn=false}
+function undoRemove(){if(!_undoRemoved)return;cart.splice(Math.min(_undoRemoved.idx,cart.length),0,_undoRemoved.item);_undoRemoved=null;clampCartDiscount();clearTimeout(_toastT);$("#toastroot").innerHTML="";if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS()}
+function removeCartLine(idx){const item=cart[idx];if(!item)return;_undoRemoved={item,idx};cart.splice(idx,1);if(!cart.length){cartDiscount=0;cartDiscountOn=false}else clampCartDiscount();
  if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS();toastUndo(item.name+" ဖယ်လိုက်ပြီ")}
 function openCartDrawer(){
  openModal(`<div id="cartdrawer"><h2>ခြင်းတောင်း · ${cart.reduce((a,i)=>a+i.qty,0)} ထည်</h2>
@@ -100,7 +108,7 @@ cartQty=function(idx,d){
  const i=cart[idx];if(!i)return;
  if(d>0){const p=prodOf(i),v=p&&p.variants.find(x=>x.size===i.size&&x.color===i.color);
   if(v&&i.qty>=varAvail(p,v))return toast("လက်ကျန် မလုံလောက်ပါ")}
- i.qty+=d;if(i.qty<=0)cart.splice(idx,1);if(!cart.length){cartDiscount=0;cartDiscountOn=false}
+ i.qty+=d;if(i.qty<=0)cart.splice(idx,1);if(!cart.length){cartDiscount=0;cartDiscountOn=false}else clampCartDiscount();
  if(document.getElementById("cartdrawer"))openCartDrawer();else vPOS()};
 vPOS=function(){
  const q=searchQ.trim().toLowerCase();
@@ -154,7 +162,7 @@ renderPaySheet=function(total){_renderPaySheet10(total);
   if(m&&icons[m])b.innerHTML=`<span style="display:flex;flex-direction:column;align-items:center;gap:6px"><span style="display:flex">${icons[m].replace("<svg",'<svg width="24" height="24"')}</span>${m==="Cash"?"ငွေသား":m}</span>`})};
 const _checkout10=checkout;
 checkout=function(){
- const sub=cartSubtotal(),disc=Math.min(cartDiscount,sub),before=db.sales.length;
+ const sub=cartSubtotal(),disc=clampCartDiscount(),before=db.sales.length;
  try{_checkout10();
   if(db.sales.length>before){const sale=db.sales[0];
    if(disc>0){sale.subtotal=sub;sale.discount=disc;sale.total=sub-disc;audit("DISCOUNT",sale.no+" −"+money(disc));save();showReceipt(sale)}
