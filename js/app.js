@@ -151,13 +151,15 @@ orderCard=function(o){return `<div class="ocard ${isOverdue(o)?"overdue":""}" on
  <div style="font-size:13px">Fitting ${fmtDate(o.fittingDate)} · ယူရက် ${fmtDate(o.deliveryDate)}</div>
  <div style="margin-top:6px">${payBadge(o)} <span class="badge">ကျန် ${money(o.total-o.paid)}</span></div></div>`};
 
+/* v84: one fabric-need rule everywhere (0 means 0; missing = legacy 2m) */
+function fabricNeed(g){return g.fabricMeters==null?2:(+g.fabricMeters||0)}
 /* Order save: fabric reservation + costing + audit */
 const _saveOrder=saveOrder;
 saveOrder=function(e){const before=db.orders.length;const r=_saveOrder(e);
  if(db.orders.length>before){const o=db.orders[0];o.no="ORD-"+(++db.counters.order);
   o.garments.forEach(g=>{g.photos=g.photos||[];
    if(g.fabricSource==="shop"){const f=db.fabrics.find(x=>x.id===g.fabricId);
-    if(f){const need=g.fabricMeters||2;f.reserved=(f.reserved||0)+need;
+    if(f){const need=fabricNeed(g);f.reserved=(f.reserved||0)+need;
      db.stockMoves.unshift({id:uid(),item:"ပိတ်စ "+f.name,change:-need,reason:"Reserve "+o.no,date:today(),by:ROLES[role].name})}}});
   o.payments.forEach(p=>{p.clientTxnId=txnId()});
   audit("ORDER_CREATE",o.no+" "+money(o.total));save();view="orders";render()}
@@ -166,7 +168,7 @@ const _setStatus=setStatus;
 setStatus=function(id,s){const o=db.orders.find(x=>x.id===id),old=o.status;
  if(s==="Cancelled"&&old!=="Cancelled")return cancelOrder(id);
  if(s==="Delivered"&&old!=="Delivered"){o.garments.forEach(g=>{if(g.fabricSource==="shop"){const f=db.fabrics.find(x=>x.id===g.fabricId);
-   if(f){f.reserved=Math.max(0,(f.reserved||0)-(g.fabricMeters||2));f.meters=Math.max(0,f.meters-(g.fabricMeters||2))}}})}
+   if(f){f.reserved=Math.max(0,(f.reserved||0)-fabricNeed(g));f.meters=Math.max(0,f.meters-fabricNeed(g))}}})}
  _setStatus(id,s);audit("ORDER_STATUS",o.no+" "+old+" → "+s);save()};
 function cancelOrder(id){const o=db.orders.find(x=>x.id===id);
  openModal(`<h2>${o.no} ဖျက်သိမ်းရန်</h2><p>ရှင်းပြီး ${money(o.paid)} · စရံ ပြန်အမ်းမယ့် ပမာဏ ထည့်ပါ (policy အရ 0 လည်း ရတယ်)</p>
@@ -179,12 +181,12 @@ function doCancelOrder(e,id){e.preventDefault();const f=new FormData(e.target),o
  if(!o||o.status==="Cancelled")return toast("Order ဖျက်ပြီးသားပါ"),false;
  const amt=(typeof parseNum==="function")?parseNum(f.get("refund")):(+f.get("refund")||0);
  /* v83: refund can never exceed amount actually paid (HTML max is bypassable) */
- if(amt<0||amt>o.paid)return toast("Refund က ရှင်းပြီးငွေ "+money(o.paid)+" ထက် မကျော်ရပါ"),false;
+ if(amt<0||amt>Math.max(0,o.paid))return toast("Refund က ရှင်းပြီးငွေ "+money(o.paid)+" ထက် မကျော်ရပါ"),false;
  o.garments.forEach(g=>{if(g.fabricSource==="shop"){const fb=db.fabrics.find(x=>x.id===g.fabricId);
-  if(fb)fb.reserved=Math.max(0,(fb.reserved||0)-(g.fabricMeters||2))}});
+  if(fb)fb.reserved=Math.max(0,(fb.reserved||0)-fabricNeed(g))}});
  o.status="Cancelled";
  if(amt>0){db.refunds.unshift({id:uid(),clientTxnId:txnId(),date:today(),type:"order",refNo:o.no,amount:amt,method:f.get("method"),reason:f.get("reason"),by:ROLES[role].name});
-  o.paid-=amt;o.paymentStatus=o.paid<=0?"refunded":"deposit"}
+  o.paid=Math.max(0,o.paid-amt);o.paymentStatus=o.paid<=0?"refunded":"deposit"}
  audit("ORDER_CANCEL",o.no+" refund "+money(amt)+" "+f.get("reason"));save();closeModal();render();toast(o.no+" ဖျက်ပြီး");return false}
 const _addPayment=addPayment;
 addPayment=function(e,id){const o=db.orders.find(x=>x.id===id),before=o.paid;const r=_addPayment(e,id);
@@ -612,7 +614,17 @@ function owNext(){
  if(ow.step===2&&owSubtotal()<=0)return toast("ချုပ်ခ ထည့်ပါ");
  if(ow.step===2&&ow.garments.some(g=>g.fabricSource==="shop"&&(+g.fabricPrice||0)<=0&&!g.fabricFree))return toast("ဆိုင်ပိတ်စ ဈေးထည့်ပါ (သို့) အခမဲ့ အမှန်ခြစ်ပါ");
  ow.step++;renderOW()}
+let owSavedAt=0;
 function owSave(){
+ if(Date.now()-owSavedAt<2000)return; /* double-tap guard */
+ /* v84: aggregate shop-fabric need per fabric; warn before overselling */
+ const needBy={};ow.garments.forEach(g=>{if(g.fabricSource==="shop"&&g.fabricId)
+  needBy[g.fabricId]=(needBy[g.fabricId]||0)+(g.fabricMeters==null?fuToM(fuDefaultQty()):(+g.fabricMeters||0))});
+ for(const fid in needBy){const f=db.fabrics.find(x=>x.id===fid);if(!f)continue;
+  const avail=f.meters-(f.reserved||0);
+  if(needBy[fid]>avail&&!confirm("ပိတ်စ "+f.name+" မလောက်ပါ — သုံးလို့ရ "+fmtFabric(Math.max(0,avail))+
+    "၊ လို "+fmtFabric(needBy[fid])+"။ ဒါပေမဲ့ Order ဆက်ဖွင့်မလား?"))return}
+ owSavedAt=Date.now();
  let cust;
  if(ow.newCust){cust={id:uid(),name:ow.ncName.trim(),phone:ow.ncPhone.trim(),line:"",note:"",vip:"",measurements:[]};
   db.customers.unshift(cust)}else cust=db.customers.find(c=>c.id===ow.customerId);
@@ -632,7 +644,7 @@ function owSave(){
  /* v83: wizard orders reserve shop fabric locally at once (was only after cloud pull,
     so cancel/deliver released a reservation that was never taken -> oversell) */
  order.garments.forEach(g=>{if(g.fabricSource==="shop"){const f=db.fabrics.find(x=>x.id===g.fabricId);
-  if(f){const need=+g.fabricMeters||0;f.reserved=(f.reserved||0)+need;
+  if(f){const need=fabricNeed(g);f.reserved=(f.reserved||0)+need;
    db.stockMoves.unshift({id:uid(),item:"ပိတ်စ "+f.name,change:-need,reason:"Reserve "+order.no,date:today(),by:ROLES[role].name})}}});
  if(order.discount>0)audit("DISCOUNT",order.no+" −"+money(order.discount));save();closeModal();view="orders";render();
  toast(order.no+" ဖွင့်ပြီး · "+money(total))}

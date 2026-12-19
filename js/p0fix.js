@@ -110,6 +110,10 @@ doRefundSale=function(e,id){
 function approveRefundRequest(rid,ok){
   const r=(db.refundRequests||[]).find(x=>x.id===rid);if(!r||r.status!=="pending")return;
   if(p0Role()!=="owner")return toast("Owner ပဲ အတည်ပြုလို့ရတယ်");
+  /* v84: validate before marking approved (no approved-with-no-refund) */
+  if(ok){const s0=db.sales.find(x=>x.id===r.saleId);
+    if(!s0||Math.min(r.amount,s0.total-(s0.refunded||0))<=0)
+      return toast("Sale မတွေ့ / refund ကျန်ငွေ မရှိတော့ပါ — request ကို pending ထားခဲ့တယ်")}
   r.status=ok?"approved":"rejected";r.decidedBy=p0Name();r.decidedAt=new Date().toISOString();
   audit(ok?"REFUND_APPROVE":"REFUND_REJECT",r.refNo+" "+money(r.amount)+" "+r.reason);
   if(ok){const s=db.sales.find(x=>x.id===r.saleId);
