@@ -1909,3 +1909,22 @@ h1{font-size:22px}
 .loginpanel h1{font-size:22px}
 @media(max-width:820px){.loginhero{padding:18px 18px 0}.loginpanel{padding:22px 18px}}
 #loginroot{background:#fff}
+
+/* ===== v80 nav contrast: white bar, dark inactive, solid forest active =====
+   Fixes stale dark-sidebar rule (.sidebar .navbtn rgba white) that beat
+   v79 .navbtn rules on specificity, leaving nav near-white on white. */
+.sidebar{background:#fff;border-right:1px solid #D5DBD5}
+.sidebar .navbtn{color:#3E4C44;font-weight:600;opacity:1}
+.sidebar .navbtn svg{color:inherit;opacity:1}
+@media(hover:hover){.sidebar .navbtn:hover{background:#EDF2EE;color:#174B3B}}
+.sidebar .navbtn:active{background:#DFEAE2;color:#174B3B}
+.sidebar .navbtn.active{background:#174B3B;color:#fff;font-weight:700}
+.sidebar .navbtn.active svg{color:#fff}
+.sidebar .navbtn:focus-visible{outline:2px solid #174B3B;outline-offset:2px}
+.sidebar .neworderbtn{background:#174B3B;color:#fff;border:0}
+.sidebar .neworderbtn:hover{background:#123D30;color:#fff}
+@media(max-width:820px){
+ .sidebar{border-right:0;border-top:1px solid #D5DBD5;box-shadow:0 -2px 8px rgba(25,35,30,.06)}
+ .sidebar .navbtn{font-size:11px;min-height:52px;padding:6px 2px}
+ .sidebar .navbtn svg.duo{width:22px;height:22px}
+}
