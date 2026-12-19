@@ -1928,3 +1928,13 @@ h1{font-size:22px}
  .sidebar .navbtn{font-size:11px;min-height:52px;padding:6px 2px}
  .sidebar .navbtn svg.duo{width:22px;height:22px}
 }
+
+/* v80b header-button contrast (reviewer B): gear/staff/bell/tagline washed grey */
+.sidebar .navbtn.active:hover{background:#174B3B;color:#fff}
+.mobilebrand .bellbtn{color:var(--ink);background:#fff;border:1.5px solid #C9D4CC}
+body[data-role="owner"] .mobilebrand .gearbtn,body:not([data-role]) .mobilebrand .gearbtn,
+body[data-role="cashier"] .mobilebrand .staffbtn,body[data-role="tailor"] .mobilebrand .staffbtn,
+.mobilebrand #headAction{color:#174B3B;background:#E3EFE6;border:1.5px solid #7FA393}
+.sidebar .brand .logo{color:var(--ink)}
+.sidebar .brand .tagline{color:#3E4C44}
+.mobilebrand .tagline{color:#3E4C44}
