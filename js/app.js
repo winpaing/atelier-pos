@@ -1,7 +1,7 @@
 function exportData(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.download="atelier-pos-backup-"+today()+".json";a.click();toast("Backup ထုတ်ပြီး")}
 function clearLocalData(){if(confirm("ဒီ device က local data အကုန် ရှင်းမလား? Cloud data မပျက်ပါ၊ ပြန် sync ဆွဲယူမယ်။")){localStorage.removeItem("posFashionV1");localStorage.removeItem("posSyncMeta");location.reload()}}
 /* ---------- Modal / PIN ---------- */
-function openModal(html){const _mr=$("#modalroot");const _mh=`<div class="modalwrap" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="closebtn" onclick="closeModal()">✕</button>${html}</div></div>`;if(_mr.innerHTML===_mh)return;_mr.innerHTML=_mh;enhanceTables(_mr)}
+function openModal(html){const _mr=$("#modalroot");const _mh=`<div class="modalwrap" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true"><button class="closebtn" onclick="closeModal()" aria-label="ပိတ်မယ်">✕</button>${html}</div></div>`;if(_mr.innerHTML===_mh)return;_mr.innerHTML=_mh;enhanceTables(_mr)}
 function closeModal(){const r=$("#modalroot");if(r.innerHTML)r.innerHTML=""}
 /* ===== Production upgrade layer ===== */
 const LANG_KEY="posLang";let lang=localStorage.getItem(LANG_KEY)||"my";
@@ -415,9 +415,9 @@ document.addEventListener("keydown",e=>{
 /* ===== v7: simple mobile forms (progressive disclosure) ===== */
 const lastVals=(()=>{try{return JSON.parse(localStorage.getItem("posLast")||"{}")}catch(e){return{}}})();
 function remember(k,v){lastVals[k]=v;localStorage.setItem("posLast",JSON.stringify(lastVals))}
-function chipRow(opts,val,fn){const call=o=>fn.endsWith(",")?`${fn}'${String(o).replace(/'/g,"\\'")}')`:`${fn}('${String(o).replace(/'/g,"\\'")}')`;return `<div class="chiprow">${opts.map(o=>`<button type="button" class="chip ${o===val?"sel":""}" onclick="${call(o)}">${esc(o)}</button>`).join("")}</div>`}
+function chipRow(opts,val,fn){const call=o=>fn.endsWith(",")?`${fn}'${String(o).replace(/'/g,"\\'")}')`:`${fn}('${String(o).replace(/'/g,"\\'")}')`;return `<div class="chiprow">${opts.map(o=>`<button type="button" class="chip ${o===val?"sel":""}" aria-pressed="${o===val}" onclick="${call(o)}">${esc(o)}</button>`).join("")}</div>`}
 function moreBox(inner){return `<details class="more"><summary>နောက်ထပ်</summary><div class="morebody">${inner}</div></details>`}
-function fld(label,inner,help){return `<div class="field"><label>${label}</label>${inner}${help?`<div class="fhelp">${help}</div>`:""}<div class="ferr"></div></div>`}
+function fld(label,inner,help){const _id=(inner.match(/ id="([^"]+)"/)||[])[1];return `<div class="field"><label${_id?` for="${_id}"`:""}>${label}</label>${inner}${help?`<div class="fhelp">${help}</div>`:""}<div class="ferr"></div></div>`}
 function setErr(id,msg){const el=document.getElementById(id);if(!el)return false;const f=el.closest(".field");if(f){f.classList.add("invalid");f.querySelector(".ferr").textContent=msg}el.focus();return false}
 
 /* ---- Product: name, price, category, photo + variants ---- */
