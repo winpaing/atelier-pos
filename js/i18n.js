@@ -1,10 +1,10 @@
 /* i18n: my (source) / th / en — DOM dictionary translation, persisted */
 const TR={
-"အသိပေးချက်":["การแจ้งเตือน","Notifications"],"လာယူရန် အသင့်":["พร้อมรับ","Ready for pickup"],"ပိတ်စ မလောက်":["ผ้าไม่พอ","Fabric short"],"ငွေပြန်အမ်း တောင်းထား":["ขอคืนเงิน","Refund requested"],"ကုန်ပြီ":["หมด","Out of stock"],"Sync မရပါ":["ซิงก์ไม่ได้","Sync failed"],"Sync စောင့်နေတယ်":["รอซิงก์","Sync pending"],"ဒီနေ့ ယူရန်":["รับวันนี้","Due today"],"မနက်ဖြန် ယူရန်":["รับพรุ่งนี้","Due tomorrow"],"ဒီနေ့ Fitting":["ลองชุดวันนี้","Fitting today"],"မနက်ဖြန် Fitting":["ลองชุดพรุ่งนี้","Fitting tomorrow"],"အော်ဒါအသစ်":["ออเดอร์ใหม่","New order"],
+"အသိပေးချက်":["การแจ้งเตือน","Notifications"],"လာယူရန် အသင့်":["พร้อมรับ","Ready for pickup"],"ပိတ်စ မလောက်":["ผ้าไม่พอ","Fabric short"],"ငွေပြန်အမ်း တောင်းထား":["ขอคืนเงิน","Refund requested"],"Sync မရပါ":["ซิงก์ไม่ได้","Sync failed"],"Sync စောင့်နေတယ်":["รอซิงก์","Sync pending"],"ဒီနေ့ ယူရန်":["รับวันนี้","Due today"],"မနက်ဖြန် ယူရန်":["รับพรุ่งนี้","Due tomorrow"],
 "ပင်မ":["หน้าหลัก","Home"],"အော်ဒါ":["ออเดอร์","Orders"],"ဖောက်သည်":["ลูกค้า","Customers"],"ပစ္စည်း":["สินค้า","Stock"],
 "အစီရင်ခံစာ":["รายงาน","Reports"],"အရောင်းကောင်တာ":["ขายหน้าร้าน","Counter"],"ဆက်တင်":["ตั้งค่า","Settings"],
 "အော်ဒါအသစ်":["ออเดอร์ใหม่","New order"],"အရောင်း":["ขาย","Sell"],"ရက်ကျော်":["เกินกำหนด","Overdue"],
-"Fitting":["ลองชุด","Fitting"],"ဒီနေ့ ယူ":["รับวันนี้","Due today"],"လက်ကျန်နည်း":["สต็อกต่ำ","Low stock"],
+"Fitting":["ลองชุด","Fitting"],"ဒီနေ့ ယူ":["รับวันนี้","Due today"],
 "ဒီနေ့ ရောင်းရငွေ":["ยอดขายวันนี้","Today sales"],"လက်ခံငွေ":["รับเงิน","Received"],"ကျန်ငွေ":["ค้างจ่าย","Balance"],
 "ရှင်းပြီး":["จ่ายครบ","Paid"],"အသင့်ဖြစ်":["พร้อม","Ready"],"အသင့်ဖြစ်ပြီ":["พร้อมแล้ว","Ready"],
 "လုပ်ဆောင်ဆဲ":["กำลังทำ","In progress"],"လာယူရန်":["รอรับ","Pickup"],"အပ်ပြီး":["ส่งแล้ว","Delivered"],
@@ -25,7 +25,7 @@ const TR={
 "လက်မောင်း":["วงแขน","Armhole"],"လက်အရှည်":["แขนยาว","Sleeve"],"လက်ကောက်ဝတ်":["ข้อมือ","Wrist"],
 "ကိုယ်အရှည်":["ยาวตัว","Body length"],"ဂါဝန်အရှည်":["ยาวเดรส","Dress length"],"လည်ပင်း":["คอ","Neck"],
 "ကျောအကျယ်":["กว้างหลัง","Back width"],"ပေါင်":["ต้นขา","Thigh"],"ဘောင်းဘီအရှည်":["ยาวกางเกง","Trouser length"],
-"ထဘီအရှည်":["ยาวผ้าถุง","Htamein length"],"လက်မ":["นิ้ว","inch"],"ယူနစ်":["หน่วย","Unit"],
+"ထဘီအရှည်":["ยาวผ้าถุง","Htamein length"],"ယူနစ်":["หน่วย","Unit"],
 "လက်ပါ":["มีแขน","Sleeves"],"လက်မပါ":["ไม่มีแขน","Sleeveless"],"လက်ပုံစံ":["แบบแขน","Sleeve"],
 "လက်တို":["แขนสั้น","Short sleeve"],"လက်ရှည်":["แขนยาว","Long sleeve"],"လက်ဖောင်း":["แขนพอง","Puff sleeve"],
 "လက်သုံးပုံ":["แขนสามส่วน","3/4 sleeve"],"ကော်လာ":["ปก","Collar"],"အတွင်းခံ":["ซับใน","Lining"],
@@ -100,6 +100,8 @@ const TR={
 "ပြန်ပြပြီး":["แสดงแล้ว","Restored"],"ကုန်တာဖျောက်":["ซ่อนของหมด","Hide sold out"],
 "လက်ခံရရှိ":["รับมา","Received"],"လိုအပ်":["ต้องใช้","Needed"],"အရောင် / အခြေအနေ":["สี / สภาพ","Color / condition"],
 
+"အပ်ထားငွေ":["ยอดจอง","Booked"],"အပ်ငွေ":["ยอดจอง","Booked"],"လက်ခံပြီး":["รับแล้ว","Received"],
+"လက်ခံရရှိငွေ":["เงินที่รับ","Received"],"ရောင်းမယ်":["ขาย","Sell"],"စာရင်း":["รายงาน","Reports"],
 };
 const TRKEYS=Object.keys(TR).sort((a,b)=>b.length-a.length);
 function trText(s){
@@ -145,6 +147,7 @@ function applyLang(){
  if(_sb){const t=lang==="th"?"บัญชี":lang==="en"?"Account":"အကောင့်";_sb.setAttribute("aria-label",t);_sb.title=t}
  _mo.disconnect();
  if(lang!=="my"){translateDOM();_mo.observe(document.body,{childList:true,subtree:true})}
+ try{applyNavLang();updateSyncPill()}catch(e){}
 }
 setLang=function(l){
  lang=["my","th","en"].includes(l)?l:"my";
@@ -155,7 +158,7 @@ setLang=function(l){
 function langPicker(){
  openModal(`<h2>${trText("ဘာသာစကား")}</h2>
  ${[["my","မြန်မာ"],["th","ไทย"],["en","English"]].map(([v,t])=>
-  `<button class="btn ${lang===v?"gold":"ghost"}" style="width:100%;margin-bottom:8px" onclick="closeModal();setLang('${v}')">${t}</button>`).join("")}`);
+  `<button class="btn ${lang===v?"gold":"ghost"}" aria-pressed="${lang===v}" style="width:100%;margin-bottom:8px" onclick="closeModal();setLang('${v}')">${lang===v?"✓ ":""}${t}</button>`).join("")}`);
 }
 /* dates + money per language/currency setting */
 const LOCALE=()=>lang==="th"?"th-TH":lang==="en"?"en-GB":"en-GB";
@@ -163,3 +166,53 @@ fmtDate=function(d){return d?new Date(d+"T00:00:00").toLocaleDateString(LOCALE()
 money=function(n){const c=CURRENCIES[currency()];return c.sym+(c.sym==="Ks"?" ":"")+Number(n||0).toLocaleString(lang==="th"&&currency()==="THB"?"th-TH":"en-US",{minimumFractionDigits:c.dec,maximumFractionDigits:c.dec})};
 applyLang();
 if(typeof toast==="function"){const _toast=toast;toast=function(m,...a){return _toast(trText(String(m)),...a)}}
+
+/* ===== v86 worker B: nav labels + sync text pill =====
+   Nav is built once (home.js) with Burmese labels, so DOM translation
+   alone never restores Burmese after th/en. Set labels deterministically
+   by data-view on every renderNav + language change. Short labels keep
+   the 6-tab mobile bar (incl. Sell) unclipped. */
+const NAV_LABELS={
+ dashboard:{my:["ပင်မ","ပင်မ"],th:["หน้าหลัก","หน้าหลัก"],en:["Home","Home"]},
+ pos:{my:["အရောင်းကောင်တာ","အရောင်း"],th:["ขายหน้าร้าน","ขาย"],en:["Counter","Sell"]},
+ orders:{my:["အော်ဒါ","အော်ဒါ"],th:["ออเดอร์","ออเดอร์"],en:["Orders","Orders"]},
+ customers:{my:["ဖောက်သည်","ဖောက်သည်"],th:["ลูกค้า","ลูกค้า"],en:["Customers","Customers"]},
+ products:{my:["ပစ္စည်း","ပစ္စည်း"],th:["สินค้า","สินค้า"],en:["Stock","Stock"]},
+ reports:{my:["အစီရင်ခံစာ","စာရင်း"],th:["รายงาน","รายงาน"],en:["Reports","Reports"]},
+ settings:{my:["ဆက်တင်","ဆက်တင်"],th:["ตั้งค่า","ตั้งค่า"],en:["Settings","Settings"]}};
+function applyNavLang(){
+ document.querySelectorAll("#nav .navbtn[data-view]").forEach(b=>{
+  const L=NAV_LABELS[b.dataset.view];if(!L)return;
+  const pair=L[lang]||L.my,full=b.querySelector(".navfull"),short=b.querySelector(".navshort");
+  if(full&&full.textContent!==pair[0])full.textContent=pair[0];
+  if(short&&short.textContent!==pair[1])short.textContent=pair[1];
+  if(b.getAttribute("aria-label")!==pair[0])b.setAttribute("aria-label",pair[0]);
+  const cur=b.classList.contains("active");
+  if(cur&&b.getAttribute("aria-current")!=="page")b.setAttribute("aria-current","page");
+  if(!cur&&b.hasAttribute("aria-current"))b.removeAttribute("aria-current");
+ });
+}
+if(typeof renderNav==="function"){const _rn86=renderNav;renderNav=function(){_rn86();applyNavLang()}}
+/* Sync indicator: sync.js renders #syncdot as a color-only dot (title/
+   aria-label carry the state). Mirror its class into visible text so
+   state is never color-only. Pending is boolean in sbMeta (no count). */
+const SYNC_PILL={
+ my:{ok:"Sync ပြီးပြီ",warn:"Sync စောင့်နေ",busy:"Sync လုပ်နေ",err:"Sync မရပါ"},
+ th:{ok:"ซิงก์แล้ว",warn:"รอซิงก์",busy:"กำลังซิงก์",err:"ซิงก์ไม่ได้"},
+ en:{ok:"Synced",warn:"Pending",busy:"Syncing",err:"Sync error"}};
+function updateSyncPill(){
+ const dot=document.getElementById("syncdot");if(!dot)return;
+ const st=dot.classList.contains("err")?"err":dot.classList.contains("busy")?"busy"
+  :dot.classList.contains("warn")?"warn":"ok";
+ const t=(SYNC_PILL[lang]||SYNC_PILL.my)[st];
+ if(dot.textContent!==t)dot.textContent=t;
+ if(!dot.hasAttribute("role"))dot.setAttribute("role","status");
+}
+new MutationObserver(ms=>{
+ for(const m of ms){const t=m.target;
+  if(t&&t.id==="syncdot"){updateSyncPill();return}
+  if(m.type==="childList"&&document.getElementById("syncdot")
+     &&!document.getElementById("syncdot").textContent){updateSyncPill();return}}
+}).observe(document.documentElement,{childList:true,subtree:true,
+ attributes:true,attributeFilter:["class"]});
+applyNavLang();updateSyncPill();

@@ -81,7 +81,12 @@ function applyRoleUI(){
   const nb=document.getElementById("neworderbtn");
   if(nb)nb.style.display=(r==="tailor")?"none":"";
   if(r==="tailor"){
-    /* no money anywhere: sales strip, sell button, balances, owe box */
+    /* SAFETY NET ONLY (v86): home.js now excludes tailor money/buttons at
+       render time (orderRow13, summary, quick actions, new-order button),
+       so this post-render scrub should normally find nothing on Home.
+       It remains for screens not yet render-gated (orders/customers/etc).
+       Do not rely on it as the primary control — gate at render instead.
+       no money anywhere: sales strip, sell button, balances, owe box */
     $$(".salesstrip,.owebox,.totalrow").forEach(el=>el.remove());
     $$("button").forEach(b=>{
       const oc=b.getAttribute("onclick")||"";
@@ -111,7 +116,8 @@ function applyRoleUI(){
     });
   }
 }
-/* scrub money from modals too (order detail / customer profile) */
+/* scrub money from modals too (order detail / customer profile).
+   Safety net only — see applyRoleUI note; render-time gating preferred. */
 function scrubMoneyModal(){
   if(myRole()==="tailor"){
     const m=document.querySelector(".modal"); if(!m)return;

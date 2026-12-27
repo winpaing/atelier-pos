@@ -1,8 +1,16 @@
 function exportData(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.download="atelier-pos-backup-"+today()+".json";a.click();toast("Backup ထုတ်ပြီး")}
 function clearLocalData(){if(confirm("ဒီ device က local data အကုန် ရှင်းမလား? Cloud data မပျက်ပါ၊ ပြန် sync ဆွဲယူမယ်။")){localStorage.removeItem("posFashionV1");localStorage.removeItem("posSyncMeta");location.reload()}}
 /* ---------- Modal / PIN ---------- */
-function openModal(html){const _mr=$("#modalroot");const _mh=`<div class="modalwrap" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true"><button class="closebtn" onclick="closeModal()" aria-label="ပိတ်မယ်">✕</button>${html}</div></div>`;if(_mr.innerHTML===_mh)return;_mr.innerHTML=_mh;enhanceTables(_mr)}
+function openModal(html){const _mr=$("#modalroot");const _mh=`<div class="modalwrap" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true"><button class="closebtn" onclick="closeModal()" aria-label="ပိတ်မယ်">✕</button>${html}</div></div>`;if(_mr.innerHTML===_mh)return;_mr.innerHTML=_mh;enhanceTables(_mr);
+ /* a11y: label dialog by its heading, move focus inside (Esc handled below) */
+ const _m=_mr.querySelector(".modal");if(!_m)return;
+ const _h=_m.querySelector("h1,h2,h3");
+ if(_h){if(!_h.id)_h.id="modaltitle";_m.setAttribute("aria-labelledby",_h.id)}
+ else _m.setAttribute("aria-label","Dialog");
+ const _f=_m.querySelector('button:not(.closebtn),input:not([type="hidden"]),select,textarea,a[href],[tabindex]:not([tabindex="-1"])')||_m.querySelector(".closebtn");
+ if(_f)_f.focus()}
 function closeModal(){const r=$("#modalroot");if(r.innerHTML)r.innerHTML=""}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const r=$("#modalroot");if(r&&r.innerHTML)closeModal()}});
 /* ===== Production upgrade layer ===== */
 const LANG_KEY="posLang";let lang=localStorage.getItem(LANG_KEY)||"my";
 const I18N={dashboard:["Dashboard","แดชบอร์ด"],pos:["အရောင်းကောင်တာ","ขายหน้าร้าน"],orders:["အပ်ထည် Orders","ออเดอร์ตัดเย็บ"],customers:["Customers","ลูกค้า"],products:["Products / Stock","สินค้า / สต็อก"],reports:["Reports","รายงาน"],settings:["Settings","ตั้งค่า"]};
@@ -333,7 +341,8 @@ vSettings=function(){const s=db.settings;
  <button class="btn gold">သိမ်း</button></form>
  <div style="margin-top:14px"><b>Language / ภาษา</b><br>
  <button class="btn small ${lang==="my"?"gold":"ghost"}" onclick="setLang('my')">မြန်မာ</button>
- <button class="btn small ${lang==="th"?"gold":"ghost"}" onclick="setLang('th')">ไทย</button></div></div>
+ <button class="btn small ${lang==="th"?"gold":"ghost"}" onclick="setLang('th')">ไทย</button>
+  <button class="btn small ${lang==="en"?"gold":"ghost"}" onclick="setLang('en')">English</button></div></div>
  <div class="card"><h2>Data Backup / Restore</h2>
  
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
@@ -832,10 +841,18 @@ function openPaySheet(){if(!cart.length)return;
  renderPaySheet(total)}
 function renderPaySheet(total){const el=document.getElementById("paysheet");if(!el)return;
  const digital=payMethod!=="Cash";
+ /* display-only breakdown: discount derived as subtotal − charged total,
+    so the three lines always reconcile with the amount actually charged.
+    Charge logic (cartTotal/checkout) untouched. */
+ const subtotal=cart.reduce((a,i)=>a+i.price*i.qty,0);
+ const discount=Math.max(0,subtotal-total);
  el.innerHTML=`<h2>ငွေရှင်းရန်</h2>
  <div class="paytotal"><div class="label" style="color:var(--muted)">ရှင်းရန်</div>
  <div class="amt">${money(total)}</div>
  <div class="fhelp">${cart.reduce((a,i)=>a+i.qty,0)} ထည် · ${cart.map(i=>esc(i.name)).join(", ")}</div></div>
+ ${discount>0?`<div class="trow2"><span>ပစ္စည်းစုစုပေါင်း</span><span>${money(subtotal)}</span></div>
+ <div class="trow2 disc"><span>လျှော့ဈေး</span><span>−${money(discount)}</span></div>
+ <div class="trow2 grand"><span>ကျသင့်ငွေ</span><span>${money(total)}</span></div>`:""}
  <div class="paymethods" style="grid-template-columns:1fr 1fr 1fr">
  ${["Cash","PromptPay","Bank Transfer"].map(m=>`<button type="button" class="paymethod ${payMethod===m?"sel":""}"
   onclick="payMethod='${m}';renderPaySheet(${total})">${m==="Cash"?"ငွေသား":m}</button>`).join("")}</div>

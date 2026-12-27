@@ -9,8 +9,12 @@ const NAV13=[
 ];
 renderNav=function(){
  const nav=$("#nav");if(!nav)return;
+ /* render-time role gate: tailor never gets an orderForm button in the DOM
+    (staff.js scrub stays as safety net only); recreated if role changes */
+ const isTailorNav=(typeof myRole==="function"&&myRole()==="tailor");
  let nb=document.getElementById("neworderbtn");
- if(!nb){nb=document.createElement("button");nb.id="neworderbtn";nb.type="button";nb.className="neworderbtn";
+ if(isTailorNav){if(nb)nb.remove();nb=null}
+ else if(!nb){nb=document.createElement("button");nb.id="neworderbtn";nb.type="button";nb.className="neworderbtn";
   nb.innerHTML=IC.plus+"<span>အော်ဒါအသစ်</span>";nb.onclick=()=>orderForm();nav.before(nb)}
  if(!nav.children.length){
   nav.innerHTML=NAV13.map(([v,t,ic,cls])=>
@@ -30,6 +34,9 @@ function markReady(id){const o=db.orders.find(x=>x.id===id);if(!o)return;
  const old=o.status;o.status="Ready";audit("ORDER_STATUS",o.no+" "+old+" → Ready");save();render();toast(o.no+" အသင့်ဖြစ်ပြီ")}
 function orderRow13(o,acts,warn){
  const c=custOf(o.customerId),bal=balOf(o);
+ /* render-time exclusion: tailor rows never contain money in the DOM,
+    so no post-render scrub flash/leak (staff.js scrub = safety net) */
+ const isTailor=(typeof myRole==="function"&&myRole()==="tailor");
  const phone=c.phone?`<a class="iconact" href="tel:${esc(String(c.phone).replace(/[^+\d]/g,""))}" aria-label="ဖုန်းဆက်ရန်" onclick="event.stopPropagation()">${IC.phone}</a>`:"";
  const ready=acts&&!["Ready","Delivered","Cancelled"].includes(o.status)
   ?`<button class="markready" onclick="markReady('${o.id}')">အသင့်ဖြစ်</button>`:"";
@@ -37,7 +44,7 @@ function orderRow13(o,acts,warn){
   <button class="gmain" onclick="orderDetail('${o.id}')">
    <span class="gtitle"><span class="gtxt">${esc(custName(o.customerId))} · ${esc(garmentTypes(o)[0])}</span>${garmentChip(o)}</span>
    <span class="gsub">${statusChip(o)}${o.archived?`<span class="stchip gray">သိမ်းထား</span>`:""}<span>${esc(o.no)}</span></span></button>
-  <span class="gright">${bal>0?`<span class="gamt ${warn?"red":""}">${money(bal)}</span><span class="gmeta ${warn?"red":""}">ကျန်ငွေ</span>`:`<span class="gmeta">ရှင်းပြီး</span>`}${dueLabel(o)}</span>
+  <span class="gright">${isTailor?"":bal>0?`<span class="gamt ${warn?"red":""}">${money(bal)}</span><span class="gmeta ${warn?"red":""}">ကျန်ငွေ</span>`:`<span class="gmeta">ရှင်းပြီး</span>`}${dueLabel(o)}</span>
   ${acts?`<span class="rowacts">${phone}${ready}</span>`:`<span class="chev">${IC.chevR}</span>`}</div>`;
 }
 const glist=rows=>rows?`<div class="glist">${rows}</div>`:"";
@@ -70,28 +77,50 @@ vDashboard=function(){
  const isEmpty=!db.products.length&&!db.customers.length&&!db.orders.length;
  const nothing=!overdue.length&&!fittings.length&&!fitTmr.length&&!dueToday.length&&!dueTmr.length&&!balDue.length&&!lowP.length&&!lowF.length;
  const cap=(list,n=5)=>list.slice(0,n);
- const cell=(label,val,onclick,cls="")=>onclick
-  ?`<button class="dcell ${cls}" onclick="${onclick}"><span class="dlab">${label}</span><span class="dval">${val}</span></button>`
-  :`<div class="dcell ${cls}"><span class="dlab">${label}</span><span class="dval">${val}</span></div>`;
+ const cell=(label,val,onclick,cls="",note="")=>onclick
+  ?`<button class="dcell ${cls}" onclick="${onclick}"><span class="dlab">${label}</span><span class="dval">${val}</span>${note}</button>`
+  :`<div class="dcell ${cls}"><span class="dlab">${label}</span><span class="dval">${val}</span>${note}</div>`;
+ const note=t=>`<span style="display:block;font-size:11px;line-height:1.45;color:var(--muted);font-weight:500">${t}</span>`;
+ /* Money: RECEIVED (cash actually in) is first + biggest — that is the
+    closing number. Booked = counter sales + today's new order totals,
+    which includes money NOT yet paid, so it is labelled as such and
+    shown smaller/muted. Display only; amounts unchanged. */
  const summary=role==="tailor"
-  ?cell("လုပ်ဆောင်ဆဲ",active.length,"go('orders')")
-   +cell("ရက်ကျော်",overdue.length,"go('orders')",overdue.length?"warn":"")
+  ?cell("ရက်ကျော်",overdue.length,"go('orders')",overdue.length?"warn":"")
+   +cell("လုပ်ဆောင်ဆဲ",active.length,"go('orders')")
    +cell("ဒီနေ့ Fitting",fittings.length,"go('orders')")
    +cell("ဒီနေ့ ယူ",dueToday.length,"go('orders')")
-  :cell("ဒီနေ့ ရောင်းရငွေ",money(salesNet+orderValue),role==="owner"?"go('reports')":"")
-   +cell("လက်ခံငွေ",money(received),role==="owner"?"go('reports')":"")
+  :cell("ဒီနေ့ လက်ခံရငွေ",`<span style="font-size:20px">${money(received)}</span>`,role==="owner"?"go('reports')":"","",note("ပိုက်ဆံ အမှန်ဝင်ငွေ"))
+   +cell("ဒီနေ့ စာရင်းတင်ငွေ",`<span style="font-size:15px;color:var(--muted)">${money(salesNet+orderValue)}</span>`,role==="owner"?"go('reports')":"","",note("အပ်ထည် မရှင်းရသေး ပါဝင်သည်"))
    +cell("ဒီနေ့ အော်ဒါ",newOrders.length,"go('orders')")
    +cell("လုပ်ဆောင်ဆဲ",active.length,"go('orders')");
+ /* Role-ordered quick actions (render-time: tailor gets no orderForm/pos
+    buttons at all; cashier Sell first; owner reports/Z second row) */
+ const qa=role==="tailor"
+  ?`<div class="qa13">
+    <button class="btn gold qa-primary" onclick="go('orders')">${IC.clipboard}<span>${overdue.length?`ရက်ကျော် ${overdue.length} ခု ကြည့်မယ်`:"အော်ဒါ ကြည့်မယ်"}</span></button>
+    <button class="btn qa-outline" onclick="go('customers')">${IC.users}<span>ဖောက်သည်</span></button>
+   </div>`
+  :role==="cashier"
+  ?`<div class="qa13">
+    <button class="btn gold qa-primary" onclick="go('pos')">${ICONS.pos}<span>အရောင်း (Sell)</span></button>
+    <button class="btn qa-outline" onclick="orderForm()">${IC.plus}<span>အော်ဒါအသစ်</span></button>
+   </div>`
+  :`<div class="qa13">
+    <button class="btn gold qa-primary" onclick="orderForm()">${IC.plus}<span>အော်ဒါအသစ်</span></button>
+    <button class="btn qa-outline" onclick="go('pos')">${ICONS.pos}<span>အရောင်း</span></button>
+   </div>
+   <div class="qa13" style="margin-top:-8px">
+    <button class="btn qa-outline" style="flex:1" onclick="go('reports')">${IC.chart}<span>အစီရင်ခံစာ</span></button>
+    <button class="btn qa-outline" style="flex:1" onclick="dailyClose()">${IC.clipboard}<span>စာရင်းပိတ် (Z)</span></button>
+   </div>`;
  $("#main").innerHTML=pageHead("ပင်မ",bkkDateLabel())+`
- <div class="qa13">
-  <button class="btn gold qa-primary" onclick="orderForm()">${IC.plus}<span>အော်ဒါအသစ်</span></button>
-  <button class="btn qa-outline" onclick="go('pos')">${ICONS.pos}<span>အရောင်း</span></button>
- </div>
+ ${qa}
  <div class="dashsum">${summary}</div>
- ${isEmpty?`<div class="onboard">
+ ${isEmpty&&role!=="tailor"?`<div class="onboard">
    <div class="onboard-t">ဆိုင် စတင်ရန်</div>
    <div class="onboard-row">
-    <button class="btn ghost" onclick="productForm()">+ ပစ္စည်း</button>
+    ${role==="owner"?`<button class="btn ghost" onclick="productForm()">+ ပစ္စည်း</button>`:""}
     <button class="btn ghost" onclick="customerForm()">+ ဖောက်သည်</button>
     <button class="btn ghost" onclick="orderForm()">+ အော်ဒါ</button>
    </div></div>`:""}
